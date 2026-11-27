@@ -29,7 +29,13 @@ public class RenderFont : ITransparent, IFont, IDisposable
 	private bool needsLayoutUpdate;
 	public Alignment Alignment { get; private set; }
 
+	private const long TextCacheMaxAgeTicks = 50_000_000;
+
+	private const int TextCacheMaxEntries = 2000;
+
 	internal static readonly Dictionary<string, List<TextLayoutCacheEntry>> TextCache = [];
+
+	internal static int CachedLayoutCount { get; private set; }
 
 	public float Opacity
 	{
@@ -165,6 +171,7 @@ public class RenderFont : ITransparent, IFont, IDisposable
 						if (needsLayoutUpdate) {
 							list[i].Layout.Dispose();
 							list.RemoveAt(i);
+							CachedLayoutCount--;
 							break;
 						}
 						list[i].LastAccessTicks = CoreCollector.CurrentRealTimeTicks;
@@ -182,6 +189,7 @@ public class RenderFont : ITransparent, IFont, IDisposable
 
 			var entry = new TextLayoutCacheEntry(this, text);
 			list.Add(entry);
+			CachedLayoutCount++;
 			entry.LastAccessTicks = CoreCollector.CurrentRealTimeTicks;
 
 			entry.Layout.SetWordWrap(WordWrap);
@@ -265,30 +273,44 @@ public class RenderFont : ITransparent, IFont, IDisposable
 				}
 			}
 			TextCache.Clear();
+			CachedLayoutCount = 0;
 			return;
 		}
 
-		long currentRealTimeTicks = CoreCollector.CurrentRealTimeTicks;
-		var keysToRemove = new List<string>();
+		long oldestAllowed = CoreCollector.CurrentRealTimeTicks - TextCacheMaxAgeTicks;
+		RemoveEntries(entry => entry.LastAccessTicks < oldestAllowed);
+		if (CachedLayoutCount <= TextCacheMaxEntries) return;
 
+		var lastAccess = new List<long>(CachedLayoutCount);
 		foreach (var kvp in TextCache) {
-			int oldEntryCount = 0;
 			foreach (var entry in kvp.Value) {
-				// 200,000,000 ticks = 20 seconds
-				if (currentRealTimeTicks - entry.LastAccessTicks > 200000000) {
-					oldEntryCount++;
-				}
-			}
-
-			if (oldEntryCount > 0 && (oldEntryCount == kvp.Value.Count || oldEntryCount >= kvp.Value.Count / 2)) {
-				foreach (var entry in kvp.Value) {
-					entry.Layout.Dispose();
-				}
-				keysToRemove.Add(kvp.Key);
+				lastAccess.Add(entry.LastAccessTicks);
 			}
 		}
 
-		foreach (var key in keysToRemove) {
+		lastAccess.Sort();
+		long cutoff = lastAccess[CachedLayoutCount - TextCacheMaxEntries * 3 / 4];
+		RemoveEntries(entry => entry.LastAccessTicks < cutoff);
+	}
+
+	private static void RemoveEntries(Func<TextLayoutCacheEntry, bool> shouldRemove)
+	{
+		List<string>? emptyKeys = null;
+		foreach (var kvp in TextCache) {
+			kvp.Value.RemoveAll(entry => {
+				if (!shouldRemove(entry)) return false;
+
+				entry.Layout.Dispose();
+				CachedLayoutCount--;
+				return true;
+			});
+
+			if (kvp.Value.Count == 0) (emptyKeys ??= []).Add(kvp.Key);
+		}
+
+		if (emptyKeys == null) return;
+
+		foreach (var key in emptyKeys) {
 			TextCache.Remove(key);
 		}
 	}
