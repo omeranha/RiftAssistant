@@ -34,6 +34,8 @@ internal class SceneMapRenderer
 
 	private ID2D1Bitmap[,]? mapTextureChunks;
 
+	private uint boundsWorldSno = uint.MaxValue;
+
 	private uint lastWorldId = uint.MaxValue;
 
 	private float lastRenderMinX;
@@ -81,7 +83,7 @@ internal class SceneMapRenderer
 		maxY = float.MinValue;
 
 		if (CoreCollector.LocalPlayer.SnoWorld is SnoWorld snoWorld) {
-			if (lastWorldId != snoWorld.Sno || lastAreaGroupInfo != currentArea.AreaGroupInWorld) {
+			if (boundsWorldSno != snoWorld.Sno || lastAreaGroupInfo != currentArea.AreaGroupInWorld) {
 				boundsMinX = float.MaxValue;
 				boundsMaxX = float.MinValue;
 				boundsMinY = float.MaxValue;
@@ -98,7 +100,7 @@ internal class SceneMapRenderer
 					}
 				}
 				if (mapUpdated) {
-					lastWorldId = snoWorld.Sno;
+					boundsWorldSno = snoWorld.Sno;
 					lastAreaGroupInfo = currentArea.AreaGroupInWorld;
 				}
 			}
@@ -350,6 +352,7 @@ internal class SceneMapRenderer
 
 	public void ResetRenderer()
 	{
+		boundsWorldSno = uint.MaxValue;
 		lastWorldId = uint.MaxValue;
 		DisposeTextures();
 	}

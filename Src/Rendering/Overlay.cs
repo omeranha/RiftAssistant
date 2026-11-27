@@ -57,7 +57,7 @@ internal class Overlay
 
 	public OverlayDisplayState State = OverlayDisplayState.Normal;
 
-	private Stopwatch fontCleanupTimer = new();
+	private readonly Stopwatch fontCleanupTimer = Stopwatch.StartNew();
 
 	public MapMode ActiveMapMode;
 
