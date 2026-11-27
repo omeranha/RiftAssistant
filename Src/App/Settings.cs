@@ -147,6 +147,7 @@ public sealed class Settings
 	public string Language { get; set; } = "enUS";
 	public bool AutoTerminate { get; set; } = false;
 	public int OverlayFps { get; set; } = 60;
+	public bool LogPerformance { get; set; } = false;
 	public bool BatchedMemoryReads { get; set; } = true;
 	public bool VerifyBatchedReads { get; set; } = false;
 	public OverlaySettings Overlay { get; set; } = new();

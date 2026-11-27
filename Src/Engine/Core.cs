@@ -15,7 +15,7 @@ public static class Core
 {
 	private const int WaitingForGameInterval = 500;
 
-	private static float OverlayFrameInterval => 1000f / Settings.OverlayFps;
+	private const int HiddenOverlayFps = 60;
 
 	public static Settings Settings => SettingsManager.Current;
 
@@ -219,18 +219,24 @@ public static class Core
 
 	public static void MainLoop()
 	{
+		using var pacer = new FramePacer(shutdown.Token.WaitHandle);
+		var performance = new PerformanceMonitor();
 		while (!shutdown.IsCancellationRequested) {
+			long frameStart = Stopwatch.GetTimestamp();
 			SettingsManager.Tick();
 			PluginSettingsStore.Tick();
 			StatTrackerAutosave.Tick();
 			if (!GameWindowManager.Update()) {
 				HideOverlay();
 				Delay(WaitingForGameInterval);
+				pacer.Restart();
 				continue;
 			}
 
+			long collectBytes = GC.GetAllocatedBytesForCurrentThread();
 			CoreCollector.Update();
 			ItemFilter.ReloadIfChanged();
+			performance.AddCollect(Stopwatch.GetTimestamp() - frameStart, GC.GetAllocatedBytesForCurrentThread() - collectBytes);
 			Overlay overlay = Overlay.Instance;
 			bool visible = GameWindowManager.Window.IsForeground && overlay.State != OverlayDisplayState.Hidden;
 			if (overlay.Frm.Visible != visible) {
@@ -238,13 +244,20 @@ public static class Core
 			}
 
 			if (visible) {
+				long renderStart = Stopwatch.GetTimestamp();
+				long renderBytes = GC.GetAllocatedBytesForCurrentThread();
 				overlay.Update();
+				performance.AddRender(Stopwatch.GetTimestamp() - renderStart, GC.GetAllocatedBytesForCurrentThread() - renderBytes);
 			}
 
-			Delay((int)OverlayFrameInterval);
+			int fps = Math.Max(0, Settings.OverlayFps);
+			long interval = Stopwatch.Frequency / (fps > 0 ? fps : HiddenOverlayFps);
+			long work = Stopwatch.GetTimestamp() - frameStart;
+			performance.EndFrame(work, interval, fps, Settings.LogPerformance);
+			bool pacedByPresent = fps == 0 && visible && work >= Stopwatch.Frequency / 500;
+			if (pacedByPresent ? shutdown.IsCancellationRequested : !pacer.WaitForNextFrame(interval)) break;
 		}
 	}
-
 	private static void HideOverlay()
 	{
 		var form = Overlay.Instance?.Frm;

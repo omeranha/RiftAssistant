@@ -166,6 +166,7 @@ internal class SceneMapRenderer
 
 	private void GenerateMapTextures(float minX, float maxX, float minY, float maxY)
 	{
+		RenderProfile.CountMapRegeneration();
 		float currentZoom = GetScaledZoomFactor();
 		if (mapTextureChunks != null) {
 			DisposeTextures();

@@ -496,10 +496,12 @@ internal class Overlay
 			}
 			mapHalfSize = mapSize / 2f;
 			RenderCounter.StartMeasure();
+			long phaseMark = Stopwatch.GetTimestamp();
 			renderTarget.BeginDraw();
 			renderTarget.Clear(Transparent);
 			cursorHintModule.SetHint(null, null);
 			BeforeRender?.Invoke(this, EventArgs.Empty);
+			RenderProfile.Lap(RenderPhase.Begin, ref phaseMark);
 			if (Core.Controller.Render.IsRenderEnabled) {
 				bool flag4 = CoreCollector.UiElements.Cutscene.Visible || CoreCollector.UiElements.ScriptedSequence.Visible;
 				bool flag5 = Core.Controller.Game.LocalPlayer.SnoArea != null && Core.Controller.Game.LocalPlayer.SnoArea.Type != AreaType.Normal;
@@ -513,12 +515,15 @@ internal class Overlay
 						DrawRotatedMap();
 						EndClip();
 					}
+					RenderProfile.Lap(RenderPhase.Map, ref phaseMark);
 					if (!boolean_) {
 						PaintWorld_Ground?.Invoke(this, EventArgs.Empty);
 					}
+					RenderProfile.Lap(RenderPhase.Ground, ref phaseMark);
 					portraitPlayerStatsModule.Update();
 					portraitsModule.Update();
 					playerInfoModule.Draw(CoreCollector.LocalPlayer);
+					RenderProfile.Lap(RenderPhase.Modules, ref phaseMark);
 					PaintTop_BeforeClip?.Invoke(this, EventArgs.Empty);
 					method_9(CoreCollector.UiElements.MapDialogMainPage);
 					if ((CoreCollector.UiElements.InventoryMainUiElement.Visible || CoreCollector.UiElements.FollowerMainUiElement.Visible) && !CoreCollector.UiElements.GamemenuBkgrnd.Visible && !CoreCollector.UiElements.BattleNetAchievementsMainLayoutRootOverlayContainer.Visible && !CoreCollector.UiElements.GuildFinderMainLayoutRootOverlayContainer.Visible && !CoreCollector.UiElements.MapDialogMainPage.Visible && !CoreCollector.UiElements.BattleNetProfileMainLayoutRootOverlayContainer.Visible && !CoreCollector.D3Memory.IsUiHidden && CoreCollector.LocalPlayer != null) {
@@ -526,6 +531,7 @@ internal class Overlay
 						method_9(CoreCollector.UiElements.InventoryMainUiElement, CoreCollector.UiElements.StashMainUiElement, CoreCollector.UiElements.VendorDialogMainPagePanel, CoreCollector.UiElements.FollowerMainUiElement);
 					}
 					PaintTop_AfterClip?.Invoke(this, EventArgs.Empty);
+					RenderProfile.Lap(RenderPhase.Top, ref phaseMark);
 				}
 				lobbyHeroesModule?.Update();
 				ModuleStatTracker?.Draw();
@@ -542,9 +548,12 @@ internal class Overlay
 				}
 				ResetStatusDrawPosition();
 			}
+			RenderProfile.Lap(RenderPhase.Interface, ref phaseMark);
 			renderTarget.EndDraw().CheckError();
 			RenderCounter.EndMeasure();
-			swapChain.Present(1, PresentFlags.None).CheckError();
+			RenderProfile.Lap(RenderPhase.EndDraw, ref phaseMark);
+			swapChain.Present(Core.Settings.OverlayFps > 0 ? 0u : 1u, PresentFlags.None).CheckError();
+			RenderProfile.Lap(RenderPhase.Present, ref phaseMark);
 			if (fontCleanupTimer.ElapsedMilliseconds >= 1000) {
 				fontCleanupTimer.Restart();
 				CleanupFontCache();

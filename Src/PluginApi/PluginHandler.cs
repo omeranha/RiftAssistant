@@ -125,13 +125,17 @@ internal class PluginHandler
 
 		foreach (var handler in handlers) {
 			long start = Stopwatch.GetTimestamp();
+			long allocated = PluginProfile.Enabled ? GC.GetAllocatedBytesForCurrentThread() : 0;
 			try {
 				action(handler);
 			} catch (Exception ex) {
 				Logger.LogException($"[Plugin: {handler.GetType().Name}] {typeof(T).Name} failed: {ex}");
 			}
 
-			if (handler is IPlugin plugin) Core.Controller?.Stat.Measure(plugin, typeof(T).Name, start);
+			if (handler is IPlugin plugin) {
+				Core.Controller?.Stat.Measure(plugin, typeof(T).Name, start);
+				if (PluginProfile.Enabled) PluginProfile.Add(plugin, Stopwatch.GetTimestamp() - start, GC.GetAllocatedBytesForCurrentThread() - allocated);
+			}
 		}
 	}
 
