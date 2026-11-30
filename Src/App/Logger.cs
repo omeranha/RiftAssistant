@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Threading;
 using System.Windows.Forms;
 
 namespace RiftAssistant;
@@ -13,7 +14,9 @@ public static class Logger
 	private const int MaxTrackedMessages = 200;
 	private static readonly Dictionary<string, RepeatState> RepeatStates = [];
 
-	public static int ExceptionCount { get; private set; }
+	private static int exceptionCount;
+
+	public static int ExceptionCount => Volatile.Read(ref exceptionCount);
 
 	private sealed class RepeatState
 	{
@@ -33,12 +36,11 @@ public static class Logger
 
 	public static void LogException(string message)
 	{
-		ExceptionCount++;
+		Interlocked.Increment(ref exceptionCount);
 		try {
 			string path = Path.Combine(Program.LogFolder, "exceptions.txt");
 			string? line = ReduceRepeats(message);
 			if (line != null) File.AppendAllText(path, line);
-			Overlay.Instance?.DrawStatus($"{ExceptionCount} Exception(s)", Overlay.Instance.StatusMessage);
 		} catch (Exception e) {
 			MessageBox.Show($"Failed to write exception log file.\n{e.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
 		}

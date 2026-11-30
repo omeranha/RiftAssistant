@@ -539,6 +539,9 @@ internal class Overlay
 				Core.SettingsButton.Draw();
 				Core.SettingsMenu.Draw();
 				cursorHintModule?.Draw();
+				if (Logger.ExceptionCount > 0) {
+					DrawStatus($"{Logger.ExceptionCount} Exception(s)", StatusMessage);
+				}
 				if (Core.PluginHandler.Reloading) {
 					Instance.DrawStatus("Reloading plugins", Instance.StatusMessage);
 				} else if (Core.PluginHandler.Reloaded) {
