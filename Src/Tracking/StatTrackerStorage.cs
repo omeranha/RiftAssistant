@@ -55,7 +55,7 @@ internal static class StatTrackerStorage
 	private static readonly AutoResetEvent WorkAvailable = new(false);
 	private static Thread writerThread;
 
-	public static string PathFor(string? id, string key)
+	public static string PathFor(string id, string key)
 	{
 		return Path.Combine(Program.StatTrackerFolder, $"{SanitizeFileName(id)}_{SanitizeFileName(key)}.json");
 	}
@@ -162,7 +162,7 @@ internal static class StatTrackerStorage
 		}
 	}
 
-	private static string SanitizeFileName(string? name)
+	private static string SanitizeFileName(string name)
 	{
 		var builder = new StringBuilder(name.Length);
 		foreach (char c in name) {

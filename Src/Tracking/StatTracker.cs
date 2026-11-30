@@ -163,7 +163,7 @@ internal sealed class StatTracker : IStatTracker
 
 	public void Save()
 	{
-		if (persistenceKey == null) return;
+		if (persistenceKey == null || Id == null) return;
 
 		StatTrackerStorage.Write(StatTrackerStorage.PathFor(Id, persistenceKey), ToSnapshot());
 	}
@@ -253,6 +253,8 @@ internal sealed class StatTracker : IStatTracker
 
 	private void LoadFrom(string key)
 	{
+		if (Id == null) return;
+
 		var data = StatTrackerStorage.Read(StatTrackerStorage.PathFor(Id, key));
 		if (data != null) Add(data);
 	}
