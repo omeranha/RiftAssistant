@@ -40,7 +40,7 @@ Publishing produces a single-file executable, with the plugin sources next to it
 | `Ctrl+Alt+R` | Reset the session |
 | `Ctrl+End` | Exit |
 
-Hotkeys can be changed in the settings menu. The **Plugins** and **Item filter** entries in the menu open their own windows. Plugins are reloaded from the tray menu or the **Plugins** window.
+Hotkeys can be changed in the settings menu. The **Plugins** and **Item filter** entries in the menu open their own windows. Plugins are reloaded from the tray menu or the **Plugins** window, and automatically when a plugin file changed and you return to the game.
 
 ## Configuration
 
