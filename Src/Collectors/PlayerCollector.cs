@@ -64,7 +64,7 @@ internal class PlayerCollector
 			}
 			for (int num2 = 0; num2 < PlayerSlots.Length; num2++) {
 				Player player = PlayerSlots[num2] as Player;
-				long num3 = CoreCollector.DAF.PlayerDataManagerAddress + D3Memory.Offset_PlayerDataManager_Elements + num2 * Constants.PlayerData_SizeOf;
+				long num3 = CoreCollector.HeapScanner.PlayerDataManagerAddress + D3Memory.Offset_PlayerDataManager_Elements + num2 * Constants.PlayerData_SizeOf;
 				bool isInGame = player.IsInGame;
 				uint heroId = player.HeroId;
 				player.RawPlayerData = GameWindowManager.Read<r_PlayerData>(num3, size: Constants.PlayerData_SizeOf);

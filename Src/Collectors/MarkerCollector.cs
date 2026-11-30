@@ -62,12 +62,12 @@ internal class MarkerCollector
 	internal void Collect()
 	{
 		ClearMarkers(bool_0: false);
-		if (CoreCollector.DAF.LevelAreaAddress == 0L) {
-			Logger.Info("[ERROR] force daf scan due to missing LevelAreaAddress");
-			CoreCollector.DAF.ClearObjectManagerAddr();
+		if (CoreCollector.HeapScanner.LevelAreaAddress == 0L) {
+			Logger.Info("[ERROR] force heap scan due to missing LevelAreaAddress");
+			CoreCollector.HeapScanner.ClearObjectManagerAddr();
 			return;
 		}
-		areaContainer = GameWindowManager.Read<AreaContainer>(CoreCollector.DAF.LevelAreaAddress);
+		areaContainer = GameWindowManager.Read<AreaContainer>(CoreCollector.HeapScanner.LevelAreaAddress);
 		primaryMarkerMap.SetAddress(areaContainer.PrimaryAreaPtr);
 		secondaryMarkerMap.SetAddress(areaContainer.SecondaryAreaPtr);
 		if (primaryMarkerMap.allocator.RawAllocator.ElementSize != 88) {
@@ -75,8 +75,8 @@ internal class MarkerCollector
 			return;
 		}
 		if (primaryMarkerMap.allocator.RawAllocator.GoodFood != CoreCollector.Magic_600DF00D) {
-			Logger.Info("[ERROR] force daf scan due to invalid MarkerMapA");
-			CoreCollector.DAF.ClearObjectManagerAddr();
+			Logger.Info("[ERROR] force heap scan due to invalid MarkerMapA");
+			CoreCollector.HeapScanner.ClearObjectManagerAddr();
 			return;
 		}
 		primaryMarkerEntries.Snapshot(primaryMarkerMap.allocator);
@@ -268,7 +268,7 @@ internal class MarkerCollector
 				}
 			}
 		}
-		long num10 = GameWindowManager.Read<long>(CoreCollector.DAF.TrickleManagerAddress + AddressList.Offset_Trickle_Ptr8);
+		long num10 = GameWindowManager.Read<long>(CoreCollector.HeapScanner.TrickleManagerAddress + AddressList.Offset_Trickle_Ptr8);
 		long address = GameWindowManager.Read<long>(num10 + AddressList.Offset_Trickle_Ptr24);
 		trickleAllocator.Snapshot(address);
 		if (trickleAllocator.RawAllocator.ElementSize != Constants.Trickle_SizeOf) {

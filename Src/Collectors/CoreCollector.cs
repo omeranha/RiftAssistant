@@ -120,7 +120,7 @@ internal static class CoreCollector
 
 	public static GameSettingsManager GameSettingsManager { get; set; }
 
-	internal static DAF DAF { get; private set; }
+	internal static HeapScanner HeapScanner { get; private set; }
 
 	public static WaypointManager WaypointManager { get; } = new();
 
@@ -247,7 +247,7 @@ internal static class CoreCollector
 		nextScanAttempt = 0;
 		lastScanError = null;
 		D3Memory.Reset();
-		DAF?.Reset();
+		HeapScanner?.Reset();
 		HeroCollector.ClearHeroes();
 		FloatingNumberManager.Clear(LocalPlayer as Player);
 		ClearGameServerContext(leftGame: true);
@@ -302,28 +302,28 @@ internal static class CoreCollector
 			GameWindowManager.Window.CursorY = Cursor.Position.Y - ((GameWindowManager.Window.Handle != IntPtr.Zero) ? GameWindowManager.Window.Offset.Y : 0);
 			bool memoryValid = false;
 			if (GameWindowManager.Window.Handle != IntPtr.Zero && GameWindowManager.IsProcessValid()) {
-				DAF ??= new DAF();
+				HeapScanner ??= new HeapScanner();
 				var mark = CollectProfile.Start();
-				bool needsScan = DAF.ObjectManagerAddress == 0 || DAF.IsScanRequired();
+				bool needsScan = HeapScanner.ObjectManagerAddress == 0 || HeapScanner.IsScanRequired();
 				CollectProfile.Stop(CollectStage.Validation, mark);
 
 				if (needsScan && Environment.TickCount64 >= nextScanAttempt) {
 					try {
-						DAF.Scan();
+						HeapScanner.Scan();
 					} catch (Exception ex) {
-						DAF.ClearObjectManagerAddr();
+						HeapScanner.ClearObjectManagerAddr();
 						if (ex.Message != lastScanError) {
 							lastScanError = ex.Message;
-							Logger.Info("[ERROR] force daf scan due to exception: " + ex.Message);
+							Logger.Info("[ERROR] force heap scan due to exception: " + ex.Message);
 						}
 					}
 
-					if (DAF.ObjectManagerAddress == 0 || DAF.HasMissingStructures()) {
+					if (HeapScanner.ObjectManagerAddress == 0 || HeapScanner.HasMissingStructures()) {
 						nextScanAttempt = Environment.TickCount64 + ScanRetryMilliseconds;
 					}
 				}
 
-				if (memoryValid = DAF.ObjectManagerAddress != 0) {
+				if (memoryValid = HeapScanner.ObjectManagerAddress != 0) {
 					hasConnected = true;
 					lastScanError = null;
 					mark = CollectProfile.Start();
@@ -389,8 +389,8 @@ internal static class CoreCollector
 			bool boolean_;
 			if (D3Memory.ActorContainer.MaxIndex != -1 && D3Memory.ActorContainer.MaxIndex <= 5000 && D3Memory.ACDContainer.MaxIndex != -1 && D3Memory.ACDContainer.MaxIndex <= 5000 && D3Memory.SceneContainer.MaxIndex != -1 && D3Memory.SceneContainer.MaxIndex <= 5000 && D3Memory.WorldContainer.MaxIndex != -1 && D3Memory.WorldContainer.MaxIndex <= 5000 && D3Memory.FastAttribGroupContainer.MaxIndex != -1 && D3Memory.AttribAllocator.RawAllocator.GoodFood == Magic_600DF00D) {
 				if (D3Memory.AttribAllocator.RawAllocator.ElementSize != 16) {
-					Logger.Info("[ERROR] force daf scan due to attrib struct size mismatch");
-					DAF.ClearObjectManagerAddr();
+					Logger.Info("[ERROR] force heap scan due to attrib struct size mismatch");
+					HeapScanner.ClearObjectManagerAddr();
 					ClearGameServerContext();
 					return;
 				}
@@ -495,8 +495,8 @@ internal static class CoreCollector
 				if (int_0 != HeroCollector.Int32_0) {
 					if (int_0 != 0) {
 						flag3 = true;
-						Logger.Info("[ERROR] force daf scan due to game jump without leaving to the menu");
-						DAF.ClearObjectManagerAddr();
+						Logger.Info("[ERROR] force heap scan due to game jump without leaving to the menu");
+						HeapScanner.ClearObjectManagerAddr();
 						FloatingNumberManager.Clear(LocalPlayer as Player);
 						RunTracker = null;
 					}
@@ -581,8 +581,8 @@ internal static class CoreCollector
 					boolean_ = true;
 				}
 			} else {
-				Logger.Info("[ERROR] force daf scan due to invalid containers [" + D3Memory.ActorContainer.MaxIndex + ", " + D3Memory.ACDContainer.MaxIndex + ", " + D3Memory.SceneContainer.MaxIndex + ", " + D3Memory.WorldContainer.MaxIndex + ", " + D3Memory.FastAttribGroupContainer.MaxIndex + ", " + (D3Memory.AttribAllocator.RawAllocator.GoodFood == Magic_600DF00D) + "]");
-				DAF.ClearObjectManagerAddr();
+				Logger.Info("[ERROR] force heap scan due to invalid containers [" + D3Memory.ActorContainer.MaxIndex + ", " + D3Memory.ACDContainer.MaxIndex + ", " + D3Memory.SceneContainer.MaxIndex + ", " + D3Memory.WorldContainer.MaxIndex + ", " + D3Memory.FastAttribGroupContainer.MaxIndex + ", " + (D3Memory.AttribAllocator.RawAllocator.GoodFood == Magic_600DF00D) + "]");
+				HeapScanner.ClearObjectManagerAddr();
 				ClearGameServerContext();
 				return;
 			}

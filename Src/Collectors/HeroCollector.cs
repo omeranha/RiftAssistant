@@ -30,7 +30,7 @@ internal class HeroCollector
 
 	internal void Collect()
 	{
-		long int64_ = CoreCollector.DAF.BattleNetClientAddress;
+		long int64_ = CoreCollector.HeapScanner.BattleNetClientAddress;
 		long num = GameWindowManager.Read<long>(int64_ + 312);
 		long num2 = GameWindowManager.Read<long>(int64_ + 320);
 		long long_ = GameWindowManager.Read<long>(int64_ + 336) + 136;

@@ -473,8 +473,8 @@ internal partial class ActorCollector
 			}
 		}
 		if (num6 > 30) {
-			Logger.Info("[ERROR] force daf scan due to problem with actor's acd");
-			CoreCollector.DAF.ClearObjectManagerAddr();
+			Logger.Info("[ERROR] force heap scan due to problem with actor's acd");
+			CoreCollector.HeapScanner.ClearObjectManagerAddr();
 			return false;
 		}
 		foreach (MonsterPack item7 in MonsterPacks) {

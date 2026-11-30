@@ -125,9 +125,9 @@ internal class SceneCollector
 				value.Add(r_Scene2.SSceneID, value3);
 			}
 		}
-		if (CoreCollector.DAF.LevelAreaAddress != 0L)
+		if (CoreCollector.HeapScanner.LevelAreaAddress != 0L)
 		{
-			long address = CoreCollector.DAF.LevelAreaAddress + 32 + 32;
+			long address = CoreCollector.HeapScanner.LevelAreaAddress + 32 + 32;
 			allocator.Snapshot(address);
 			if (allocator.RawAllocator.ElementSize == 88)
 			{

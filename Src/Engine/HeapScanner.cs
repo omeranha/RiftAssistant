@@ -5,7 +5,7 @@ using System.Text;
 
 namespace RiftAssistant.Engine;
 
-internal class DAF
+internal class HeapScanner
 {
 	internal LocalHeapCache localHeapCache = null!;
 
@@ -65,7 +65,7 @@ internal class DAF
 
 	public uint CryptoKey_PlayerData_HostAreaSno { get; private set; }
 
-	internal DAF()
+	internal HeapScanner()
 	{
 	}
 
@@ -185,15 +185,15 @@ internal class DAF
 			incompleteScans = 0;
 		} else {
 			incompleteScans++;
-			Logger.Info($"[daf] in-game structures missing, scan {incompleteScans} of {MaxIncompleteScans}: acd={AcdManagerAddress != 0} player={PlayerAddress != 0} playerData={PlayerDataManagerAddress != 0} levelArea={LevelAreaAddress != 0}");
+			Logger.Info($"[heap scanner] in-game structures missing, scan {incompleteScans} of {MaxIncompleteScans}: acd={AcdManagerAddress != 0} player={PlayerAddress != 0} playerData={PlayerDataManagerAddress != 0} levelArea={LevelAreaAddress != 0}");
 		}
 
 		if (BattleNetClientAddress == 0 && !battleNetClientMissingLogged) {
 			battleNetClientMissingLogged = true;
-			Logger.Info("[daf] Battle.net client not found yet, looking again every 5 seconds");
+			Logger.Info("[heap scanner] Battle.net client not found yet, looking again every 5 seconds");
 		} else if (BattleNetClientAddress != 0 && battleNetClientMissingLogged) {
 			battleNetClientMissingLogged = false;
-			Logger.Info("[daf] Battle.net client found");
+			Logger.Info("[heap scanner] Battle.net client found");
 		}
 	}
 

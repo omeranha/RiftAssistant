@@ -102,7 +102,7 @@ internal static class Custom
 		uint areaSnoEncrypted = player.RawPlayerData.AreaSnoEncrypted;
 		if (areaSnoEncrypted == uint.MaxValue && player.IsMe)
 		{
-			long int64_ = CoreCollector.DAF.LevelAreaAddress;
+			long int64_ = CoreCollector.HeapScanner.LevelAreaAddress;
 			if (int64_ != 0L)
 			{
 				areaSnoEncrypted = GameWindowManager.Read<uint>(int64_ + Constants.LevelArea_AreaSno_Offset);
@@ -121,7 +121,7 @@ internal static class Custom
 		}
 		if (player.IsMe)
 		{
-			long int64_ = CoreCollector.DAF.LevelAreaAddress;
+			long int64_ = CoreCollector.HeapScanner.LevelAreaAddress;
 			if (int64_ != 0L)
 			{
 				areaSnoEncrypted = GameWindowManager.Read<uint>(int64_ + Constants.LevelArea_AreaSno_Offset);
