@@ -72,39 +72,22 @@ internal static class TextureManager
 			return atlasTex;
 		}
 
-		switch (textureId) {
-			case 2078949389u: {
-					Bitmap? buffFrame = AppResources.BuffFrame;
-					Texture texture = new(new Lazy<Vortice.Direct2D1.ID2D1Bitmap>(() => Overlay.Instance.ToDirect2DBitmap(buffFrame, bool_0: true)), 0, 0, buffFrame.Width, buffFrame.Height);
-					textureIdToTexture[textureId] = texture;
-					return texture;
-				}
-			case 948845718u: {
-					Bitmap? debuffFrame = AppResources.DebuffFrame;
-					Texture texture2 = new(new Lazy<Vortice.Direct2D1.ID2D1Bitmap>(() => Overlay.Instance.ToDirect2DBitmap(debuffFrame, bool_0: true)), 0, 0, debuffFrame.Width, debuffFrame.Height);
-					textureIdToTexture[textureId] = texture2;
-					return texture2;
-				}
-			default: {
-					TextureIndexEntry? textureIndexEntry = SnoData.GetTextureIndexEntry(textureId);
-					if (!textureIndexEntry.HasValue) {
-						textureIdToTexture[textureId] = null;
-						return null;
-					}
-					atlasTex = new Texture(new Lazy<Vortice.Direct2D1.ID2D1Bitmap>(delegate {
-						if (!atlasPositionToBitmap.TryGetValue(textureIndexEntry.Value.AtlasPosition, out Vortice.Direct2D1.ID2D1Bitmap bitmap) || bitmap == null) {
-							Bitmap bitmap2 = (Bitmap)Image.FromStream(new MemoryStream(ResourceData.ReadBlob(textureIndexEntry.Value.AtlasPosition)));
-							bitmap = Overlay.Instance.ToDirect2DBitmap(bitmap2);
-							atlasPositionToBitmap[textureIndexEntry.Value.AtlasPosition] = bitmap;
-						}
-						return bitmap;
-					}), textureIndexEntry.Value.X, textureIndexEntry.Value.Y, textureIndexEntry.Value.W, textureIndexEntry.Value.H);
-					textureIdToTexture[textureId] = atlasTex;
-					return atlasTex;
-				}
+		TextureIndexEntry? textureIndexEntry = SnoData.GetTextureIndexEntry(textureId);
+		if (!textureIndexEntry.HasValue) {
+			textureIdToTexture[textureId] = null;
+			return null;
 		}
+		atlasTex = new Texture(new Lazy<Vortice.Direct2D1.ID2D1Bitmap>(delegate {
+			if (!atlasPositionToBitmap.TryGetValue(textureIndexEntry.Value.AtlasPosition, out Vortice.Direct2D1.ID2D1Bitmap bitmap) || bitmap == null) {
+				Bitmap bitmap2 = (Bitmap)Image.FromStream(new MemoryStream(ResourceData.ReadBlob(textureIndexEntry.Value.AtlasPosition)));
+				bitmap = Overlay.Instance.ToDirect2DBitmap(bitmap2);
+				atlasPositionToBitmap[textureIndexEntry.Value.AtlasPosition] = bitmap;
+			}
+			return bitmap;
+		}), textureIndexEntry.Value.X, textureIndexEntry.Value.Y, textureIndexEntry.Value.W, textureIndexEntry.Value.H);
+		textureIdToTexture[textureId] = atlasTex;
+		return atlasTex;
 	}
-
 	public static Texture? GetTextureBySnoAndAnim(uint snoId, int animState)
 	{
 		if (animState < 0) {

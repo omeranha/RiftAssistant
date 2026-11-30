@@ -128,6 +128,7 @@ The graphics library (Vortice.Windows) is not part of the plugin API. The overla
 | `SharpDX.RectangleF`, `SharpDX.Vector2` | `System.Drawing.RectangleF`, `System.Numerics.Vector2`. `RectangleF` has no `Center`, use `X + Width / 2` and `Y + Height / 2` |
 | `SharpDX.Direct2D1.DashStyle`, `CapStyle`, `FigureBegin`, `FigureEnd` | The enums of the same names in `RiftAssistant.Rendering`, which need no `using` |
 | `IBrush.StrokeStyle` | `IBrush.DashStyle` |
+| `Texture.BuffFrameTexture`, `Texture.DebuffFrameTexture` | `Assistant.Texture.DrawBuffFrame(x, y, width, height, harmful, opacity)`, which draws the frame with brushes |
 | Direct2D `PathGeometry` and its sink | `RiftAssistant.Rendering.PathGeometry` and `GeometrySink`, with `BeginFigure`, `AddLine`, `EndFigure` and `Close` |
 | DirectWrite `TextLayout` | `RiftAssistant.Rendering.TextLayout`, with `Metrics.Width` and `Metrics.Height`; dispose it only when it comes from `GetTextLayoutManualDispose` |
 | `BasePlugin.ValueToString` implementation in plugins | Delegates to `Formatting.ValueToString` |

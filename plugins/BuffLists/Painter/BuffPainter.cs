@@ -100,7 +100,7 @@ public class BuffPainter : ITransparentCollection, ITransparent
 		DrawTimeLeftClock(rect, info.Elapsed, info.TimeLeft);
 
 		if (HasIconBorder) {
-			(isDebuff ? Assistant.Texture.DebuffFrameTexture : Assistant.Texture.BuffFrameTexture).Draw(rect.X, rect.Y, rect.Width, rect.Height, Opacity);
+			Assistant.Texture.DrawBuffFrame(rect.X, rect.Y, rect.Width, rect.Height, isDebuff, Opacity);
 		}
 
 		if (Assistant.Window.CursorInsideRect(rect.X, rect.Y, rect.Width, rect.Height) && ShowTooltips) {

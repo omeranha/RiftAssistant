@@ -1,5 +1,3 @@
-using System.IO;
-using System.Reflection;
 using System.Windows.Forms;
 
 namespace RiftAssistant.Engine;
@@ -13,10 +11,8 @@ internal static class TrayIconManager
 	{
 		dispatcher = new Control();
 		_ = dispatcher.Handle;
-		Assembly assembly = Assembly.GetExecutingAssembly();
-		using Stream? stream = assembly.GetManifestResourceStream("RiftAssistant.rift_assistant.ico");
 		trayIcon = new NotifyIcon {
-			Icon = AppResources.Icon,
+			Icon = AppIcon.Load(SystemInformation.SmallIconSize.Width) ?? System.Drawing.SystemIcons.Application,
 			Text = "Rift Assistant",
 			Visible = true,
 			ContextMenuStrip = CreateMenu()

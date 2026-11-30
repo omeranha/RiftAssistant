@@ -104,7 +104,7 @@ internal class ModulePlayerInfo : Module
 						num11 = 1f - 0.85f / num4 * num5;
 					}
 					texture.Draw(rectangle, opacity * num11);
-					Core.Controller.Texture.BuffFrameTexture.Draw(rectangle, opacity * num11);
+					BuffFrame.Draw(rectangle.X, rectangle.Y, rectangle.Width, rectangle.Height, false, opacity * num11);
 				}
 				DrawArcBar(localPlayer, num6, 100, num7, num8, bool_9: false, cooldownFill, barBackground, num4, num5);
 			}

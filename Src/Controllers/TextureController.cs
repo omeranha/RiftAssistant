@@ -28,9 +28,10 @@ public class TextureController
 
 	public Texture? Button2TextureBrown => GetTexture(2825893160u);
 
-	public Texture? BuffFrameTexture => GetTexture("buff_frame");
-
-	public Texture? DebuffFrameTexture => GetTexture("debuff_frame");
+	public void DrawBuffFrame(float x, float y, float width, float height, bool harmful, float opacity = 1f)
+	{
+		BuffFrame.Draw(x, y, width, height, harmful, opacity);
+	}
 
 	public Texture? InventorySlotTexture => GetTexture("InventoryGrid_Slot");
 

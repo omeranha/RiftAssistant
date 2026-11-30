@@ -69,7 +69,7 @@ internal sealed class SettingsButton
 		iconBitmap?.Dispose();
 		iconBitmap = null;
 		try {
-			using var source = AppResources.Icon ?? throw new InvalidOperationException("the application icon is missing");
+			using var source = AppIcon.Load(size) ?? throw new InvalidOperationException("the application icon is missing");
 			using var original = source.ToBitmap();
 			using var scaled = new System.Drawing.Bitmap(size, size, System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
 			using (var graphics = System.Drawing.Graphics.FromImage(scaled)) {

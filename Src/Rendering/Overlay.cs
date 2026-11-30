@@ -291,11 +291,8 @@ internal class Overlay
 		}
 	}
 
-	public ID2D1Bitmap ToDirect2DBitmap(System.Drawing.Bitmap? bitmap, bool bool_0 = false)
+	public ID2D1Bitmap ToDirect2DBitmap(System.Drawing.Bitmap? bitmap)
 	{
-		if (bool_0) {
-			bitmap.MakeTransparent(System.Drawing.Color.Black);
-		}
 		BitmapData bitmapData = bitmap.LockBits(new System.Drawing.Rectangle(0, 0, bitmap.Width, bitmap.Height), ImageLockMode.ReadOnly, System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
 		var bitmapProperties = new BitmapProperties(new Vortice.DCommon.PixelFormat(Format.B8G8R8A8_UNorm, Vortice.DCommon.AlphaMode.Premultiplied));
 		var result = renderTarget.CreateBitmap(new SizeI(bitmap.Width, bitmap.Height), bitmapData.Scan0, (uint)bitmapData.Stride, bitmapProperties);
