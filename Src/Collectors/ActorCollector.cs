@@ -12,7 +12,6 @@ internal partial class ActorCollector
 {
 	private readonly Dictionary<uint, Actor> actorsByAcdId = new Dictionary<uint, Actor>(1000);
 
-	public Stopwatch? stopwatch = new();
 
 	private Stopwatch stopwatch1 = new();
 
@@ -175,7 +174,6 @@ internal partial class ActorCollector
 					if (CoreCollector.LocalPlayer.SnoArea != null) {
 						SnoMonster snoMonster = monster.SnoMonster;
 						if (snoMonster != null && snoMonster.Priority == MonsterPriority.keywarden) {
-							stopwatch.Restart();
 							Act = CoreCollector.LocalPlayer.SnoArea.Act;
 							Boolean_0[CoreCollector.LocalPlayer.SnoArea.Act - 1] = true;
 						}
@@ -360,8 +358,7 @@ internal partial class ActorCollector
 						if (CoreCollector.LocalPlayer.SnoArea != null) {
 							SnoMonster snoMonster3 = monster2.SnoMonster;
 							if (snoMonster3 != null && snoMonster3.Priority == MonsterPriority.keywarden) {
-								stopwatch.Restart();
-								Act = CoreCollector.LocalPlayer.SnoArea.Act;
+									Act = CoreCollector.LocalPlayer.SnoArea.Act;
 								Boolean_0[CoreCollector.LocalPlayer.SnoArea.Act - 1] = true;
 							}
 						}

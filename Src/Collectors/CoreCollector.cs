@@ -545,7 +545,6 @@ internal static class CoreCollector
 					} catch (Exception exception5) {
 						Logger.LogException(exception5.ToString());
 					}
-					ActorCollector.stopwatch = null;
 					ActorCollector.Act = 0;
 					try {
 						OnNewArea?.Invoke(null, EventArgs.Empty);
