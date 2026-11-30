@@ -78,6 +78,7 @@ internal sealed class AutoCastSkills : BasePlugin, IBeforeRenderHandler, IKeyEve
 
 		var me = Assistant.Game.LocalPlayer;
 		if (me == null || !me.HasValidActor || me.IsDead || me.HeroClassDefinition == null) return;
+		if (CancelsAnimation(me.AnimationState)) return;
 
 		var profile = ProfileOf(me.HeroClassDefinition.HeroClass);
 		if (profile == CastSlots.None) return;
@@ -96,6 +97,11 @@ internal sealed class AutoCastSkills : BasePlugin, IBeforeRenderHandler, IKeyEve
 
 			Assistant.Input.PressKey(skill.Keybind);
 		}
+	}
+
+	private static bool CancelsAnimation(AcdAnimationState state)
+	{
+		return state is AcdAnimationState.CastingPortal or AcdAnimationState.Gizmo or AcdAnimationState.Spawn or AcdAnimationState.Transform or AcdAnimationState.Cutscene or AcdAnimationState.FloatConversation;
 	}
 
 	private CastSlots ProfileOf(HeroClass heroClass)
