@@ -7,14 +7,13 @@ public static class Formatting
 {
 	private static readonly CultureInfo Culture = CultureInfo.InvariantCulture;
 
-	private static readonly (double Divisor, string Suffix, string Decimal, string Integer)[] Units = {
-		(1e15, "qd", "#,0.0{0}", "#,0{0}"),
-		(1e12, "tr", "#,0.0{0}", "#,0{0}"),
-		(1e9,  "bn", "#,0.0{0}", "#,0{0}"),
-		(1e6,  "M",  "#,0.0{0}", "#,0{0}"),
-		(1e3,  "k",  "#,0.0{0}", "#,0{0}")
+	private static readonly (double Divisor, string Suffix)[] Units = {
+		(1e3,  "K"),
+		(1e6,  "M"),
+		(1e9,  "B"),
+		(1e12, "T"),
+		(1e15, "Qa")
 	};
-
 	public static string? ValueToString(long value, ValueFormat format)
 	{
 		if (value < 0)
@@ -70,7 +69,7 @@ public static class Formatting
 		}
 	}
 
-	private static string FormatScaled(double value, bool shortK)
+	private static string FormatScaled(double value, bool short1)
 	{
 		if (value == 0)
 			return "0";
@@ -84,17 +83,18 @@ public static class Formatting
 		if (value < 10000)
 			return value.ToString("#,0", Culture);
 
-		foreach (var unit in Units) {
-			if (value >= unit.Divisor) {
-				double scaled = value / unit.Divisor;
-				string pattern = scaled < 100 ? unit.Decimal : unit.Integer;
-				return scaled.ToString(
-					string.Format(pattern,
-						unit.Suffix == "k" && shortK ? ".#k" : unit.Suffix),
-					Culture);
-			}
+		int maxDecimals = short1 ? 1 : 2;
+		for (int i = 0; i < Units.Length; i++) {
+			double scaled = value / Units[i].Divisor;
+			int decimals = scaled < 10 ? maxDecimals : scaled < 100 ? 1 : 0;
+			double rounded = Math.Round(scaled, decimals, MidpointRounding.AwayFromZero);
+			if (rounded >= 1000 && i < Units.Length - 1)
+				continue;
+
+			string pattern = decimals == 0 ? "#,0" : "#,0." + new string('#', decimals);
+			return rounded.ToString(pattern, Culture) + Units[i].Suffix;
 		}
 
-		return (value / 1e3).ToString(shortK ? "#,0.#k" : "#,0k", Culture);
+		return value.ToString("#,0", Culture);
 	}
 }
