@@ -415,7 +415,7 @@ internal partial class UiElements
 		if (buckets == null || buckets.Length != bucketCount) buckets = new long[bucketCount];
 
 		uiHash = GameWindowManager.Read<int>(uiManager);
-		buckets = GameWindowManager.ReadArray<long>(bucketPtr, bucketCount);
+		GameWindowManager.ReadIntoArray(bucketPtr, buckets, 0, bucketCount);
 
 		RefreshRootElements();
 		RefreshConditionalElements();

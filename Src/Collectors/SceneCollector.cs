@@ -57,7 +57,7 @@ internal class SceneCollector
 		}
 		if (num > 0)
 		{
-			Buffer_Scenes = GameWindowManager.ReadArray<r_Scene>(CoreCollector.D3Memory.SceneContainer.DataAddress, num);
+			GameWindowManager.ReadIntoArray(CoreCollector.D3Memory.SceneContainer.DataAddress, Buffer_Scenes, 0, num);
 
 		}
 		num = CoreCollector.D3Memory.WorldContainer.MaxIndex + 1;
@@ -67,7 +67,7 @@ internal class SceneCollector
 		}
 		if (num > 0)
 		{
-			Buffer_Worlds = GameWindowManager.ReadArray<r_World>(CoreCollector.D3Memory.WorldContainer.DataAddress, num);
+			GameWindowManager.ReadIntoArray(CoreCollector.D3Memory.WorldContainer.DataAddress, Buffer_Worlds, 0, num);
 		}
 		for (int i = 0; i < Buffer_Worlds.Length; i++)
 		{

@@ -135,14 +135,13 @@ internal class AllocationCache<T> where T : unmanaged
 			}
 			if (elementCount > 0)
 			{
-				//delegate8_0(GameWindowManager.ProcessHandle, (IntPtr)r_Block2.ArrayStart, ref @class.Elements[0], int_0 * elementCount, 0);
-				@class.Elements = GameWindowManager.ReadArray<T>(r_Block2.ArrayStart, elementCount);
+				GameWindowManager.ReadIntoArray(r_Block2.ArrayStart, @class.Elements, 0, elementCount);
 				int num = (r_Block2.Limit + 7) / 8;
 				if (@class.bitMask == null || @class.bitMask.Length < num)
 				{
 					@class.bitMask = new byte[num];
 				}
-				@class.bitMask = GameWindowManager.ReadBytes(r_Block2.PtrFreeSpaceBitmap, num);
+				GameWindowManager.ReadIntoArray(r_Block2.PtrFreeSpaceBitmap, @class.bitMask, 0, num);
 			}
 		}
 	}

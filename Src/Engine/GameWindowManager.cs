@@ -266,6 +266,8 @@ internal static partial class GameWindowManager
 
 	public static unsafe bool ReadIntoArray<T>(long address, T[] buffer, int offset, int count) where T : unmanaged
 	{
+		if (count <= 0) return true;
+
 		fixed (T* ptr = &buffer[offset]) {
 			return ReadProcessMemory(ProcessHandle, checked((IntPtr)address), ptr, count * sizeof(T), out _);
 		}

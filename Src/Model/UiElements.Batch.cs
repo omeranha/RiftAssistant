@@ -73,6 +73,9 @@ internal partial class UiElements
 		ResolveBatch(eligible);
 	}
 
+	private HashNode[] batchNodes = [];
+	private UiElementData[] batchData = [];
+
 	private void ResolveBatch(List<UiElement> elements)
 	{
 		if (elements.Count == 0 || bucketCount <= 0 || uiHash <= 0) return;
@@ -103,7 +106,8 @@ internal partial class UiElements
 				nodeAddresses[k] = current[active[k]];
 			}
 
-			var nodes = new HashNode[active.Count];
+			if (batchNodes.Length < active.Count) batchNodes = new HashNode[Math.Max(active.Count, batchNodes.Length * 2)];
+			var nodes = batchNodes;
 			GameWindowManager.ReadMany(nodeAddresses, nodes);
 
 			var matches = new List<int>();
@@ -122,7 +126,8 @@ internal partial class UiElements
 					dataAddresses[m] = elements[active[matches[m]]].long_0;
 				}
 
-				var data = new UiElementData[matches.Count];
+				if (batchData.Length < matches.Count) batchData = new UiElementData[Math.Max(matches.Count, batchData.Length * 2)];
+				var data = batchData;
 				GameWindowManager.ReadMany(dataAddresses, data);
 				for (int m = 0; m < matches.Count; m++) {
 					var element = elements[active[matches[m]]];

@@ -132,7 +132,7 @@ internal partial class ActorCollector
 		for (int i = 0; i < CoreCollector.D3Memory.ActorContainer.BlockCount; i++) {
 			long num3 = CoreCollector.D3Memory.ActorContainer.BlockPointers[i];
 			int num4 = Math.Min(CoreCollector.D3Memory.ActorContainer.BlocksItemCapacity, num);
-			BufferActors = GameWindowManager.ReadArray<r_Actor>(num3, num4);
+			GameWindowManager.ReadIntoArray(num3, BufferActors, num2, num4);
 			num -= num4;
 			num2 += num4;
 		}

@@ -404,7 +404,7 @@ internal class MarkerCollector
 		Markers.AddRange(markersByKey4.Values.Where((Marker marker) => marker.WorldId == CoreCollector.LocalPlayer.WorldId));
 		if (CoreCollector.UiElements.MinimapUiElement.Visible) {
 			long num19 = CoreCollector.UiElements.MinimapUiElement.long_0 + 3252;
-			minimapIcons = GameWindowManager.ReadArray<r_MinimapIcon>(num19, minimapIcons.Length);
+			GameWindowManager.ReadIntoArray(num19, minimapIcons, 0, minimapIcons.Length);
 
 			int count = CoreCollector.ActorCollector.AliveMonsters.Count;
 			for (int num20 = 0; num20 < minimapIcons.Length; num20++) {
