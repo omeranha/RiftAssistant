@@ -245,6 +245,7 @@ public static class Core
 
 			if (visible) {
 				long renderStart = Stopwatch.GetTimestamp();
+			PluginWatcher.Tick();
 				long renderBytes = GC.GetAllocatedBytesForCurrentThread();
 				overlay.Update();
 				performance.AddRender(Stopwatch.GetTimestamp() - renderStart, GC.GetAllocatedBytesForCurrentThread() - renderBytes);

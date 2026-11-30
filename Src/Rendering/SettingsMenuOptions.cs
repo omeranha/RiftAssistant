@@ -33,6 +33,8 @@ internal static class SettingsMenuOptions
 				new SettingTextRow("Window title", () => Current.DiabloWindowTitle, value => {
 					if (value.Length > 0) Update(s => s.DiabloWindowTitle = value);
 				}),
+				new MenuHeading("Plugins"),
+				Toggle("Reload plugins when files change", s => s.AutoReloadPlugins, (s, v) => s.AutoReloadPlugins = v),
 				new MenuHeading("Performance"),
 				Number("Overlay FPS (0 = vsync)", s => s.OverlayFps, (s, v) => s.OverlayFps = v, 0, 240, 5),
 			Toggle("Log performance every 10 s", s => s.LogPerformance, (s, v) => s.LogPerformance = v),

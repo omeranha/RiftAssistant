@@ -78,6 +78,11 @@ internal class PluginHandler
 		return [.. paths.Values.Select(path => MetadataReference.CreateFromFile(path))];
 	}
 
+	internal static string[] EnumeratePluginFiles()
+	{
+		return Directory.GetFiles(Path.Combine(Program.AppDir, "plugins"), "*.cs", SearchOption.AllDirectories);
+	}
+
 	internal void LoadPlugins(bool reloading = false)
 	{
 		var pluginDir = Path.Combine(Program.AppDir, "plugins");
@@ -88,31 +93,36 @@ internal class PluginHandler
 
 		Errored = false;
 		Reloaded = false;
-		Reloading = false;
-		lock (pluginLock) {
-			if (reloading) {
-				Reloading = true;
-				Core.SettingsMenu.ClearPluginSections();
-			}
+		Reloading = reloading;
+		var pluginFiles = EnumeratePluginFiles();
+		PluginWatcher.Remember(pluginFiles);
+		var assemblyBytes = CompilePlugins(pluginFiles, !reloading);
+		if (assemblyBytes == null) {
+			Reloading = false;
+			Errored = true;
+			return;
+		}
 
+		bool success;
+		lock (pluginLock) {
+			if (reloading) Core.SettingsMenu.ClearPluginSections();
 			UnloadPlugins();
 			if (reloading) ItemFilter.Load();
+			success = InstantiatePlugins(assemblyBytes, !reloading);
+		}
 
-			var pluginFiles = Directory.GetFiles(pluginDir, "*.cs", SearchOption.AllDirectories);
-			var success = CompilePlugins(pluginFiles);
-			if (!success) {
-				Errored = true;
-				return;
-			}
-			if (reloading) {
-				Task.Run(async () => {
-					Errored = false;
-					Reloading = false;
-					Reloaded = true;
-					await Task.Delay(2000);
-					Reloaded = false;
-				});
-			}
+		Reloading = false;
+		if (!success) {
+			Errored = true;
+			return;
+		}
+
+		if (reloading) {
+			Task.Run(async () => {
+				Reloaded = true;
+				await Task.Delay(2000);
+				Reloaded = false;
+			});
 		}
 	}
 
@@ -199,7 +209,15 @@ internal class PluginHandler
 		}
 	}
 
-	private bool CompilePlugins(string[] pluginFiles)
+	private static void ReportFatalError(string text, string title, bool fatal)
+	{
+		if (!fatal) return;
+
+		MessageBox.Show(text, title, MessageBoxButtons.OK, MessageBoxIcon.Error);
+		Core.Exit();
+	}
+
+	private byte[]? CompilePlugins(string[] pluginFiles, bool fatal)
 	{
 		var pluginsDir = Path.Combine(Program.AppDir, "plugins");
 		var combinedSource = new StringBuilder();
@@ -218,39 +236,24 @@ internal class PluginHandler
 
 			if (sources.Count == 0) {
 				Logger.Info($"no .cs files found in {pluginsDir}, no plugins were loaded");
-				return false;
+				return null;
 			}
 
 			var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(combinedSource.ToString()));
 			var hash = Convert.ToHexString(bytes).ToLowerInvariant();
 			Directory.CreateDirectory(Program.CacheFolder);
 			string outputPath = Path.Combine(Program.CacheFolder, $"compiled_plugins_{hash}.dll");
-			foreach (var file in Directory.GetFiles(Program.CacheFolder, "compiled_plugins_*")) {
-				if (file == outputPath) continue;
-
-				try {
-					File.Delete(file);
-				} catch {
-				}
-			}
-
 			var stopwatch = Stopwatch.StartNew();
-			Assembly? assembly = null;
-
-			loadContext = new AssemblyLoadContext("PluginContext", isCollectible: true);
-			loadContextReference = new WeakReference(loadContext);
-			bool cacheExists = File.Exists(outputPath);
-			if (cacheExists) {
+			byte[]? assemblyBytes = null;
+			if (File.Exists(outputPath)) {
 				try {
-					using var fs = new FileStream(outputPath, FileMode.Open, FileAccess.Read);
-					assembly = loadContext.LoadFromStream(fs);
+					assemblyBytes = File.ReadAllBytes(outputPath);
 					Logger.Info($"plugins loaded from cache in {stopwatch.ElapsedMilliseconds} ms");
 				} catch {
-					cacheExists = false;
 				}
 			}
 
-			if (!cacheExists) {
+			if (assemblyBytes == null) {
 				var parseOptions = new CSharpParseOptions(LanguageVersion.Preview);
 				var syntaxTrees = sources.Select(source => CSharpSyntaxTree.ParseText(source.Source, parseOptions, source.Path)).ToList();
 				syntaxTrees.Add(CSharpSyntaxTree.ParseText(PluginGlobalUsings, parseOptions, "PluginGlobalUsings.cs"));
@@ -281,20 +284,39 @@ internal class PluginHandler
 
 					string listed = string.Join("\n", errors.Take(MaxListedErrors));
 					string more = errors.Count > MaxListedErrors ? $"\n... and {errors.Count - MaxListedErrors} more" : "";
-					MessageBox.Show(
-						$"{errors.Count} error(s) while compiling the plugins in:\n{pluginsDir}\n\n{listed}{more}\n\nAll errors are in:\n{Path.Combine(Program.LogFolder, "exceptions.txt")}\n\nRiftAssistant will close. Fix or remove the plugin files listed above, then start it again.",
-						"Plugin compilation failed", MessageBoxButtons.OK, MessageBoxIcon.Error);
-					Core.Exit();
-					return false;
+					ReportFatalError($"{errors.Count} error(s) while compiling the plugins in:\n{pluginsDir}\n\n{listed}{more}\n\nAll errors are in:\n{Path.Combine(Program.LogFolder, "exceptions.txt")}\n\nRiftAssistant will close. Fix or remove the plugin files listed above, then start it again.", "Plugin compilation failed", fatal);
+					return null;
 				}
 
-				File.WriteAllBytes(outputPath, peStream.ToArray());
+				assemblyBytes = peStream.ToArray();
+				File.WriteAllBytes(outputPath, assemblyBytes);
 				Logger.Info($"plugins compiled in {stopwatch.ElapsedMilliseconds} ms");
-
-				peStream.Position = 0;
-				assembly = loadContext.LoadFromStream(peStream);
 			}
 
+			foreach (var file in Directory.GetFiles(Program.CacheFolder, "compiled_plugins_*")) {
+				if (file == outputPath) continue;
+
+				try {
+					File.Delete(file);
+				} catch {
+				}
+			}
+
+			return assemblyBytes;
+		} catch (Exception ex) {
+			Logger.LogException(ex.ToString());
+			ReportFatalError($"An error occurred while loading the plugins.\n\n{ex.GetType().Name}: {ex.Message}\n\nThe full details are in:\n{Path.Combine(Program.LogFolder, "exceptions.txt")}", "Plugin error", fatal);
+			return null;
+		}
+	}
+
+	private bool InstantiatePlugins(byte[] assemblyBytes, bool fatal)
+	{
+		try {
+			loadContext = new AssemblyLoadContext("PluginContext", isCollectible: true);
+			loadContextReference = new WeakReference(loadContext);
+			using var stream = new MemoryStream(assemblyBytes);
+			var assembly = loadContext.LoadFromStream(stream);
 			foreach (var type in assembly.GetTypes()) {
 				if (!type.IsClass) continue;
 
@@ -303,17 +325,16 @@ internal class PluginHandler
 					Plugins.Add(plugin);
 				}
 			}
+
 			mouseBlockers = [.. Plugins.OfType<IMouseClickBlocker>()];
 			Logger.Info($"{Plugins.Count} plugins loaded");
 			return true;
 		} catch (Exception ex) {
 			Logger.LogException(ex.ToString());
-			MessageBox.Show($"An error occurred while loading the plugins.\n\n{ex.GetType().Name}: {ex.Message}\n\nThe full details are in:\n{Path.Combine(Program.LogFolder, "exceptions.txt")}", "Plugin error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-			Core.Exit();
+			ReportFatalError($"An error occurred while loading the plugins.\n\n{ex.GetType().Name}: {ex.Message}\n\nThe full details are in:\n{Path.Combine(Program.LogFolder, "exceptions.txt")}", "Plugin error", fatal);
 			return false;
 		}
 	}
-
 	private IPlugin? CreateAndLoadPlugin(Type type)
 	{
 		if (!typeof(IPlugin).IsAssignableFrom(type) || type.IsAbstract) return null;
