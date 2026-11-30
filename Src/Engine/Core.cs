@@ -172,7 +172,10 @@ public static class Core
 
 	private static void OnKeyboardEvent(InputEvent e)
 	{
-		if (KeyboardCapture.SuppressesInput) return;
+		if (KeyboardCapture.SuppressesInput) {
+			if (e.Down && HotkeyList.Any(hotkey => hotkey.Key == e.Key)) Logger.Info($"[hotkey] {e.Key} ignored while a key capture is active");
+			return;
+		}
 
 		PluginHandler?.DispatchKeyEvent(new InputEvent(e.Key, e.Down, e.Shift, e.Ctrl, e.Alt));
 
@@ -184,7 +187,12 @@ public static class Core
 			bool requiresCtrl = hotkey.Modifiers.Contains("ctrl");
 			bool requiresAlt = hotkey.Modifiers.Contains("alt");
 
-			if (requiresShift != e.Shift || requiresCtrl != e.Ctrl || requiresAlt != e.Alt) continue;
+			if (requiresShift != e.Shift || requiresCtrl != e.Ctrl || requiresAlt != e.Alt) {
+				Logger.Info($"[hotkey] {hotkey.Name} ignored, modifiers differ (shift {e.Shift}, ctrl {e.Ctrl}, alt {e.Alt})");
+				continue;
+			}
+
+			Logger.Info($"[hotkey] {hotkey.Name}");
 
 			switch (hotkey.Name) {
 				case "statTracker":
@@ -223,6 +231,7 @@ public static class Core
 		var performance = new PerformanceMonitor();
 		while (!shutdown.IsCancellationRequested) {
 			long frameStart = Stopwatch.GetTimestamp();
+			KeyboardCapture.EndIfStale();
 			SettingsManager.Tick();
 			PluginSettingsStore.Tick();
 			StatTrackerAutosave.Tick();
@@ -236,6 +245,7 @@ public static class Core
 			long collectBytes = GC.GetAllocatedBytesForCurrentThread();
 			CoreCollector.Update();
 			ItemFilter.ReloadIfChanged();
+			PluginWatcher.Tick();
 			performance.AddCollect(Stopwatch.GetTimestamp() - frameStart, GC.GetAllocatedBytesForCurrentThread() - collectBytes);
 			Overlay overlay = Overlay.Instance;
 			bool visible = GameWindowManager.Window.IsForeground && overlay.State != OverlayDisplayState.Hidden;
@@ -245,7 +255,6 @@ public static class Core
 
 			if (visible) {
 				long renderStart = Stopwatch.GetTimestamp();
-			PluginWatcher.Tick();
 				long renderBytes = GC.GetAllocatedBytesForCurrentThread();
 				overlay.Update();
 				performance.AddRender(Stopwatch.GetTimestamp() - renderStart, GC.GetAllocatedBytesForCurrentThread() - renderBytes);

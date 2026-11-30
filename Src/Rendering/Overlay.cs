@@ -55,7 +55,7 @@ internal class Overlay
 
 	public readonly IDWriteFactory directWriteFactory;
 
-	public OverlayDisplayState State = OverlayDisplayState.Normal;
+	public volatile OverlayDisplayState State = OverlayDisplayState.Normal;
 
 	private readonly Stopwatch fontCleanupTimer = Stopwatch.StartNew();
 
