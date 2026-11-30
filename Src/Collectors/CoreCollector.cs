@@ -303,7 +303,9 @@ internal static class CoreCollector
 			bool memoryValid = false;
 			if (GameWindowManager.Window.Handle != IntPtr.Zero && GameWindowManager.IsProcessValid()) {
 				DAF ??= new DAF();
+				var mark = CollectProfile.Start();
 				bool needsScan = DAF.ObjectManagerAddress == 0 || DAF.IsScanRequired();
+				CollectProfile.Stop(CollectStage.Validation, mark);
 
 				if (needsScan && Environment.TickCount64 >= nextScanAttempt) {
 					try {
@@ -324,7 +326,9 @@ internal static class CoreCollector
 				if (memoryValid = DAF.ObjectManagerAddress != 0) {
 					hasConnected = true;
 					lastScanError = null;
+					mark = CollectProfile.Start();
 					D3Memory.Update();
+					CollectProfile.Stop(CollectStage.Memory, mark);
 				}
 			}
 
@@ -339,9 +343,15 @@ internal static class CoreCollector
 			}
 
 			try {
+				var mark = CollectProfile.Start();
 				HeroCollector.Collect();
+				CollectProfile.Stop(CollectStage.Heroes, mark);
+				mark = CollectProfile.Start();
 				UiElements.Refresh(memoryValid);
+				CollectProfile.Stop(CollectStage.UiElements, mark);
+				mark = CollectProfile.Start();
 				GameSettingsManager.Refresh();
+				CollectProfile.Stop(CollectStage.Settings, mark);
 			} catch (Exception ex) {
 				Logger.LogException(ex.ToString());
 			}
@@ -390,20 +400,33 @@ internal static class CoreCollector
 				}
 
 				try {
-					if (!SceneCollector.Collect()) {
+					var stageMark = CollectProfile.Start();
+					bool scenesCollected = SceneCollector.Collect();
+					CollectProfile.Stop(CollectStage.Scenes, stageMark);
+					if (!scenesCollected) {
 						ClearGameServerContext();
 						return;
 					}
-					if (!PlayerCollector.Collect(memoryValid)) {
+					stageMark = CollectProfile.Start();
+					bool playersCollected = PlayerCollector.Collect(memoryValid);
+					CollectProfile.Stop(CollectStage.Players, stageMark);
+					if (!playersCollected) {
 						ClearGameServerContext();
 						return;
 					}
 
+					stageMark = CollectProfile.Start();
 					ACDCollector.Collect();
+					CollectProfile.Stop(CollectStage.Acds, stageMark);
 
-					if (!ActorCollector.Collect()) {
+					stageMark = CollectProfile.Start();
+					bool actorsCollected = ActorCollector.Collect();
+					CollectProfile.Stop(CollectStage.Actors, stageMark);
+					if (!actorsCollected) {
 						return;
 					}
+
+					stageMark = CollectProfile.Start();
 
 					var player = CoreCollector.LocalPlayer;
 					var playerArea = player?.SnoArea;
@@ -454,6 +477,7 @@ internal static class CoreCollector
 						var actor = source[i];
 						actorsSnapshot[i] = actor;
 					}
+					CollectProfile.Stop(CollectStage.Snapshots, stageMark);
 				} catch (Exception ex) {
 					Logger.LogException(ex.ToString());
 				}
@@ -463,7 +487,9 @@ internal static class CoreCollector
 					return;
 				}
 
+				var hintsMark = CollectProfile.Start();
 				SceneCollector.GenerateSceneHints();
+				CollectProfile.Stop(CollectStage.SceneHints, hintsMark);
 				SnoArea snoArea = LocalPlayer.SnoArea;
 				bool flag3 = !IsGameReady && stopwatch0.ElapsedMilliseconds >= 3000;
 				if (int_0 != HeroCollector.Int32_0) {
@@ -477,16 +503,21 @@ internal static class CoreCollector
 					int_0 = HeroCollector.Int32_0;
 				}
 				IsGameReady = true;
+				var laterMark = CollectProfile.Start();
 				try {
 					MarkerCollector.Collect();
 				} catch (Exception exception) {
 					Logger.LogException(exception.ToString());
 				}
+				CollectProfile.Stop(CollectStage.Markers, laterMark);
+				laterMark = CollectProfile.Start();
 				try {
 					FloatingNumberManager.Update(LocalPlayer as Player);
 				} catch (Exception exception2) {
 					Logger.LogException(exception2.ToString());
 				}
+				CollectProfile.Stop(CollectStage.FloatingNumbers, laterMark);
+				laterMark = CollectProfile.Start();
 				try {
 					WaypointManager.Update();
 				} catch (Exception exception3) {
@@ -497,6 +528,7 @@ internal static class CoreCollector
 				} catch (Exception exception4) {
 					Logger.LogException(exception4.ToString());
 				}
+				CollectProfile.Stop(CollectStage.Quests, laterMark);
 				IsInTown = snoArea?.IsTown ?? false;
 				if (flag3 || Unknown == GameDifficulty.unknown || RunTracker == null) {
 					Unknown = D3Memory.GameDifficulty;
@@ -556,11 +588,13 @@ internal static class CoreCollector
 			}
 			stopwatch0.Restart();
 			stopwatch_1.Restart();
+			var itemsMark = CollectProfile.Start();
 			try {
 				ItemCollector.Collect();
 			} catch (Exception exception7) {
 				Logger.LogException(exception7.ToString());
 			}
+			CollectProfile.Stop(CollectStage.Items, itemsMark);
 			Player[] playerSlots = PlayerCollector.PlayerSlots;
 			for (int j = 0; j < playerSlots.Length; j++) {
 				Player player3 = (Player)playerSlots[j];

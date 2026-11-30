@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.Linq;
+using RiftAssistant.Collectors;
 using RiftAssistant.PluginHost;
 using RiftAssistant.Rendering;
 
@@ -40,6 +41,7 @@ internal sealed class PerformanceMonitor
 	public void EndFrame(long workTicks, long budgetTicks, int targetFps, bool enabled)
 	{
 		PluginProfile.Enabled = enabled;
+		CollectProfile.Enabled = enabled;
 		frames++;
 		if (workTicks > budgetTicks) overBudgetFrames++;
 
@@ -66,6 +68,10 @@ internal sealed class PerformanceMonitor
 			$"[perf] {frames / seconds:F1} fps (target {target}), collect {collectMs:F2} ms, render {renderMs:F2} ms ({phaseText}), over budget {overBudgetFrames * 100.0 / frames:F0}%, "
 			+ $"allocated {allocatedMb:F1} MB/s (collect {collectBytes / 1024.0 / frames:F0} KB/frame, render {renderBytes / 1024.0 / renderedFrames:F0} KB/frame), "
 			+ $"gc {GC.CollectionCount(0) - gen0}/{GC.CollectionCount(1) - gen1}/{GC.CollectionCount(2) - gen2}, working set {process.WorkingSet64 / 1048576.0:F0} MB, managed heap {heap.HeapSizeBytes / 1048576.0:F0} MB (large objects {heap.GenerationInfo[3].SizeAfterBytes / 1048576.0:F0} MB), text layouts {RenderFont.CachedLayoutCount}");
+
+		var stages = CollectProfile.Take();
+		string stageText = string.Join(", ", stages.OrderByDescending(s => s.Bytes).Take(6).Select(s => $"{s.Stage} {s.Bytes / 1024.0 / frames:F0} KB ({TicksToMilliseconds(s.Ticks) / frames:F2} ms)"));
+		Logger.Info($"[perf] collect per frame, largest allocators: {stageText}");
 
 		var plugins = PluginProfile.Take();
 		string byTime = string.Join(", ", plugins.OrderByDescending(p => p.Ticks).Take(4).Select(p => $"{p.Name} {TicksToMilliseconds(p.Ticks) / seconds:F0}"));
