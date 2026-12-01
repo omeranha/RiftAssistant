@@ -80,7 +80,15 @@ internal class PluginHandler
 
 	internal static string[] EnumeratePluginFiles()
 	{
-		return Directory.GetFiles(Path.Combine(Program.AppDir, "plugins"), "*.cs", SearchOption.AllDirectories);
+		var pluginDir = Path.Combine(Program.AppDir, "plugins");
+		return [.. Directory.GetFiles(pluginDir, "*.cs", SearchOption.AllDirectories).Where(file => !IsBuildOutput(Path.GetRelativePath(pluginDir, file)))];
+	}
+
+	// Copying the repository plugins folder also copies the editor project's bin and obj folders, whose generated files break the compile.
+	private static bool IsBuildOutput(string relativePath)
+	{
+		string firstFolder = relativePath.Split(Path.DirectorySeparatorChar)[0];
+		return firstFolder.Equals("bin", StringComparison.OrdinalIgnoreCase) || firstFolder.Equals("obj", StringComparison.OrdinalIgnoreCase);
 	}
 
 	internal void LoadPlugins(bool reloading = false)
