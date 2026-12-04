@@ -1,7 +1,6 @@
 #nullable enable annotations
 #nullable disable warnings
 using System.Collections.Generic;
-using System.IO;
 
 namespace RiftAssistant.Engine;
 
@@ -37,101 +36,11 @@ internal sealed class Attributes
 
 	internal Attributes()
 	{
-		using (DataReader dataReader = new DataReader(File.ReadAllBytes(Path.Combine(Program.AppDir, "data", "actor_attributes.bin"))))
-		{
-			while (dataReader.Stream.Position < dataReader.Stream.Length)
-			{
-				uint uint_ = dataReader.ReadUInt32();
-				string string_ = dataReader.ReadString();
-				AttributeValueType attributeValueType_ = (AttributeValueType)dataReader.ReadByte();
-				Dictionary<uint, string> dictionary = new Dictionary<uint, string>();
-				dataReader.ReadPackedInt32();
-				int num = dataReader.ReadPackedInt32();
-				for (int i = 0; i < num; i++)
-				{
-					int key = dataReader.ReadPackedInt32();
-					string code = dataReader.ReadString();
-					string? stringByCode = SnoData.Strings.GetStringByCode(StringListSnoEnum._attributedescriptions, code);
-					stringByCode = stringByCode.Replace("{value", "{VALUE").Replace("{Value", "{VALUE").Replace("*100}|1|", "*100|1|")
-						.Replace("|+|}]", "|+|]")
-						.Replace(" * 100", "*100")
-						.Replace("|4time:times;", "times")
-						.Replace("{c_magic}", "")
-						.Replace("{/c_magic}", "")
-						.Replace("{/c}", "")
-						.Replace("{c_gold}", "")
-						.Replace("{/c_gold}", "")
-						.Replace("{c_green}", "")
-						.Replace("{/c_green}", "");
-					dictionary.Add((uint)key, stringByCode);
-				}
-				AcdAttribute acdAttribute = new AcdAttribute(string_, uint_, attributeValueType_, dictionary);
-				ByIndex.Add(acdAttribute);
-				if (!all.ContainsKey(acdAttribute.Code))
-				{
-					all.Add(acdAttribute.Code, acdAttribute);
-				}
-			}
-		}
-		using (DataReader dataReader2 = new DataReader(File.ReadAllBytes(Path.Combine(Program.AppDir, "data", "actor_attribute_order_pri.bin"))))
-		{
-			int num2 = 0;
-			while (dataReader2.Stream.Position < dataReader2.Stream.Length)
-			{
-				int index = dataReader2.ReadInt32();
-				int mod = dataReader2.ReadInt32();
-				int num3 = dataReader2.ReadInt32();
-				int mod2 = dataReader2.ReadInt32();
-				num2++;
-				AcdAttribute acdAttribute2 = ByIndex[index];
-				int modLowestOrderIndex = acdAttribute2.GetModLowestOrderIndex(mod);
-				if (modLowestOrderIndex == 0 || num2 < modLowestOrderIndex)
-				{
-					acdAttribute2.SetModLowestOrderIndex(mod, num2);
-					acdAttribute2.OrderIndexPrimary = true;
-				}
-				if (num3 > -1)
-				{
-					num2++;
-					acdAttribute2 = ByIndex[num3];
-					modLowestOrderIndex = acdAttribute2.GetModLowestOrderIndex(mod2);
-					if (modLowestOrderIndex == 0 || num2 < modLowestOrderIndex)
-					{
-						acdAttribute2.SetModLowestOrderIndex(mod2, num2);
-						acdAttribute2.OrderIndexPrimary = true;
-					}
-				}
-			}
-		}
-		using (DataReader dataReader3 = new DataReader(File.ReadAllBytes(Path.Combine(Program.AppDir, "data", "actor_attribute_order_sec.bin"))))
-		{
-			int num2 = 0;
-			while (dataReader3.Stream.Position < dataReader3.Stream.Length)
-			{
-				int index2 = dataReader3.ReadInt32();
-				int mod3 = dataReader3.ReadInt32();
-				int num4 = dataReader3.ReadInt32();
-				int mod4 = dataReader3.ReadInt32();
-				num2++;
-				AcdAttribute acdAttribute3 = ByIndex[index2];
-				int modLowestOrderIndex2 = acdAttribute3.GetModLowestOrderIndex(mod3);
-				if (modLowestOrderIndex2 == 0 || num2 < modLowestOrderIndex2)
-				{
-					acdAttribute3.SetModLowestOrderIndex(mod3, num2);
-					acdAttribute3.OrderIndexPrimary = false;
-				}
-				if (num4 > -1)
-				{
-					num2++;
-					acdAttribute3 = ByIndex[num4];
-					modLowestOrderIndex2 = acdAttribute3.GetModLowestOrderIndex(mod4);
-					if (modLowestOrderIndex2 == 0 || num2 < modLowestOrderIndex2)
-					{
-						acdAttribute3.SetModLowestOrderIndex(mod4, num2);
-						acdAttribute3.OrderIndexPrimary = false;
-					}
-				}
-			}
+		for (int index = 0; index < AttributeTable.Entries.Length; index++) {
+			var (code, type) = AttributeTable.Entries[index];
+			var attribute = new AcdAttribute(code, (uint)index, type);
+			ByIndex.Add(attribute);
+			all.TryAdd(code, attribute);
 		}
 		Map = new AttributeMap(this);
 		attributeProcessorsByKey.Add("groups", new AttributeProcessor(0, "groups", null, 0u, 0.0, 0));

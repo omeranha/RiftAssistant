@@ -13,9 +13,6 @@ internal static class StartupChecks
 	private const int MaxListedFiles = 8;
 
 	private static readonly string[] RequiredDataFiles = [
-		"actor_attribute_order_pri.bin",
-		"actor_attribute_order_sec.bin",
-		"actor_attributes.bin",
 		"acts.bin",
 		"experience_paragon.bin",
 		"gamebalance_actor_inventory_index.bin",

@@ -10,11 +10,7 @@ namespace RiftAssistant.Sno;
 public sealed class AcdAttribute
 {
 
-	private readonly Dictionary<uint, string> dictionary_0;
-
 	private readonly List<AttributeProcessor> processors = new List<AttributeProcessor>();
-
-	private readonly Dictionary<int, int> dictionary_1 = new Dictionary<int, int>();
 
 	public string Code { get; }
 
@@ -24,14 +20,11 @@ public sealed class AcdAttribute
 
 	public IEnumerable<AttributeProcessor> Processors => processors;
 
-	public bool OrderIndexPrimary { get; internal set; } = true;
-
-	internal AcdAttribute(string code, uint uint_1, AttributeValueType attributeValueType, Dictionary<uint, string> dictionary_2)
+	internal AcdAttribute(string code, uint index, AttributeValueType attributeValueType)
 	{
 		Code = code;
-		Index = uint_1;
+		Index = index;
 		ValueType = attributeValueType;
-		dictionary_0 = dictionary_2;
 	}
 
 	public uint GetId(uint modifier)
@@ -39,30 +32,9 @@ public sealed class AcdAttribute
 		return Index | (modifier << 12);
 	}
 
-	public string? GetDescription(uint modifier)
-	{
-		dictionary_0.TryGetValue(modifier, out var value);
-		if (value == null && dictionary_0.Count > 0)
-		{
-			dictionary_0.TryGetValue(uint.MaxValue, out value);
-		}
-		return value;
-	}
-
 	public void AddProcessor(AttributeProcessor processor)
 	{
 		processors.Add(processor);
-	}
-
-	public int GetModLowestOrderIndex(int mod)
-	{
-		dictionary_1.TryGetValue(mod, out var value);
-		return value;
-	}
-
-	public void SetModLowestOrderIndex(int mod, int value)
-	{
-		dictionary_1[mod] = value;
 	}
 }
 
