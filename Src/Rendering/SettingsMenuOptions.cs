@@ -38,6 +38,7 @@ internal static class SettingsMenuOptions
 				new MenuHeading("Performance"),
 				Number("Overlay FPS (0 = vsync)", s => s.OverlayFps, (s, v) => s.OverlayFps = v, 0, 240, 5),
 			Toggle("Log performance every 10 s", s => s.LogPerformance, (s, v) => s.LogPerformance = v),
+				Toggle("DirectComposition overlay (restart)", s => s.UseDirectComposition, (s, v) => s.UseDirectComposition = v),
 				Toggle("Batched memory reads", s => s.BatchedMemoryReads, (s, v) => s.BatchedMemoryReads = v),
 				Toggle("Verify batched reads", s => s.VerifyBatchedReads, (s, v) => s.VerifyBatchedReads = v),
 				new MenuHeading("Data"),

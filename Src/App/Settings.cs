@@ -149,6 +149,7 @@ public sealed class Settings
 	public bool AutoReloadPlugins { get; set; } = true;
 	public int OverlayFps { get; set; } = 60;
 	public bool LogPerformance { get; set; } = false;
+	public bool UseDirectComposition { get; set; } = false;
 	public bool BatchedMemoryReads { get; set; } = true;
 	public bool VerifyBatchedReads { get; set; } = false;
 	public OverlaySettings Overlay { get; set; } = new();

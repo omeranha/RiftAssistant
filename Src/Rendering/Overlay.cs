@@ -49,7 +49,11 @@ internal class Overlay
 
 	internal readonly PerSecCounter RenderCounter = new();
 
-	public readonly FormOverlay Frm;
+	public FormOverlay Frm { get; private set; }
+
+	private bool composition;
+
+	private OverlayComposition? overlayComposition;
 
 	public readonly ID2D1Factory direct2DFactory;
 
@@ -214,10 +218,14 @@ internal class Overlay
 		renderTarget.TextAntialiasMode = Vortice.Direct2D1.TextAntialiasMode.Grayscale;
 	}
 
+	// The form raises SizeChanged while its handle is created, before the swap chain exists.
 	private void form_0_SizeChanged(object? sender, EventArgs e)
 	{
+		if (swapChain == null) return;
+
 		DisposeRenderTargets();
-		swapChain.ResizeBuffers(swapChainDescription.BufferCount, 0, 0, Format.Unknown, SwapChainFlags.None);
+		if (composition) swapChain.ResizeBuffers(OverlayComposition.BufferCount, (uint)Math.Max(1, Frm.Width), (uint)Math.Max(1, Frm.Height), Format.Unknown, SwapChainFlags.None);
+		else swapChain.ResizeBuffers(swapChainDescription.BufferCount, 0, 0, Format.Unknown, SwapChainFlags.None);
 		CreateRenderTarget();
 		DisposeModules();
 	}
@@ -310,11 +318,62 @@ internal class Overlay
 	public Overlay()
 	{
 		Instance = this;
-		Frm = new FormOverlay();
-		Frm.SetBounds(0, 0, 0, 0);
-		Frm.SizeChanged += form_0_SizeChanged;
 		direct2DFactory = D2D1.D2D1CreateFactory<ID2D1Factory>();
 		directWriteFactory = DWrite.DWriteCreateFactory<IDWriteFactory>();
+		var featureLevel = Vortice.Direct3D.FeatureLevel.Level_9_1;
+		try {
+			featureLevel = D3D11.GetSupportedFeatureLevel();
+		} catch (Exception ex) {
+			Logger.Info($"Error occurred while querying supported feature level: {ex.Message}");
+		}
+
+		composition = SettingsManager.Current.UseDirectComposition;
+		Frm = CreateForm(composition);
+		if (composition) {
+			try {
+				InitializeComposition(featureLevel);
+			} catch (Exception ex) {
+				Logger.LogException($"[overlay] DirectComposition could not be started, using the window swap chain: {ex}");
+				composition = false;
+				overlayComposition?.Dispose();
+				overlayComposition = null;
+				device?.Dispose();
+				Frm.Dispose();
+				Frm = CreateForm(false);
+			}
+		}
+
+		if (!composition) InitializeWindowSwapChain(featureLevel);
+		renderTargetProperties = new RenderTargetProperties(
+			RenderTargetType.Hardware,
+			new Vortice.DCommon.PixelFormat(composition ? Format.Unknown : Format.R8G8B8A8_UNorm, Vortice.DCommon.AlphaMode.Premultiplied),
+			96f,
+			96f,
+			RenderTargetUsage.None,
+			Vortice.Direct2D1.FeatureLevel.Level_10);
+		CreateRenderTarget();
+		method_12();
+	}
+
+	private FormOverlay CreateForm(bool useComposition)
+	{
+		var form = new FormOverlay(useComposition);
+		form.SetBounds(0, 0, 0, 0);
+		form.SizeChanged += form_0_SizeChanged;
+		return form;
+	}
+
+	private void InitializeComposition(Vortice.Direct3D.FeatureLevel featureLevel)
+	{
+		D3D11.D3D11CreateDevice(null, DriverType.Hardware, DeviceCreationFlags.BgraSupport, [featureLevel], out device, out _, out var immediateContext).CheckError();
+		immediateContext.Dispose();
+		overlayComposition = OverlayComposition.Create(device, Frm.Handle, 0, 0);
+		swapChain = overlayComposition.SwapChain;
+		Logger.Info("[overlay] using DirectComposition");
+	}
+
+	private void InitializeWindowSwapChain(Vortice.Direct3D.FeatureLevel featureLevel)
+	{
 		swapChainDescription = new SwapChainDescription {
 			BufferCount = 2,
 			BufferDescription = new ModeDescription { Width = 0, Height = 0, RefreshRate = new Rational(60, 1), Format = Format.R8G8B8A8_UNorm },
@@ -325,23 +384,8 @@ internal class Overlay
 			BufferUsage = Usage.RenderTargetOutput,
 			Flags = SwapChainFlags.None
 		};
-		renderTargetProperties = new RenderTargetProperties(
-			RenderTargetType.Hardware,
-			new Vortice.DCommon.PixelFormat(Format.R8G8B8A8_UNorm, Vortice.DCommon.AlphaMode.Premultiplied),
-			96f,
-			96f,
-			RenderTargetUsage.None,
-			Vortice.Direct2D1.FeatureLevel.Level_10);
-		var featureLevel = Vortice.Direct3D.FeatureLevel.Level_9_1;
-		try {
-			featureLevel = D3D11.GetSupportedFeatureLevel();
-		} catch (Exception ex) {
-			Logger.Info($"Error occurred while querying supported feature level: {ex.Message}");
-		}
 		D3D11.D3D11CreateDeviceAndSwapChain(null, DriverType.Hardware, DeviceCreationFlags.BgraSupport, [featureLevel], swapChainDescription, out swapChain, out device, out _, out var immediateContext).CheckError();
 		immediateContext.Dispose();
-		CreateRenderTarget();
-		method_12();
 	}
 
 	private void method_12()

@@ -12,10 +12,12 @@ internal partial class FormOverlay : Form
 			const int WS_EX_LAYERED = 0x00080000;
 			const int WS_EX_TRANSPARENT = 0x00000020;
 			const int WS_EX_TOOLWINDOW = 0x00000080;
-			const int WS_EX_NOACTIVATE = 0x08000000;
+		const int WS_EX_NOACTIVATE = 0x08000000;
+		const int WS_EX_NOREDIRECTIONBITMAP = 0x00200000;
 
 			var cp = base.CreateParams;
 			cp.ExStyle |= WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE;
+			if (composition) cp.ExStyle |= WS_EX_NOREDIRECTIONBITMAP;
 			return cp;
 		}
 	}
@@ -37,8 +39,11 @@ internal partial class FormOverlay : Form
 		return true;
 	}
 
-	public FormOverlay()
+	private readonly bool composition;
+
+	public FormOverlay(bool composition = false)
 	{
+		this.composition = composition;
 		FormBorderStyle = FormBorderStyle.None;
 		TopMost = true;
 		ShowInTaskbar = false;
@@ -58,6 +63,8 @@ internal partial class FormOverlay : Form
 	protected override void OnResize(EventArgs e)
 	{
 		base.OnResize(e);
+		if (composition) return;
+
 		int[] margins = [0, 0, Width, Height];
 		DwmExtendFrameIntoClientArea(Handle, ref margins);
 	}

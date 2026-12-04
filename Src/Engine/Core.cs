@@ -253,6 +253,7 @@ public static class Core
 				overlay.Frm.Visible = visible;
 			}
 
+			if (visible) Application.DoEvents();
 			if (visible && overlay.Frm.EnsureTopMost()) Logger.Info("[overlay] the window lost its topmost style, restored");
 
 			if (visible) {
