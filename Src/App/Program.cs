@@ -30,7 +30,6 @@ internal static class Program
 			File.Delete(Path.Combine(LogFolder, "info.txt"));
 			File.Delete(Path.Combine(LogFolder, "exceptions.txt"));
 
-			StartupChecks.Run();
 			StartTray();
 			Core.Init();
 			Core.MainLoop();

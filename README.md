@@ -15,12 +15,12 @@ A Diablo 3 (Diablo III) overlay for Windows. It reads the game's memory, draws o
 * [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) to run the executable
 * [.NET 10 SDK](https://dotnet.microsoft.com/download) to build
 * Administrator rights, requested by the executable's manifest
-* The game data files in a `data` folder next to the executable. They are not part of this repository and come with the release zip.
+* Diablo III installed on the same PC. The game data (items, powers, strings, scenes, icons) is read from the game files on first start and cached.
 
 ## Releases
 
-* The main zip holds the executable, the `data` folder (with the English strings) and `plugins`. Unzip it anywhere and run `RiftAssistant.exe`.
-* The language pack zip holds the other `strings_<code>.bin` files. Copy the ones you want into `data` and set `Language` in `settings/settings.json`.
+* The zip holds the executable and `plugins`. Unzip it anywhere and run `RiftAssistant.exe`.
+* On first start the program looks for Diablo III in `Program Files (x86)` and `Program Files`. If it is not there, it asks you to pick the game folder and remembers it as `GamePath` in `settings.json`.
 
 ## Usage
 
@@ -40,12 +40,13 @@ Settings and data live in `%LOCALAPPDATA%\RiftAssistant`:
 
 | Path | Purpose |
 | --- | --- |
+| `data/` | Game data generated from the installed game on first start (a few seconds), including the icon atlases in `data/atlas/`. Delete the folder to rebuild it |
 | `settings/` | `settings.json`, `hotkeys.json`, `plugins_states.json`, `plugin_settings.json` and `item_filters.json` |
 | `stat_tracker/` | Stat tracker totals |
 | `screenshots/` | Screenshots taken by plugins |
 | `logs/` | `info.txt` and `exceptions.txt`, cleared on each start |
 
-`settings.json` is picked up within a second while the program runs. `OverlayFps` sets how often the overlay and the game data update (default 60, `0` follows the monitor refresh rate), and `LogPerformance` writes a `[perf]` line to `info.txt` every 10 seconds. Set `Language` to one of `deDE`, `enUS`, `esES`, `esMX`, `frFR`, `itIT`, `koKR`, `plPL`, `ptBR`, `ptPT`, `ruRU`, `zhCN` or `zhTW` and restart. The matching `data/strings_<code>.bin` must exist, and an unknown code falls back to `enUS`.
+`settings.json` is picked up within a second while the program runs. `OverlayFps` sets how often the overlay and the game data update (default 60, `0` follows the monitor refresh rate), and `LogPerformance` writes a `[perf]` line to `info.txt` every 10 seconds. Set `Language` to one of `deDE`, `enUS`, `esES`, `esMX`, `frFR`, `itIT`, `koKR`, `plPL`, `ptBR`, `ptPT`, `ruRU`, `zhCN` or `zhTW` and restart. Only languages installed in the game are available, and an unknown code falls back to `enUS`. A language installed in the game later is picked up after deleting the `data/` folder.
 
 ## Disclaimer
 

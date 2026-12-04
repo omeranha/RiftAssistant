@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using RiftAssistant.GameFiles;
 
 namespace RiftAssistant.Model;
 
@@ -93,8 +94,8 @@ internal sealed class Powers
 
 	internal Powers()
 	{
-		FormulaData = File.ReadAllBytes(Path.Combine(Program.AppDir, "data", "power_formula_data.bin"));
-		using (MemoryStream stream_ = new(File.ReadAllBytes(Path.Combine(Program.AppDir, "data", "gamebalance_power_formulas.bin"))))
+		FormulaData = File.ReadAllBytes(GameDataCache.PathOf("power_formula_data.bin"));
+		using (MemoryStream stream_ = new(File.ReadAllBytes(GameDataCache.PathOf("gamebalance_power_formulas.bin"))))
 		{
 			DataReader dataReader = new(stream_);
 			while (dataReader.Stream.Position < dataReader.Stream.Length)
@@ -110,7 +111,7 @@ internal sealed class Powers
 			}
 		}
 		List<SnoPower> list = [];
-		using (DataReader dataReader2 = new(File.ReadAllBytes(Path.Combine(Program.AppDir, "data", "powers.bin"))))
+		using (DataReader dataReader2 = new(File.ReadAllBytes(GameDataCache.PathOf("powers.bin"))))
 		{
 			while (dataReader2.Stream.Position < dataReader2.Stream.Length)
 			{

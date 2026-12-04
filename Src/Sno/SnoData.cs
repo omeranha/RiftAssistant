@@ -2,6 +2,7 @@
 #nullable disable warnings
 using System.Collections.Generic;
 using System.IO;
+using RiftAssistant.GameFiles;
 
 
 namespace RiftAssistant.Sno;
@@ -79,7 +80,7 @@ internal static class SnoData
 
 	private static void LoadResourceIndex()
 	{
-		using DataReader dataReader = new(File.ReadAllBytes(Path.Combine(Program.AppDir, "data", "resource_index.bin")));
+		using DataReader dataReader = new(File.ReadAllBytes(GameDataCache.PathOf("resource_index.bin")));
 		while (dataReader.Stream.Position < dataReader.Stream.Length) {
 			ulong key = dataReader.ReadUInt64();
 			uint num = dataReader.ReadUInt32();
@@ -103,7 +104,7 @@ internal static class SnoData
 
 	private static void LoadPowerTagMap()
 	{
-		using DataReader dataReader = new DataReader(File.ReadAllBytes(Path.Combine(Program.AppDir, "data", "tagmap_powers.bin")));
+		using DataReader dataReader = new DataReader(File.ReadAllBytes(GameDataCache.PathOf("tagmap_powers.bin")));
 		while (dataReader.Stream.Position < dataReader.Stream.Length) {
 			uint num = dataReader.ReadUInt32();
 			string text = dataReader.ReadString();

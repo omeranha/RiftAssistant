@@ -4,10 +4,10 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
-using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Windows.Forms;
+using RiftAssistant.GameFiles;
 
 namespace RiftAssistant.Engine;
 
@@ -91,10 +91,11 @@ public static class Core
 
 	private static void LoadGameData()
 	{
+		GameDataCache.Prepare(Settings.GamePath);
 		try {
 			SnoData.Load();
 		} catch (Exception ex) when (ex is not StartupException) {
-			throw new StartupException($"The game data could not be loaded.\n\n{ex.GetType().Name}: {ex.Message}\n\nThe files in {Path.Combine(Program.AppDir, "data")} may be damaged or belong to a different release. Replace the data folder with the one from the release zip.", ex);
+			throw new StartupException($"The game data could not be loaded.\n\n{ex.GetType().Name}: {ex.Message}\n\nThe generated files in {GameDataCache.Folder} may be damaged. Delete that folder and start again to rebuild them from the game.", ex);
 		}
 	}
 

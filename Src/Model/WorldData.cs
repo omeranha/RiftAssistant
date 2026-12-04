@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
+using RiftAssistant.GameFiles;
 
 namespace RiftAssistant.Model;
 
@@ -25,7 +26,7 @@ internal sealed class Areas
 
 	internal Areas()
 	{
-		using (DataReader dataReader = new DataReader(File.ReadAllBytes(Path.Combine(Program.AppDir, "data", "acts.bin"))))
+		using (DataReader dataReader = new DataReader(File.ReadAllBytes(GameDataCache.PathOf("acts.bin"))))
 		{
 			while (dataReader.Stream.Position < dataReader.Stream.Length)
 			{
@@ -335,7 +336,7 @@ internal sealed class Scenes
 
 	internal Scenes()
 	{
-		using (DataReader dataReader = new DataReader(File.ReadAllBytes(Path.Combine(Program.AppDir, "data", "scene.bin"))))
+		using (DataReader dataReader = new DataReader(File.ReadAllBytes(GameDataCache.PathOf("scene.bin"))))
 		{
 			while (dataReader.Stream.Position < dataReader.Stream.Length)
 			{

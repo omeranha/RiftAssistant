@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
+using RiftAssistant.GameFiles;
 
 namespace RiftAssistant.Model;
 
@@ -54,7 +55,7 @@ internal sealed class Items
 
 	internal Items()
 	{
-		using (DataReader dataReader = new DataReader(File.ReadAllBytes(Path.Combine(Program.AppDir, "data", "gamebalance_item_types.bin"))))
+		using (DataReader dataReader = new DataReader(File.ReadAllBytes(GameDataCache.PathOf("gamebalance_item_types.bin"))))
 		{
 			while (dataReader.Stream.Position < dataReader.Stream.Length)
 			{
@@ -69,7 +70,7 @@ internal sealed class Items
 				snoItemTypesByKey2.Add(text, value);
 			}
 		}
-		using (DataReader dataReader2 = new DataReader(File.ReadAllBytes(Path.Combine(Program.AppDir, "data", "gamebalance_item_affixes.bin"))))
+		using (DataReader dataReader2 = new DataReader(File.ReadAllBytes(GameDataCache.PathOf("gamebalance_item_affixes.bin"))))
 		{
 			while (dataReader2.Stream.Position < dataReader2.Stream.Length)
 			{
@@ -271,7 +272,7 @@ internal sealed class Items
 				Trace.WriteLine("unknown item for kanai db: " + text5);
 			}
 		}
-		using DataReader dataReader3 = new DataReader(File.ReadAllBytes(Path.Combine(Program.AppDir, "data", "gamebalance_item_socketed_effects.bin")));
+		using DataReader dataReader3 = new DataReader(File.ReadAllBytes(GameDataCache.PathOf("gamebalance_item_socketed_effects.bin")));
 		while (dataReader3.Stream.Position < dataReader3.Stream.Length)
 		{
 			uint sno2 = dataReader3.ReadUInt32();

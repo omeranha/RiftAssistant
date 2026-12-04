@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using RiftAssistant.GameFiles;
 
 namespace RiftAssistant.Model;
 
@@ -38,7 +39,7 @@ internal sealed class Monsters
 
 	internal Monsters()
 	{
-		byte[] byte_ = File.ReadAllBytes(Path.Combine(Program.AppDir, "data", "gamebalance_monster_affixes.bin"));
+		byte[] byte_ = File.ReadAllBytes(GameDataCache.PathOf("gamebalance_monster_affixes.bin"));
 		HashSet<uint> hashSet = new HashSet<uint> { 484610u, 484627u, 484628u, 484629u, 484630u, 484631u, 484632u };
 		using (DataReader dataReader = new DataReader(byte_))
 		{

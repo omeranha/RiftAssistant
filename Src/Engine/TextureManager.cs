@@ -6,6 +6,7 @@ using System.Drawing;
 using System.Globalization;
 using System.IO;
 using System.Text;
+using RiftAssistant.GameFiles;
 
 namespace RiftAssistant.Engine;
 
@@ -79,7 +80,7 @@ internal static class TextureManager
 		}
 		atlasTex = new Texture(new Lazy<Vortice.Direct2D1.ID2D1Bitmap>(delegate {
 			if (!atlasPositionToBitmap.TryGetValue(textureIndexEntry.Value.AtlasPosition, out Vortice.Direct2D1.ID2D1Bitmap bitmap) || bitmap == null) {
-				Bitmap bitmap2 = (Bitmap)Image.FromStream(new MemoryStream(ResourceData.ReadBlob(textureIndexEntry.Value.AtlasPosition)));
+				Bitmap bitmap2 = (Bitmap)Image.FromStream(new MemoryStream(GameAtlases.Read(textureIndexEntry.Value.AtlasPosition)));
 				bitmap = Overlay.Instance.ToDirect2DBitmap(bitmap2);
 				atlasPositionToBitmap[textureIndexEntry.Value.AtlasPosition] = bitmap;
 			}

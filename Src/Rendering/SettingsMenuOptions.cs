@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using RiftAssistant.GameFiles;
 
 namespace RiftAssistant.Rendering;
 
@@ -122,14 +123,8 @@ internal static class SettingsMenuOptions
 
 	private static IReadOnlyList<string> InstalledLanguages()
 	{
-		string folder = Path.Combine(Program.AppDir!, "data");
 		var languages = new SortedSet<string>(StringComparer.Ordinal) { Current.Language };
-		if (Directory.Exists(folder)) {
-			foreach (string file in Directory.GetFiles(folder, "strings_*.bin")) {
-				languages.Add(Path.GetFileNameWithoutExtension(file)["strings_".Length..]);
-			}
-		}
-
+		foreach (string language in GameDataCache.Languages) languages.Add(language);
 		return [.. languages];
 	}
 

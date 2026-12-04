@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using RiftAssistant.GameFiles;
 
 namespace RiftAssistant.Model;
 
@@ -51,7 +52,7 @@ internal sealed class Actors
 				snoActorsByActorSnoEnum.Add(actorSnoEnum, new SnoActor(actorSnoEnum, actorType_, actorKind_, bool_, text2, stringByCode, stringByCodeEnglish));
 			}
 		}
-		using (DataReader dataReader = new(File.ReadAllBytes(Path.Combine(Program.AppDir, "data", "gamebalance_actor_inventory_index.bin"))))
+		using (DataReader dataReader = new(File.ReadAllBytes(GameDataCache.PathOf("gamebalance_actor_inventory_index.bin"))))
 		{
 			while (dataReader.Stream.Position < dataReader.Stream.Length)
 			{

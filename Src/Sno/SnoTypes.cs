@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using RiftAssistant.GameFiles;
 
 namespace RiftAssistant.Sno;
 
@@ -1045,9 +1046,9 @@ public class SnoScene
 
 	public SceneHint Hint { get; set; }
 
-	private static Stream Stream_0 => fileStream ?? (fileStream = new FileStream(Path.Combine(Program.AppDir, "data", "scene_cell.bin"), FileMode.Open, FileAccess.Read, FileShare.Read));
+	private static Stream Stream_0 => fileStream ?? (fileStream = new FileStream(GameDataCache.PathOf("scene_cell.bin"), FileMode.Open, FileAccess.Read, FileShare.Read));
 
-	private static Stream Stream_1 => fileStream2 ?? (fileStream2 = new FileStream(Path.Combine(Program.AppDir, "data", "scene_square.bin"), FileMode.Open, FileAccess.Read, FileShare.Read));
+	private static Stream Stream_1 => fileStream2 ?? (fileStream2 = new FileStream(GameDataCache.PathOf("scene_square.bin"), FileMode.Open, FileAccess.Read, FileShare.Read));
 
 	internal SnoScene(uint sno, int navCellBinPosition, int navCellSavedCount, int navSquareW, int navSquareH, int navSquareSavedCount, int navSquareBinPosition, string code)
 	{
