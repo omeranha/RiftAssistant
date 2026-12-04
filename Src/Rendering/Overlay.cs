@@ -49,7 +49,7 @@ internal class Overlay
 
 	internal readonly PerSecCounter RenderCounter = new();
 
-	public readonly Form Frm;
+	public readonly FormOverlay Frm;
 
 	public readonly ID2D1Factory direct2DFactory;
 

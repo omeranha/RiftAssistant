@@ -253,6 +253,8 @@ public static class Core
 				overlay.Frm.Visible = visible;
 			}
 
+			if (visible && overlay.Frm.EnsureTopMost()) Logger.Info("[overlay] the window lost its topmost style, restored");
+
 			if (visible) {
 				long renderStart = Stopwatch.GetTimestamp();
 				long renderBytes = GC.GetAllocatedBytesForCurrentThread();
