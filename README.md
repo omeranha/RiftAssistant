@@ -12,6 +12,7 @@ A Diablo 3 (Diablo III) overlay for Windows. It reads the game's memory, draws o
 ## Requirements
 
 * Windows, x64
+* [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) to run the executable
 * [.NET 10 SDK](https://dotnet.microsoft.com/download) to build
 * Administrator rights, requested by the executable's manifest
 * The game data files in a `data` folder next to the executable. They are not part of this repository and come with the release zip.
@@ -20,15 +21,6 @@ A Diablo 3 (Diablo III) overlay for Windows. It reads the game's memory, draws o
 
 * The main zip holds the executable, the `data` folder (with the English strings) and `plugins`. Unzip it anywhere and run `RiftAssistant.exe`.
 * The language pack zip holds the other `strings_<code>.bin` files. Copy the ones you want into `data` and set `Language` in `settings/settings.json`.
-
-## Build
-
-```
-dotnet build rift_assistant.sln
-dotnet publish rift_assistant.sln
-```
-
-Publishing produces a single-file executable, with the plugin sources next to it. The game window is found by its title, `Diablo III`, which `DiabloWindowTitle` in `settings.json` can change.
 
 ## Usage
 
@@ -44,7 +36,7 @@ Hotkeys can be changed in the settings menu. The **Plugins** and **Item filter**
 
 ## Configuration
 
-Settings and data live in `%LOCALAPPDATA%\RiftAssistant`, so replacing the program folder keeps them:
+Settings and data live in `%LOCALAPPDATA%\RiftAssistant`:
 
 | Path | Purpose |
 | --- | --- |

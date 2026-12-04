@@ -18,6 +18,8 @@
 		<ApplicationManifest>app.manifest</ApplicationManifest>
 
 		<PublishSingleFile>true</PublishSingleFile>
+		<SelfContained>false</SelfContained>
+		<SatelliteResourceLanguages>en</SatelliteResourceLanguages>
 		<RuntimeIdentifier>win-x64</RuntimeIdentifier>
 		<PublishTrimmed>false</PublishTrimmed>
 		<IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
