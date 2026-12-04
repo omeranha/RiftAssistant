@@ -221,6 +221,10 @@ public sealed class StatTrackerSettings
 
 	public int ScaleWidth { get; set; } = 100;
 
+	public int TextScale { get; set; } = 100;
+
+	public int BackgroundOpacity { get; set; } = 85;
+
 	public StatColumns Columns { get; set; } = new();
 }
 

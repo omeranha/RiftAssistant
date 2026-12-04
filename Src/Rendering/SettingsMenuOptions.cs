@@ -66,7 +66,9 @@ internal static class SettingsMenuOptions
 			new SettingsPage("Stat tracker", MenuColor.Gold, [
 				new MenuHeading("Window"),
 				Toggle("Enabled", s => s.Overlay.StatTracker.Enabled, (s, v) => s.Overlay.StatTracker.Enabled = v),
-				Number("Width (%)", s => s.Overlay.StatTracker.ScaleWidth, (s, v) => s.Overlay.StatTracker.ScaleWidth = v, 50, 300, 10),
+				Number("Maximum width (% of screen)", s => s.Overlay.StatTracker.ScaleWidth, (s, v) => s.Overlay.StatTracker.ScaleWidth = v, 30, 100, 5),
+				Number("Text size (%)", s => s.Overlay.StatTracker.TextScale, (s, v) => s.Overlay.StatTracker.TextScale = v, 50, 250, 10),
+				Number("Background opacity (%)", s => s.Overlay.StatTracker.BackgroundOpacity, (s, v) => s.Overlay.StatTracker.BackgroundOpacity = v, 20, 100, 5),
 				new MenuHeading("Columns"),
 				Toggle("Experience", s => s.Overlay.StatTracker.Columns.Experience, (s, v) => s.Overlay.StatTracker.Columns.Experience = v),
 				Toggle("Gold picked up", s => s.Overlay.StatTracker.Columns.GoldPickup, (s, v) => s.Overlay.StatTracker.Columns.GoldPickup = v),
