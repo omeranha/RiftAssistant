@@ -20,13 +20,15 @@ public class SettingsMenu
 	private readonly Lock pluginGate = new();
 	private readonly SettingsWindow window;
 	private readonly MenuWindow[] sideWindows;
+	private readonly PickerWindow picker;
 	private volatile PluginSection[] pluginSections = [];
 
 	internal SettingsMenu()
 	{
 		ItemFilterMenu = new ItemFilterMenu();
 		PluginList = new PluginListMenu();
-		sideWindows = [ItemFilterMenu, PluginList];
+		picker = new PickerWindow();
+		sideWindows = [ItemFilterMenu, PluginList, picker];
 		window = new SettingsWindow(this, SettingsMenuOptions.CreatePages());
 	}
 
@@ -51,6 +53,20 @@ public class SettingsMenu
 	{
 		var list = components.ToArray();
 		AddPluginSection(new PluginSection(name, () => list));
+	}
+
+	public void Refresh()
+	{
+		window.Refresh();
+	}
+
+	public void ShowPicker(string title, IReadOnlyList<PickerItem> items, Action<PickerItem> onPicked)
+	{
+		foreach (var side in sideWindows) {
+			side.Visible = false;
+		}
+
+		picker.Show(title, items, onPicked);
 	}
 
 	internal void ClearPluginSections()
