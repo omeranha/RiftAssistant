@@ -92,6 +92,19 @@ public sealed class SnoItem
 
 	public bool IsEthereal => Code.StartsWith("P71_Ethereal");
 
+	public bool IsEquipment => isEquipment ??= ComputeIsEquipment();
+
+	private bool? isEquipment;
+
+	private bool ComputeIsEquipment()
+	{
+		var type = SnoItemType;
+		while (type?.ParentSnoType != null)
+			type = type.ParentSnoType;
+
+		return type?.Code is "Weapon" or "Armor" or "Jewelry" or "Offhand";
+	}
+
 	internal SnoItem(uint sno, uint baseItemSno, uint setItemBonusesSno, SnoActor snoActor2, uint prefixStringSno, uint suffixStringSno, int level, SnoItemType? snoItemType2, int stackSize, int goldPrice, int unsocketPrice, int requiredLevel, int itemWidth, int itemHeight, string code, string nameLocalized, string nameEnglish, string mainGroupCode, string[]? groupCodes, ItemLocation itemLocation, ItemLocation itemLocation2, int dropWeight, int dropSmartDemonHunter, int dropSmartBarbarian, int dropSmartWizard, int dropSmartWitchDoctor, int dropSmartMonk, int dropSmartCrusader, ItemCraftQuality itemCraftQuality)
 	{
 		Sno = sno;

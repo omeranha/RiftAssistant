@@ -167,24 +167,10 @@ public class InventoryAndStash : BasePlugin, IInGameTopPainter
 		if ((item.Location != ItemLocation.Inventory) && (item.Location != ItemLocation.Stash))
 			return;
 
-		if (!item.Unidentified && (item.KeepDecision == ItemKeepDecision.LooksGood) && !item.IsInventoryLocked) {
-			if (item.Location == ItemLocation.Stash) {
-				if (item.SnoItem.Kind == ItemKind.gem)
-					return;
-				if (item.SnoItem.Kind == ItemKind.craft)
-					return;
-				if (item.SnoItem.Kind == ItemKind.uberstuff)
-					return;
-				if (item.SnoItem.MainGroupCode == "riftkeystone")
-					return;
-				if (item.SnoItem.MainGroupCode == "gems_unique")
-					return;
-				if (item.SnoItem.MainGroupCode == "consumable")
-					return;
-				if (item.SnoItem.MainGroupCode == "horadriccache")
-					return;
-			}
+		if (!item.SnoItem.IsEquipment)
+			return;
 
+		if (!item.Unidentified && (item.KeepDecision == ItemKeepDecision.LooksGood) && !item.IsInventoryLocked) {
 			Assistant.Render.TurnOnAliasing();
 			try {
 				ShadowBrush.DrawLine((float)Math.Round(rect.X + (rv / 10.0f)) - 2, (float)Math.Round(rect.Y + (rv / 10.0f)) + 2, (float)Math.Round(rect.X + (rv / 3.0f)) + 1, (float)Math.Round(rect.Y + (rv / 10.0f)) + 2, 2);
@@ -241,6 +227,9 @@ public class InventoryAndStash : BasePlugin, IInGameTopPainter
 			return;
 
 		if ((item.Location != ItemLocation.Inventory) && (item.Location != ItemLocation.Stash))
+			return;
+
+		if (!item.SnoItem.IsEquipment)
 			return;
 
 		var locked = item.IsInventoryLocked;

@@ -274,7 +274,7 @@ public class Items : BasePlugin, IInGameWorldPainter, ILootGeneratedHandler
 	{
 		var name = (item.RareName != null ? item.RareName + ", " : null) + item.FullNameLocalized;
 
-		if (item.KeepDecision == ItemKeepDecision.LooksGood) {
+		if (item.SnoItem.IsEquipment && item.KeepDecision == ItemKeepDecision.LooksGood) {
 			name += " [!]";
 		}
 
@@ -334,13 +334,14 @@ public class Items : BasePlugin, IInGameWorldPainter, ILootGeneratedHandler
 				continue;
 			}
 
-			if (item.IsNormal && (item.KeepDecision == ItemKeepDecision.LooksGood)) {
+			var keepsEquipment = item.SnoItem.IsEquipment && item.KeepDecision == ItemKeepDecision.LooksGood;
+			if (item.IsNormal && keepsEquipment) {
 				PaintItem(NormalKeepDecorator, layer, item, ref name);
-			} else if (item.IsMagic && (item.KeepDecision == ItemKeepDecision.LooksGood)) {
+			} else if (item.IsMagic && keepsEquipment) {
 				PaintItem(MagicKeepDecorator, layer, item, ref name);
-			} else if (item.IsRare && (item.KeepDecision == ItemKeepDecision.LooksGood)) {
+			} else if (item.IsRare && keepsEquipment) {
 				PaintItem(RareKeepDecorator, layer, item, ref name);
-			} else if (item.IsLegendary && (item.KeepDecision == ItemKeepDecision.LooksGood) && !legendaryDisplayed) {
+			} else if (item.IsLegendary && keepsEquipment && !legendaryDisplayed) {
 				PaintItem(LegendaryKeepDecorator, layer, item, ref name);
 			}
 
