@@ -37,6 +37,7 @@ public class InventoryAndStash : BasePlugin, IInGameTopPainter
 	public IFont SocketedLegendaryGemRankFont { get; set; }
 
 	private Stopwatch _watch;
+	private UiElement stashSearchInput;
 
 	public InventoryAndStash()
 	{
@@ -66,6 +67,7 @@ public class InventoryAndStash : BasePlugin, IInGameTopPainter
 		InventoryLockBorderBrush = Assistant.Render.CreateBrush(100, 0, 150, 200, -1.6f);
 
 		_watch = Stopwatch.StartNew();
+		stashSearchInput = Assistant.Render.RegisterUiElement("Root.NormalLayer.stash_dialog_mainPage.StashFilter.FilterInput", Assistant.Inventory.StashMainUiElement, null);
 	}
 
 	private int stashPage, stashTab, stashTabAbs;
@@ -97,6 +99,8 @@ public class InventoryAndStash : BasePlugin, IInGameTopPainter
 		var allItems = Assistant.Game.Items;
 
 		if (stashVisible) {
+			// The game's stash search dims the items that don't match, and the keep and sell marks would hide which ones do.
+			var searching = stashSearchInput.Visible && !string.IsNullOrWhiteSpace(stashSearchInput.ReadText());
 			foreach (var item in allItems.Where(x => x.Location == ItemLocation.Stash && x.InventoryX >= 0 && x.InventoryY >= 0)) {
 				var tabIndex = item.InventoryY / 10;
 				if (tabIndex != stashTabAbs)
@@ -106,11 +110,13 @@ public class InventoryAndStash : BasePlugin, IInGameTopPainter
 				if (rect == System.Drawing.RectangleF.Empty)
 					continue;
 
-				DrawItemLooksGood(item, rect);
+				if (!searching)
+					DrawItemLooksGood(item, rect);
 				DrawItemSocketedLegendaryGemRank(item, rect);
 				DrawItemAncientRank(item, rect);
 				DrawItemHoradricCache(item, rect);
-				DrawItemNotGood(item, rect);
+				if (!searching)
+					DrawItemNotGood(item, rect);
 				DrawItemCanCubed(item, rect);
 			}
 		}
