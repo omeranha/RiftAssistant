@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Plugins.Default;
+namespace Plugins;
 
 public class CosmeticItems : BasePlugin, IInGameWorldPainter
 {

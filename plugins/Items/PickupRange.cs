@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace Plugins.Default;
+namespace Plugins;
 
 public class PickupRange : BasePlugin, ITransparentCollection, IInGameWorldPainter
 {

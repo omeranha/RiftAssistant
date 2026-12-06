@@ -26,7 +26,7 @@ Rules for the person or the AI doing the port:
 Apply them to every file of the plugin, in this order. The regular expressions are .NET regular expressions.
 
 1. Delete the lines `using Turbo.SNO;` and `using SharpDX...;` (`SharpDX`, `SharpDX.Direct2D1`, `SharpDX.DirectWrite`, `SharpDX.DirectInput`, `SharpDX.Mathematics.Interop`). The SNO types and the drawing types are imported for every plugin.
-2. Replace `Turbo.Plugins` with `Plugins`. This fixes `namespace Turbo.Plugins.Default`, `Turbo.Plugins.<Author>.<Name>` and the `using` lines. A file that is not in the namespace `Plugins.Default` needs `using Plugins.Default;` for `BasePlugin` and the helper classes (decorators, painters, `HorizontalAlign`, ...), as it needed `using Turbo.Plugins.Default;`.
+2. Delete the line `using Turbo.Plugins.Default;` and replace `namespace Turbo.Plugins.Default` with `namespace Plugins`. Then replace the remaining `Turbo.Plugins` with `Plugins`, which fixes `Turbo.Plugins.<Author>.<Name>` and the other `using` lines. `BasePlugin` and the helper classes (decorators, painters, `HorizontalAlign`, ...) are in `Plugins`, which every plugin imports.
 3. Remove `SharpDX.Direct2D1.` and `SharpDX.DirectWrite.` from qualified names: `SharpDX.Direct2D1.DashStyle.Dash` becomes `DashStyle.Dash`.
 4. Replace `SharpDX.Vector2` with `System.Numerics.Vector2` and `SharpDX.RectangleF` with `System.Drawing.RectangleF`.
 5. If the file uses an unqualified `Vector2` or `RectangleF`, add at the top `using Vector2 = System.Numerics.Vector2;` or `using RectangleF = System.Drawing.RectangleF;`.
@@ -44,7 +44,7 @@ Apply them to every file of the plugin, in this order. The regular expressions a
 17. Replace `OnKeyEvent(IKeyEvent <name>)` with `OnKeyEvent(InputEvent <name>)`, then use the key events template.
 ## Templates
 
-The code in the templates compiles in this repository. They use the namespace `Plugins.Default`, as a ported TurboHUD plugin does.
+The code in the templates compiles in this repository. They use the namespace `Plugins`, as the shipped plugins do.
 
 ### Key events
 
@@ -195,7 +195,7 @@ public static void Arc(GeometrySink sink, Vector2 center, float radius, float st
 - `IActor.LastSpeak`: keep a `Stopwatch` of your own for the actor, or use `Assistant.Sound.LastSpeak`.
 - `NormalChests`, `ResplendentChests` and `Doors`: an element is typed `IClickableActor` and has the click members only. Write `(MapObject)chest` to get `ScreenCoordinate`, `FloorCoordinate` and the other actor members.
 - A class that implements `IPlugin` itself must derive from `BasePlugin`.
-- The ten buff list plugins (`PlayerTopBuffListPlugin`, ...): the lists of the `BuffLists` plugin are edited in the settings menu. For a list the menu cannot make, copy the original plugin class into a plugin of your own and use `BuffPainter` and `BuffRuleCalculator`, which exist in `Plugins.Default`. `RunOnPlugin<PlayerTopBuffListPlugin>(...)` has no target.
+- The ten buff list plugins (`PlayerTopBuffListPlugin`, ...): the lists of the `BuffLists` plugin are edited in the settings menu. For a list the menu cannot make, copy the original plugin class into a plugin of your own and use `BuffPainter` and `BuffRuleCalculator`, which exist in `Plugins`. `RunOnPlugin<PlayerTopBuffListPlugin>(...)` has no target.
 - `using Newtonsoft.Json;`: not available. `System.Text.Json` is.
 - A plugin that writes `.cs` plugin source for TurboHUD writes TurboHUD code, which has to be ported too. A plugin that builds on `ICustomizer`, `IAfterCollectHandler` and `IMouseClickHandler` together is a larger port than the templates cover.
 
@@ -206,7 +206,7 @@ public static void Arc(GeometrySink sink, Vector2 center, float radius, float st
 | `The type or namespace name 'SharpDX' does not exist` | Rule 1 and rules 3 to 5 |
 | `The type or namespace name 'IController' could not be found` (or another `I*` type) | Rule 6 |
 | `The name 'Hud' does not exist in the current context` | Rule 8 |
-| `The type or namespace name 'BasePlugin' could not be found` | The file is not in the namespace `Plugins.Default`: add `using Plugins.Default;` (rule 2) |
+| `The type or namespace name 'Default' does not exist in the namespace 'Plugins'` | A leftover `using Plugins.Default;` or `namespace Plugins.Default`: rule 2 |
 | `'X' does not implement interface member 'IPlugin.Load()'` or `'IPlugin.Enabled'` | The class does not derive from `BasePlugin` |
 | `'GameController' does not contain a definition for 'Me'` | Rule 9 |
 | `Member 'Window.CreateWorldCoordinate(...)' cannot be accessed with an instance reference` (CS0176) | Rule 11 |
@@ -276,7 +276,6 @@ Ported:
 
 ```csharp
 using System;
-using Plugins.Default;
 
 namespace Plugins.User
 {

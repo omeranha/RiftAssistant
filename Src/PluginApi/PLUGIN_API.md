@@ -7,7 +7,7 @@ The API is that of TurboHUD with different names in some places and some members
 ## Writing a plugin
 
 ```csharp
-namespace Plugins.Default;
+namespace Plugins;
 
 public class Example : BasePlugin, IInGameTopPainter
 {
@@ -27,7 +27,7 @@ public class Example : BasePlugin, IInGameTopPainter
 }
 ```
 
-`BasePlugin` (in `plugins/BasePlugin`) implements `IPlugin`, exposes `Assistant` (the `Controller`), `Enabled`, `Order` and `ValueToString(value, ValueFormat)`. `ValueFormat.LongNumber` writes numbers of 10,000 and above in compact form with the suffixes `K`, `M`, `B`, `T` and `Qa` (`12.3K`, `1.23M`, `4.5B`); `LongTime` writes `1h 02m 03s`.
+`BasePlugin` (in `plugins/Shared`) implements `IPlugin`, exposes `Assistant` (the `Controller`), `Enabled`, `Order` and `ValueToString(value, ValueFormat)`. `ValueFormat.LongNumber` writes numbers of 10,000 and above in compact form with the suffixes `K`, `M`, `B`, `T` and `Qa` (`12.3K`, `1.23M`, `4.5B`); `LongTime` writes `1h 02m 03s`.
 
 ## Editor support
 `plugins/Plugins.csproj` exists only for the editor. It compiles every plugin file against the application project, so completion, go to definition and error squiggles work for the plugin API. Open `rift_assistant.sln` (Visual Studio, Rider) or the repository folder (VS Code with the C# extension) and edit the files under `plugins/`. Building the project is also a quick way to check that the plugins compile before reloading them.
@@ -161,7 +161,7 @@ Checked against the 113 source files of the TurboHUD `Default` and `Enhanced` pl
 
 | TurboHUD | Here |
 |---|---|
-| Namespaces `Turbo.Plugins`, `Turbo.Plugins.Default`, `Turbo.Plugins.<Author>` | `Plugins`, `Plugins.Default`, `Plugins.<Author>`. The handler interfaces and `IPlugin` are in `Plugins`, which every plugin imports |
+| Namespaces `Turbo.Plugins`, `Turbo.Plugins.Default`, `Turbo.Plugins.<Author>` | `Plugins` for the shipped plugins and `Plugins.<Author>` for others. There is no `Plugins.Default`: the handler interfaces, `IPlugin`, `BasePlugin` and the helper classes are all in `Plugins`, which every plugin imports |
 | `using Turbo.SNO;` and `using Turbo.Plugins;` | Delete them. The SNO types live in `RiftAssistant.Sno` and every `RiftAssistant.*` namespace and `Plugins` are imported for all plugins |
 | `Hud` (the property of `BasePlugin` and of helper classes such as `TopLabelDecorator`) | `Assistant` |
 | `IController` and the controller interfaces | `Controller`, `GameController`, `RenderController`, `TextureController`, `SnoController`, `SceneRevealController`, `InventoryController`, `InputController`, `SoundController`, `StatController`, `TrackerController` |
@@ -271,6 +271,8 @@ The overlay is drawn with Vortice.Windows, so a plugin cannot use SharpDX, and e
 
 The plugins in `plugins` are the TurboHUD plugins with shorter class names. Code that customizes one of them with `RunOnPlugin<T>()`, `GetPlugin<T>()` or `TogglePlugin<T>()` has to use the name in the right column.
 
+The folders group them by what they do: `Automation` (auto cast, auto loot, salvage), `Buffs`, `Hud` (labels and bars on the screen), `Items` (inventory, stash and item labels), `Progression` (rifts and bounties), `Skills` and `World` (actors, monsters, players and the map). `Shared` holds `BasePlugin` and the helper classes that are not plugins themselves: decorators, painters, faders, label lists, item renderers and transformators. Folders are only for people: every file is in the namespace `Plugins`.
+
 | TurboHUD class | Class here |
 |---|---|
 | `BountyTablePlugin`, `DamageBonusPlugin`, `DebugPlugin`, `ExperienceOverBarPlugin`, `GameInfoPlugin`, `NetworkLatencyPlugin`, `NotifyAtRiftPercentagePlugin`, `ParagonCapturePlugin`, `PortraitBottomStatsPlugin`, `ResourceOverGlobePlugin`, `RiftPlugin`, `WaypointQuestsPlugin`, `UiElementClickBlockerPlugin` | The same name without `Plugin`: `BountyTable`, `DamageBonus`, `Debug`, ... |
@@ -289,7 +291,7 @@ The plugins in `plugins` are the TurboHUD plugins with shorter class names. Code
 | `MultiplayerExperienceRangePlugin`, `PlayerSkillPlugin`, `SkillRangeHelperPlugin` | `MultiplayerExperienceRange`, `PlayerSkill`, `SkillRangeHelper` |
 | `OriginalHealthPotionSkillPlugin`, `OriginalSkillBarPlugin`, `UiHiddenPlayerSkillBarPlugin` | `OriginalHealthPotionSkill`, `OriginalSkillBar`, `UiHiddenPlayerSkillBar` |
 | The ten buff list plugins | `BuffLists`, see above |
-| `BasePlugin`, `ValueFormat`, the decorators, shape painters, faders, `WorldDecoratorCollection`, `TopLabelDecorator`, `BuffPainter`, `SkillPainter`, `HorizontalAlign` and the other helper classes | The same names, in `Plugins.Default`. Their constructors take a `Controller` and they expose `Assistant` instead of `Hud` |
+| `BasePlugin`, `ValueFormat`, the decorators, shape painters, faders, `WorldDecoratorCollection`, `TopLabelDecorator`, `BuffPainter`, `SkillPainter`, `HorizontalAlign` and the other helper classes | The same names, in `Plugins`. Their constructors take a `Controller` and they expose `Assistant` instead of `Hud` |
 
 ## Porting an original plugin
 

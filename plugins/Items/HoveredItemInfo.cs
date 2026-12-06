@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Diagnostics;
 
-namespace Plugins.Default;
+namespace Plugins;
 
 public class HoveredItemInfo : BasePlugin, IInGameTopPainter
 {

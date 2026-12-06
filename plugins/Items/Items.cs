@@ -2,7 +2,7 @@ using System;
 using System.Diagnostics;
 using System.Collections.Generic;
 
-namespace Plugins.Default;
+namespace Plugins;
 
 public class Items : BasePlugin, IInGameWorldPainter, ILootGeneratedHandler
 {
