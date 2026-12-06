@@ -57,6 +57,7 @@ internal sealed class AutoCastSkills : BasePlugin, IBeforeRenderHandler, IKeyEve
 	private const int EquipmentCheckAttempts = 5;
 	private const long EquipmentCheckRetryMilliseconds = 1000;
 	private const long WaypointMapGraceMilliseconds = 1000;
+	private const long RiftCheckMilliseconds = 250;
 	private const double BuffRefreshSeconds = 0.5;
 	private const float ResourceTolerance = 0.5f;
 
@@ -79,6 +80,8 @@ internal sealed class AutoCastSkills : BasePlugin, IBeforeRenderHandler, IKeyEve
 	private int equipmentCheckAttemptsLeft;
 	private long nextEquipmentCheckAt;
 	private long waypointMapClosedAt;
+	private bool riftCompleted;
+	private long nextRiftCheckAt;
 
 	public AutoCastSkills()
 	{
@@ -105,6 +108,7 @@ internal sealed class AutoCastSkills : BasePlugin, IBeforeRenderHandler, IKeyEve
 
 	public void OnNewArea(bool newGame, SnoArea area)
 	{
+		riftCompleted = false;
 		RequestEquipmentCheck();
 	}
 
@@ -123,6 +127,8 @@ internal sealed class AutoCastSkills : BasePlugin, IBeforeRenderHandler, IKeyEve
 		if (equipmentCheckPending) CheckEquipment(me.HeroClassDefinition.HeroClass);
 
 		if (Assistant.Render.WorldMapUiElement.Visible) waypointMapClosedAt = Environment.TickCount64;
+
+		if (Assistant.Game.SpecialArea == SpecialArea.GreaterRift && UpdateRiftCompleted()) return;
 
 		if (!autoCastEnabled && Assistant.Game.SpecialArea != SpecialArea.GreaterRift) return;
 
@@ -180,6 +186,22 @@ internal sealed class AutoCastSkills : BasePlugin, IBeforeRenderHandler, IKeyEve
 		rows.Add(MenuRows.Button("New profile", () => AddProfile(classProfiles)));
 		if (classProfiles.Profiles.Count > 1) rows.Add(MenuRows.Button("Delete this profile", () => DeleteProfile(classProfiles, profile)));
 		return rows;
+	}
+
+	// Urshi only appears once the rift guardian is dead, and the rift stays completed after she leaves, until the hero changes area.
+	private bool UpdateRiftCompleted()
+	{
+		if (riftCompleted) return true;
+
+		long now = Environment.TickCount64;
+		if (now < nextRiftCheckAt) return false;
+
+		nextRiftCheckAt = now + RiftCheckMilliseconds;
+		if (!Array.Exists(Assistant.Game.Actors, actor => actor.SnoActor?.Sno == ActorSnoEnum._p1_lr_tieredrift_nephalem)) return false;
+
+		riftCompleted = true;
+		autoCastEnabled = false;
+		return true;
 	}
 
 	private static bool CancelsAnimation(AcdAnimationState state)
