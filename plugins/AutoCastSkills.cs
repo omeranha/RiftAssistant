@@ -55,6 +55,7 @@ internal sealed class AutoCastSkills : BasePlugin, IBeforeRenderHandler, IKeyEve
 	private const string StorageKey = "Profiles";
 	private const int EquipmentCheckAttempts = 5;
 	private const long EquipmentCheckRetryMilliseconds = 1000;
+	private const long WaypointMapGraceMilliseconds = 1000;
 
 	private static readonly HeroClass[] Classes = [HeroClass.Barbarian, HeroClass.Crusader, HeroClass.DemonHunter, HeroClass.Monk, HeroClass.Necromancer, HeroClass.WitchDoctor, HeroClass.Wizard];
 
@@ -74,6 +75,7 @@ internal sealed class AutoCastSkills : BasePlugin, IBeforeRenderHandler, IKeyEve
 	private bool equipmentCheckPending;
 	private int equipmentCheckAttemptsLeft;
 	private long nextEquipmentCheckAt;
+	private long waypointMapClosedAt;
 
 	public AutoCastSkills()
 	{
@@ -117,11 +119,16 @@ internal sealed class AutoCastSkills : BasePlugin, IBeforeRenderHandler, IKeyEve
 
 		if (equipmentCheckPending) CheckEquipment(me.HeroClassDefinition.HeroClass);
 
+		if (Assistant.Render.WorldMapUiElement.Visible) waypointMapClosedAt = Environment.TickCount64;
+
 		if (!autoCastEnabled && Assistant.Game.SpecialArea != SpecialArea.GreaterRift) return;
 
-		if (!Assistant.Window.IsForeground || Assistant.Game.IsPaused || Assistant.Render.ChatOpened.Visible) return;
+		if (!Assistant.Window.IsForeground || Assistant.Game.IsPaused || Assistant.Render.ChatOpened.Visible || Assistant.Game.IsInTown) return;
 
-		if (me.IsDead || CancelsAnimation(me.AnimationState)) return;
+		// The teleport animation starts a moment after the waypoint map closes, and a skill pressed in that gap cancels the teleport.
+		if (Environment.TickCount64 - waypointMapClosedAt < WaypointMapGraceMilliseconds) return;
+
+		if (me.IsDead || CancelsAnimation(me.AnimationState) || IsChannelingInteraction(me)) return;
 
 		var profile = ProfilesOf(me.HeroClassDefinition.HeroClass).Active().Slots;
 		if (profile == CastSlots.None) return;
@@ -170,6 +177,13 @@ internal sealed class AutoCastSkills : BasePlugin, IBeforeRenderHandler, IKeyEve
 	private static bool CancelsAnimation(AcdAnimationState state)
 	{
 		return state is AcdAnimationState.CastingPortal or AcdAnimationState.Gizmo or AcdAnimationState.Spawn or AcdAnimationState.Transform or AcdAnimationState.Cutscene or AcdAnimationState.FloatConversation;
+	}
+
+	// Interactions that need the hero to stand still (bounty objects, event gizmos) show a progress bar timed by these attributes, while the animation state stays an ordinary one.
+	private bool IsChannelingInteraction(Player me)
+	{
+		int tick = Assistant.Game.CurrentGameTick;
+		return me.LoopingAnimationStartTick > 0 && me.LoopingAnimationStartTick <= tick && me.LoopingAnimationEndTick > tick;
 	}
 
 	private static bool IsEquipmentSlot(ItemLocation location)
