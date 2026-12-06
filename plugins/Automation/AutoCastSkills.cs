@@ -58,6 +58,7 @@ internal sealed class AutoCastSkills : BasePlugin, IBeforeRenderHandler, IKeyEve
 	private const long EquipmentCheckRetryMilliseconds = 1000;
 	private const long WaypointMapGraceMilliseconds = 1000;
 	private const double BuffRefreshSeconds = 0.5;
+	private const float ResourceTolerance = 0.5f;
 
 	private static readonly HeroClass[] Classes = [HeroClass.Barbarian, HeroClass.Crusader, HeroClass.DemonHunter, HeroClass.Monk, HeroClass.Necromancer, HeroClass.WitchDoctor, HeroClass.Wizard];
 
@@ -147,6 +148,7 @@ internal sealed class AutoCastSkills : BasePlugin, IBeforeRenderHandler, IKeyEve
 			var skill = skillSlots[slotIndex];
 			if (skill == null || skill.CurrentSnoPower == null || skill.IsOnCooldown) continue;
 			if (settings.WaitForActiveBuffs && BuffStillRunning(skill)) continue;
+			if (!HasEnoughResource(me, skill)) continue;
 
 			Assistant.Input.PressKey(skill.Keybind);
 		}
@@ -222,6 +224,32 @@ internal sealed class AutoCastSkills : BasePlugin, IBeforeRenderHandler, IKeyEve
 	{
 		float cost = skill.ResourceCost;
 		return cost != 0 && cost != -1;
+	}
+
+	private static bool HasEnoughResource(Player me, Skill skill)
+	{
+		if (skill.SnoPower == null || !HasCost(skill)) return true;
+
+		float needed = skill.GetResourceRequirement();
+		if (needed <= 0) return true;
+
+		float? current = skill.ResourceCost > 0 ? PrimaryResource(me) : me.HeroClassDefinition.HeroClass == HeroClass.DemonHunter ? me.Stats.ResourceCurDiscipline : null;
+		return current == null || current.Value + ResourceTolerance >= needed;
+	}
+
+	private static float? PrimaryResource(Player me)
+	{
+		var stats = me.Stats;
+		return me.HeroClassDefinition.HeroClass switch {
+			HeroClass.Barbarian => stats.ResourceCurFury,
+			HeroClass.Crusader => stats.ResourceCurWrath,
+			HeroClass.DemonHunter => stats.ResourceCurHatred,
+			HeroClass.Monk => stats.ResourceCurSpirit,
+			HeroClass.Necromancer => stats.ResourceCurEssence,
+			HeroClass.WitchDoctor => stats.ResourceCurMana,
+			HeroClass.Wizard => stats.ResourceCurArcane,
+			_ => null
+		};
 	}
 
 	private static bool HasCooldown(Skill skill)
