@@ -15,14 +15,14 @@ internal class Container
 
 	public long DataAddress { get; private set; }
 
-	public Container(short short_2)
+	public Container(short maxAllowedIndex)
 	{
-		_maxAllowedIndex = short_2;
+		_maxAllowedIndex = maxAllowedIndex;
 	}
 
-	public void Snapshot(long long_1)
+	public void Snapshot(long containerAddress)
 	{
-		buffer[0] = GameWindowManager.Read<r_Container>(long_1);
+		buffer[0] = GameWindowManager.Read<r_Container>(containerAddress);
 		DataAddress = buffer[0].DataAddress;
 		MaxIndex = (short)buffer[0].MaxIndex;
 		if (MaxIndex == short.MaxValue)
@@ -61,9 +61,9 @@ internal class AllocatedBlock<T>(Allocator allocator)
 
 	public int Capacity => Block.ElementCount;
 
-	public bool IsAllocated(int int_0)
+	public bool IsAllocated(int index)
 	{
-		return ((bitMask[int_0 / 8] >> int_0 % 8) & 1) == 1;
+		return ((bitMask[index / 8] >> index % 8) & 1) == 1;
 	}
 }
 
@@ -71,20 +71,20 @@ internal class AllocationCache<T> where T : unmanaged
 {
 	private readonly int elementSize;
 
-	public AllocatedBlock<T>[] class354_0 = null!;
+	public AllocatedBlock<T>[] Blocks = null!;
 
-	public int int_1;
+	public int BlockCount;
 
 	public IEnumerable<T> GetItems()
 	{
-		for (int i = 0; i < int_1; i++)
+		for (int i = 0; i < BlockCount; i++)
 		{
-			AllocatedBlock<T> @class = class354_0[i];
-			for (int j = 0; j < @class.Capacity; j++)
+			AllocatedBlock<T> allocatedBlock = Blocks[i];
+			for (int j = 0; j < allocatedBlock.Capacity; j++)
 			{
-				if (!@class.IsAllocated(j))
+				if (!allocatedBlock.IsAllocated(j))
 				{
-					yield return @class.Elements[j];
+					yield return allocatedBlock.Elements[j];
 				}
 			}
 		}
@@ -92,23 +92,23 @@ internal class AllocationCache<T> where T : unmanaged
 
 	public T? FindElement(long bucketAddress)
 	{
-		int num = 0;
-		AllocatedBlock<T> @class;
+		int blockIndex = 0;
+		AllocatedBlock<T> allocatedBlock;
 		while (true)
 		{
-			if (num < int_1)
+			if (blockIndex < BlockCount)
 			{
-				@class = class354_0[num];
-				if (bucketAddress >= @class.StartAddress && bucketAddress <= @class.LastElementAddress)
+				allocatedBlock = Blocks[blockIndex];
+				if (bucketAddress >= allocatedBlock.StartAddress && bucketAddress <= allocatedBlock.LastElementAddress)
 				{
 					break;
 				}
-				num++;
+				blockIndex++;
 				continue;
 			}
 			return null;
 		}
-		return @class.Elements[(bucketAddress - @class.StartAddress) / elementSize];
+		return allocatedBlock.Elements[(bucketAddress - allocatedBlock.StartAddress) / elementSize];
 	}
 
 	public AllocationCache(int elementSize)
@@ -118,30 +118,30 @@ internal class AllocationCache<T> where T : unmanaged
 
 	public void Snapshot(Allocator allocator)
 	{
-		int_1 = allocator.RawBlocks.Count;
-		if (class354_0 == null || class354_0.Length != int_1)
+		BlockCount = allocator.RawBlocks.Count;
+		if (Blocks == null || Blocks.Length != BlockCount)
 		{
-			class354_0 = new AllocatedBlock<T>[int_1];
+			Blocks = new AllocatedBlock<T>[BlockCount];
 		}
-		for (int i = 0; i < int_1; i++)
+		for (int i = 0; i < BlockCount; i++)
 		{
-			r_Block r_Block2 = allocator.RawBlocks[i];
-			int elementCount = r_Block2.ElementCount;
-			AllocatedBlock<T> @class = class354_0[i] ?? (class354_0[i] = new AllocatedBlock<T>(allocator));
-			@class.Block = r_Block2;
-			if (@class.Elements == null || @class.Elements.Length < elementCount)
+			r_Block rawBlock = allocator.RawBlocks[i];
+			int elementCount = rawBlock.ElementCount;
+			AllocatedBlock<T> allocatedBlock = Blocks[i] ?? (Blocks[i] = new AllocatedBlock<T>(allocator));
+			allocatedBlock.Block = rawBlock;
+			if (allocatedBlock.Elements == null || allocatedBlock.Elements.Length < elementCount)
 			{
-				@class.Elements = new T[elementCount];
+				allocatedBlock.Elements = new T[elementCount];
 			}
 			if (elementCount > 0)
 			{
-				GameWindowManager.ReadIntoArray(r_Block2.ArrayStart, @class.Elements, 0, elementCount);
-				int num = (r_Block2.Limit + 7) / 8;
-				if (@class.bitMask == null || @class.bitMask.Length < num)
+				GameWindowManager.ReadIntoArray(rawBlock.ArrayStart, allocatedBlock.Elements, 0, elementCount);
+				int bitMaskSize = (rawBlock.Limit + 7) / 8;
+				if (allocatedBlock.bitMask == null || allocatedBlock.bitMask.Length < bitMaskSize)
 				{
-					@class.bitMask = new byte[num];
+					allocatedBlock.bitMask = new byte[bitMaskSize];
 				}
-				GameWindowManager.ReadIntoArray(r_Block2.PtrFreeSpaceBitmap, @class.bitMask, 0, num);
+				GameWindowManager.ReadIntoArray(rawBlock.PtrFreeSpaceBitmap, allocatedBlock.bitMask, 0, bitMaskSize);
 			}
 		}
 	}
@@ -157,10 +157,10 @@ internal class Allocator
 
 	public readonly int MaxAllowedBlockCount;
 
-	public Allocator(int maxAllowedBlockCount, string string_1)
+	public Allocator(int maxAllowedBlockCount, string name)
 	{
 		MaxAllowedBlockCount = maxAllowedBlockCount;
-		Name = string_1;
+		Name = name;
 	}
 
 	public void Snapshot(long address)
@@ -171,15 +171,15 @@ internal class Allocator
 		{
 			return;
 		}
-		r_Block r_Block2 = GameWindowManager.Read<r_Block>(RawAllocator.LinkedListFirstNodePtr);
-		RawBlocks.Add(r_Block2);
+		r_Block rawBlock = GameWindowManager.Read<r_Block>(RawAllocator.LinkedListFirstNodePtr);
+		RawBlocks.Add(rawBlock);
 		for (int i = 1; i < RawAllocator.LinkedListCount; i++)
 		{
-			long nextNodePtr = r_Block2.NextNodePtr;
+			long nextNodePtr = rawBlock.NextNodePtr;
 			if (nextNodePtr != 0L)
 			{
-				r_Block2 = GameWindowManager.Read<r_Block>(nextNodePtr);
-				RawBlocks.Add(r_Block2);
+				rawBlock = GameWindowManager.Read<r_Block>(nextNodePtr);
+				RawBlocks.Add(rawBlock);
 				continue;
 			}
 			break;
@@ -188,12 +188,12 @@ internal class Allocator
 
 	public int GetTotalElementCount()
 	{
-		int num = 0;
+		int total = 0;
 		for (int i = 0; i < RawBlocks.Count; i++)
 		{
-			num += RawBlocks[i].ElementCount;
+			total += RawBlocks[i].ElementCount;
 		}
-		return num;
+		return total;
 	}
 }
 
@@ -223,15 +223,15 @@ internal class ExpandableContainer
 
 	public int BlockCount { get; private set; }
 
-	public ExpandableContainer(short short_2, int itemSize)
+	public ExpandableContainer(short maxAllowedIndex, int itemSize)
 	{
-		_maxAllowedIndex = short_2;
+		_maxAllowedIndex = maxAllowedIndex;
 		ItemSize = itemSize;
 	}
 
-	public void Snapshot(long long_1)
+	public void Snapshot(long containerAddress)
 	{
-		buffer[0] = GameWindowManager.Read<r_ExpandableContainer>(long_1);
+		buffer[0] = GameWindowManager.Read<r_ExpandableContainer>(containerAddress);
 		long allocator_PtrItems = buffer[0]._Allocator_PtrItems;
 		MaxIndex = (short)buffer[0].MaxIndex;
 		if (MaxIndex == short.MaxValue)

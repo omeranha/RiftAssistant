@@ -12,25 +12,25 @@ public class MonsterPack
 
 	public SnoMonster LeadSnoMonster { get; set; } = null!;
 
-	public IEnumerable<SnoMonsterAffix> AffixSnoList => AffixSnoList2;
+	public IEnumerable<SnoMonsterAffix> AffixSnoList => Affixes;
 
-	public IEnumerable<Monster> MonstersAlive => MonstersAlive2.Values;
+	public IEnumerable<Monster> MonstersAlive => AliveMonstersByMaxHealth.Values;
 
-	public IEnumerable<Monster> MonstersKilled => MonstersKilled2.Values;
+	public IEnumerable<Monster> MonstersKilled => KilledMonstersByMaxHealth.Values;
 
-	public IEnumerable<Monster> MonstersUnknown => MonstersUnknown2.Values;
+	public IEnumerable<Monster> MonstersUnknown => UnknownMonstersByMaxHealth.Values;
 
 	public SnoMonster MinionSnoMonster { get; set; } = null!;
 
-	public string String_0 { get; set; } = null!;
+	public string LeadAffixKey { get; set; } = null!;
 
-	public string String_1 { get; set; } = null!;
+	public string MinionAffixKey { get; set; } = null!;
 
-	public List<SnoMonsterAffix> AffixSnoList2 { get; set; } = null!;
+	public List<SnoMonsterAffix> Affixes { get; set; } = null!;
 
-	public Dictionary<double, Monster> MonstersAlive2 { get; } = new Dictionary<double, Monster>();
+	public Dictionary<double, Monster> AliveMonstersByMaxHealth { get; } = new Dictionary<double, Monster>();
 
-	public Dictionary<double, Monster> MonstersKilled2 { get; } = new Dictionary<double, Monster>();
+	public Dictionary<double, Monster> KilledMonstersByMaxHealth { get; } = new Dictionary<double, Monster>();
 
-	public Dictionary<double, Monster> MonstersUnknown2 { get; } = new Dictionary<double, Monster>();
+	public Dictionary<double, Monster> UnknownMonstersByMaxHealth { get; } = new Dictionary<double, Monster>();
 }

@@ -12,9 +12,9 @@ namespace RiftAssistant.Collectors;
 
 internal class PlayerCollector
 {
-	public Stopwatch stopwatch = new();
+	public Stopwatch battleTagRefreshTimer = new();
 
-	private Stopwatch stopwatch1 = new();
+	private Stopwatch armoryRefreshTimer = new();
 
 	public Player[] PlayerSlots { get; } = new Player[4];
 
@@ -22,9 +22,9 @@ internal class PlayerCollector
 
 	public int NumberOfPlayersInGame { get; private set; }
 
-	public bool Boolean_0 { get; set; }
+	public bool AnyPlayerDead { get; set; }
 
-	public bool Boolean_1 { get; set; }
+	public bool OtherPlayerDead { get; set; }
 
 	public PlayerCollector()
 	{
@@ -36,38 +36,38 @@ internal class PlayerCollector
 	internal void ResetPlayers()
 	{
 		NumberOfPlayersInGame = 0;
-		Player[] iPlayer_ = PlayerSlots;
-		for (int i = 0; i < iPlayer_.Length; i++) {
-			Player player = (Player)iPlayer_[i];
-			player.ParagonTotalExp2 = 0L;
+		Player[] players = PlayerSlots;
+		for (int i = 0; i < players.Length; i++) {
+			Player player = (Player)players[i];
+			player.ParagonTotalExpPrevious = 0L;
 			player.ParagonTotalExp = 0L;
-			player.class362_0.ForceSet(0L);
+			player.ParagonTotalExpDebounced.ForceSet(0L);
 			player.ResetHero();
 		}
 	}
 
 	internal unsafe bool Collect(bool force_collect_armory)
 	{
-		Boolean_0 = false;
-		Boolean_1 = false;
-		bool flag;
-		if (flag = force_collect_armory || stopwatch1.ElapsedMilliseconds >= 333) {
-			stopwatch1.Restart();
+		AnyPlayerDead = false;
+		OtherPlayerDead = false;
+		bool refreshArmory;
+		if (refreshArmory = force_collect_armory || armoryRefreshTimer.ElapsedMilliseconds >= 333) {
+			armoryRefreshTimer.Restart();
 		}
 		try {
 			CoreCollector.LocalPlayer = PlayerSlots[CoreCollector.D3Memory.LocalPlayerIndex] as Player;
-			int num = 0;
+			int otherPlayerCount = 0;
 			NumberOfPlayersInGame = 0;
-			bool flag2;
-			if (flag2 = stopwatch.ElapsedMilliseconds >= 1000) {
-				stopwatch.Restart();
+			bool refreshBattleTags;
+			if (refreshBattleTags = battleTagRefreshTimer.ElapsedMilliseconds >= 1000) {
+				battleTagRefreshTimer.Restart();
 			}
-			for (int num2 = 0; num2 < PlayerSlots.Length; num2++) {
-				Player player = PlayerSlots[num2] as Player;
-				long num3 = CoreCollector.HeapScanner.PlayerDataManagerAddress + D3Memory.Offset_PlayerDataManager_Elements + num2 * Constants.PlayerData_SizeOf;
+			for (int slot = 0; slot < PlayerSlots.Length; slot++) {
+				Player player = PlayerSlots[slot] as Player;
+				long playerDataAddress = CoreCollector.HeapScanner.PlayerDataManagerAddress + D3Memory.Offset_PlayerDataManager_Elements + slot * Constants.PlayerData_SizeOf;
 				bool isInGame = player.IsInGame;
-				uint heroId = player.HeroId;
-				player.RawPlayerData = GameWindowManager.Read<r_PlayerData>(num3, size: Constants.PlayerData_SizeOf);
+				uint previousHeroId = player.HeroId;
+				player.RawPlayerData = GameWindowManager.Read<r_PlayerData>(playerDataAddress, size: Constants.PlayerData_SizeOf);
 				player.CoordinateKnown = false;
 				if (player.IsInGame) {
 					player.Defense.HealthPct = player.RawPlayerData.LifePercentage * 100f;
@@ -76,17 +76,17 @@ internal class PlayerCollector
 					}
 					player.IsDead = player.RawPlayerData.LifePercentage == 0f;
 					if (player.IsDead) {
-						CoreCollector.PlayerCollector.Boolean_0 = true;
+						CoreCollector.PlayerCollector.AnyPlayerDead = true;
 						if (!player.IsMe) {
-							CoreCollector.PlayerCollector.Boolean_1 = true;
+							CoreCollector.PlayerCollector.OtherPlayerDead = true;
 						}
 					}
 					if (player.Materials.Gold > 1) {
 						if (player.Materials.Gold >= player.Gold) {
-							long num4 = player.Materials.Gold - player.Gold;
-							if (num4 > 0 && num4 < 100000000 && player.Gold > 0) {
-								foreach (StatTracker item in CoreCollector.Trackers) {
-									item.GainedGold += num4;
+							long goldGained = player.Materials.Gold - player.Gold;
+							if (goldGained > 0 && goldGained < 100000000 && player.Gold > 0) {
+								foreach (StatTracker tracker in CoreCollector.Trackers) {
+									tracker.GainedGold += goldGained;
 								}
 							}
 						}
@@ -94,17 +94,17 @@ internal class PlayerCollector
 					}
 					NumberOfPlayersInGame++;
 					if (!player.IsMe) {
-						num++;
+						otherPlayerCount++;
 					}
-					player.PortraitIndex = ((!player.IsMe) ? num : 0);
-					if (string.IsNullOrEmpty(player.BattleTagAbovePortrait) || flag2) {
+					player.PortraitIndex = ((!player.IsMe) ? otherPlayerCount : 0);
+					if (string.IsNullOrEmpty(player.BattleTagAbovePortrait) || refreshBattleTags) {
 						UiElement temporary = CoreCollector.UiElements.CreateTemporary("Root.NormalLayer.portraits.stack.party_stack.portrait_" + player.PortraitIndex.ToString("D", CultureInfo.InvariantCulture) + ".text");
 						player.BattleTagAbovePortrait = temporary.ReadText(Encoding.UTF8, removeColors: true);
 						string? battleTagAbovePortrait = player.BattleTagAbovePortrait;
 						if (battleTagAbovePortrait != null && battleTagAbovePortrait.Contains("\n")) {
 							player.BattleTagAbovePortrait = player.BattleTagAbovePortrait.Substring(player.BattleTagAbovePortrait.IndexOf("\n") + 1);
 						}
-						player.bool_8 = true;
+						player.HasBattleTag = true;
 					}
 					if (!isInGame && player.IsMe) {
 						CoreCollector.FloatingNumberManager.Clear(player);
@@ -112,68 +112,68 @@ internal class PlayerCollector
 					for (ActionKey actionKey = ActionKey.LeftSkill; actionKey <= ActionKey.Skill4; actionKey++) {
 						Skill skill = player.SkillSlots[(int)actionKey];
 						SnoPower? snoPower = skill?.SnoPower;
-						uint num5 = 0u;
-						int num6 = 0;
+						uint powerSno = 0u;
+						int rune = 0;
 						switch (actionKey) {
 							case ActionKey.LeftSkill:
-								num5 = player.RawPlayerData.activeSkillSavedData.uint_0;
-								num6 = player.RawPlayerData.activeSkillSavedData.int_0;
+								powerSno = player.RawPlayerData.activeSkillSavedData.PowerSno;
+								rune = player.RawPlayerData.activeSkillSavedData.Rune;
 								break;
 							case ActionKey.RightSkill:
-								num5 = player.RawPlayerData.activeSkillSavedData1.uint_0;
-								num6 = player.RawPlayerData.activeSkillSavedData1.int_0;
+								powerSno = player.RawPlayerData.activeSkillSavedData1.PowerSno;
+								rune = player.RawPlayerData.activeSkillSavedData1.Rune;
 								break;
 							case ActionKey.Skill1:
-								num5 = player.RawPlayerData.activeSkillSavedData2.uint_0;
-								num6 = player.RawPlayerData.activeSkillSavedData2.int_0;
+								powerSno = player.RawPlayerData.activeSkillSavedData2.PowerSno;
+								rune = player.RawPlayerData.activeSkillSavedData2.Rune;
 								break;
 							case ActionKey.Skill2:
-								num5 = player.RawPlayerData.activeSkillSavedData3.uint_0;
-								num6 = player.RawPlayerData.activeSkillSavedData3.int_0;
+								powerSno = player.RawPlayerData.activeSkillSavedData3.PowerSno;
+								rune = player.RawPlayerData.activeSkillSavedData3.Rune;
 								break;
 							case ActionKey.Skill3:
-								num5 = player.RawPlayerData.activeSkillSavedData4.uint_0;
-								num6 = player.RawPlayerData.activeSkillSavedData4.int_0;
+								powerSno = player.RawPlayerData.activeSkillSavedData4.PowerSno;
+								rune = player.RawPlayerData.activeSkillSavedData4.Rune;
 								break;
 							case ActionKey.Skill4:
-								num5 = player.RawPlayerData.activeSkillSavedData5.uint_0;
-								num6 = player.RawPlayerData.activeSkillSavedData5.int_0;
+								powerSno = player.RawPlayerData.activeSkillSavedData5.PowerSno;
+								rune = player.RawPlayerData.activeSkillSavedData5.Rune;
 								break;
 						}
-						if (num6 == -1) {
-							num6 = 255;
+						if (rune == -1) {
+							rune = 255;
 						}
-						if (snoPower == null || snoPower.Sno != num5 || skill.Rune != num6) {
-							snoPower = SnoData.Powers.GetBySno(num5);
-							player.SkillSlots[(int)actionKey] = ((snoPower == null) ? null : new Skill(player, snoPower, (byte)num6, actionKey));
+						if (snoPower == null || snoPower.Sno != powerSno || skill.Rune != rune) {
+							snoPower = SnoData.Powers.GetBySno(powerSno);
+							player.SkillSlots[(int)actionKey] = ((snoPower == null) ? null : new Skill(player, snoPower, (byte)rune, actionKey));
 						}
 					}
 					player.UsedPassives.Clear();
 					fixed (r_PlayerData* pData = &player.RawPlayerData) {
-						uint* struct33_ = pData->struct33_0;
+						uint* passiveSnos = pData->PassiveSnos;
 						for (int i = 0; i < 4; i++) {
-							uint sno = struct33_[i];
-							SnoPower? bySno = SnoData.Powers.GetBySno(sno);
-							if (player.SnoPowers0[i] != bySno) {
-								player.SnoPowers0[i] = bySno;
+							uint sno = passiveSnos[i];
+							SnoPower? passive = SnoData.Powers.GetBySno(sno);
+							if (player.PassiveSnoPowers[i] != passive) {
+								player.PassiveSnoPowers[i] = passive;
 							}
-							if (bySno != null) {
-								player.UsedPassives.Add(bySno);
+							if (passive != null) {
+								player.UsedPassives.Add(passive);
 							}
 						}
 					}
-					if (flag) {
-						fixed (r_PlayerData* pData2 = &player.RawPlayerData) {
-							(player.ArmorySets[0] as PlayerArmorySet).Name = DecodeString(pData2->armorySet.struct29_0, 52);
-							(player.ArmorySets[1] as PlayerArmorySet).Name = DecodeString(pData2->armorySet1.struct29_0, 52);
-							(player.ArmorySets[2] as PlayerArmorySet).Name = DecodeString(pData2->armorySet2.struct29_0, 52);
-							(player.ArmorySets[3] as PlayerArmorySet).Name = DecodeString(pData2->armorySet3.struct29_0, 52);
-							(player.ArmorySets[4] as PlayerArmorySet).Name = DecodeString(pData2->armorySet4.struct29_0, 52);
-							(player.ArmorySets[5] as PlayerArmorySet).Name = DecodeString(pData2->armorySet5.struct29_0, 52);
-							(player.ArmorySets[6] as PlayerArmorySet).Name = DecodeString(pData2->armorySet6.struct29_0, 52);
-							(player.ArmorySets[7] as PlayerArmorySet).Name = DecodeString(pData2->armorySet7.struct29_0, 52);
-							(player.ArmorySets[8] as PlayerArmorySet).Name = DecodeString(pData2->armorySet8.struct29_0, 52);
-							(player.ArmorySets[9] as PlayerArmorySet).Name = DecodeString(pData2->armorySet9.struct29_0, 52);
+					if (refreshArmory) {
+						fixed (r_PlayerData* armoryData = &player.RawPlayerData) {
+							(player.ArmorySets[0] as PlayerArmorySet).Name = DecodeString(armoryData->armorySet.NameBytes, 52);
+							(player.ArmorySets[1] as PlayerArmorySet).Name = DecodeString(armoryData->armorySet1.NameBytes, 52);
+							(player.ArmorySets[2] as PlayerArmorySet).Name = DecodeString(armoryData->armorySet2.NameBytes, 52);
+							(player.ArmorySets[3] as PlayerArmorySet).Name = DecodeString(armoryData->armorySet3.NameBytes, 52);
+							(player.ArmorySets[4] as PlayerArmorySet).Name = DecodeString(armoryData->armorySet4.NameBytes, 52);
+							(player.ArmorySets[5] as PlayerArmorySet).Name = DecodeString(armoryData->armorySet5.NameBytes, 52);
+							(player.ArmorySets[6] as PlayerArmorySet).Name = DecodeString(armoryData->armorySet6.NameBytes, 52);
+							(player.ArmorySets[7] as PlayerArmorySet).Name = DecodeString(armoryData->armorySet7.NameBytes, 52);
+							(player.ArmorySets[8] as PlayerArmorySet).Name = DecodeString(armoryData->armorySet8.NameBytes, 52);
+							(player.ArmorySets[9] as PlayerArmorySet).Name = DecodeString(armoryData->armorySet9.NameBytes, 52);
 						}
 						(player.ArmorySets[0] as PlayerArmorySet).ArmorySet = player.RawPlayerData.armorySet;
 						(player.ArmorySets[1] as PlayerArmorySet).ArmorySet = player.RawPlayerData.armorySet1;
@@ -188,26 +188,26 @@ internal class PlayerCollector
 						for (int j = 0; j < 10; j++) {
 							PlayerArmorySet playerArmorySet = player.ArmorySets[j] as PlayerArmorySet;
 							playerArmorySet.itemAnnIds.Clear();
-							playerArmorySet.AddItemAnnId(playerArmorySet.ArmorySet.armoryItem.uint_0);
-							playerArmorySet.AddItemAnnId(playerArmorySet.ArmorySet.armoryItem1.uint_0);
-							playerArmorySet.AddItemAnnId(playerArmorySet.ArmorySet.armoryItem2.uint_0);
-							playerArmorySet.AddItemAnnId(playerArmorySet.ArmorySet.armoryItem3.uint_0);
-							playerArmorySet.AddItemAnnId(playerArmorySet.ArmorySet.armoryItem4.uint_0);
-							playerArmorySet.AddItemAnnId(playerArmorySet.ArmorySet.armoryItem5.uint_0);
-							playerArmorySet.AddItemAnnId(playerArmorySet.ArmorySet.armoryItem6.uint_0);
-							playerArmorySet.AddItemAnnId(playerArmorySet.ArmorySet.armoryItem7.uint_0);
-							playerArmorySet.AddItemAnnId(playerArmorySet.ArmorySet.armoryItem8.uint_0);
-							playerArmorySet.AddItemAnnId(playerArmorySet.ArmorySet.armoryItem9.uint_0);
-							playerArmorySet.AddItemAnnId(playerArmorySet.ArmorySet.armoryItem10.uint_0);
-							playerArmorySet.AddItemAnnId(playerArmorySet.ArmorySet.armoryItem11.uint_0);
-							playerArmorySet.AddItemAnnId(playerArmorySet.ArmorySet.armoryItem12.uint_0);
+							playerArmorySet.AddItemAnnId(playerArmorySet.ArmorySet.armoryItem.ItemAnnId);
+							playerArmorySet.AddItemAnnId(playerArmorySet.ArmorySet.armoryItem1.ItemAnnId);
+							playerArmorySet.AddItemAnnId(playerArmorySet.ArmorySet.armoryItem2.ItemAnnId);
+							playerArmorySet.AddItemAnnId(playerArmorySet.ArmorySet.armoryItem3.ItemAnnId);
+							playerArmorySet.AddItemAnnId(playerArmorySet.ArmorySet.armoryItem4.ItemAnnId);
+							playerArmorySet.AddItemAnnId(playerArmorySet.ArmorySet.armoryItem5.ItemAnnId);
+							playerArmorySet.AddItemAnnId(playerArmorySet.ArmorySet.armoryItem6.ItemAnnId);
+							playerArmorySet.AddItemAnnId(playerArmorySet.ArmorySet.armoryItem7.ItemAnnId);
+							playerArmorySet.AddItemAnnId(playerArmorySet.ArmorySet.armoryItem8.ItemAnnId);
+							playerArmorySet.AddItemAnnId(playerArmorySet.ArmorySet.armoryItem9.ItemAnnId);
+							playerArmorySet.AddItemAnnId(playerArmorySet.ArmorySet.armoryItem10.ItemAnnId);
+							playerArmorySet.AddItemAnnId(playerArmorySet.ArmorySet.armoryItem11.ItemAnnId);
+							playerArmorySet.AddItemAnnId(playerArmorySet.ArmorySet.armoryItem12.ItemAnnId);
 						}
 					}
-					uint heroId2 = player.RawPlayerData.HeroId;
-					if (heroId2 != 0 && heroId2 != uint.MaxValue) {
-						if (heroId != heroId2) {
-							player.HeroId = heroId2;
-							Hero? hero = (player.Hero = (player.IsMe ? CoreCollector.HeroCollector.GetHero(heroId2) : null));
+					uint currentHeroId = player.RawPlayerData.HeroId;
+					if (currentHeroId != 0 && currentHeroId != uint.MaxValue) {
+						if (previousHeroId != currentHeroId) {
+							player.HeroId = currentHeroId;
+							Hero? hero = (player.Hero = (player.IsMe ? CoreCollector.HeroCollector.GetHero(currentHeroId) : null));
 							if (hero != null) {
 								player.HeroName = hero.Name;
 								player.Season = hero.Season;
@@ -215,8 +215,8 @@ internal class PlayerCollector
 								player.HeroIsMale = hero.IsMale;
 								player.Seasonal = hero.Seasonal;
 							} else {
-								fixed (r_PlayerData* pData3 = &player.RawPlayerData) {
-									player.HeroName = new string(pData3->struct35_0) ?? "";
+								fixed (r_PlayerData* nameData = &player.RawPlayerData) {
+									player.HeroName = new string(nameData->HeroNameBytes) ?? "";
 								}
 								player.Season = 0;
 								player.HeroIsHardcore = false;
@@ -263,42 +263,42 @@ internal class PlayerCollector
 								if (player.CubeSnoItem4 == null || player.CubeSnoItem4.Sno != usedKanaiItemSno) {
 									player.CubeSnoItem4 = ((usedKanaiItemSno == uint.MaxValue) ? null : SnoData.Items.GetBySno(usedKanaiItemSno));
 								}
-								ulong num7 = 0uL;
-								fixed (r_PlayerData* pData4 = &player.RawPlayerData) {
-									uint* struct34_ = pData4->struct34_0;
+								ulong cubeChecksum = 0uL;
+								fixed (r_PlayerData* cubeData = &player.RawPlayerData) {
+									uint* cubedSnos = cubeData->CubedItemSnos;
 									for (int k = 0; k < 512; k++) {
-										uint num8 = struct34_[k];
-										num7 += num8;
+										uint cubedSno = cubedSnos[k];
+										cubeChecksum += cubedSno;
 									}
 								}
-								if (num7 != player.ulong_0) {
-									player.ulong_0 = num7;
+								if (cubeChecksum != player.CubedItemsChecksum) {
+									player.CubedItemsChecksum = cubeChecksum;
 									player.cubedItems.Clear();
 									player.snoItemsByKey.Clear();
-									fixed (r_PlayerData* pData5 = &player.RawPlayerData) {
-										uint* struct34_2 = pData5->struct34_0;
+									fixed (r_PlayerData* cubeItemData = &player.RawPlayerData) {
+										uint* cubedSnos = cubeItemData->CubedItemSnos;
 										for (int l = 0; l < 512; l++) {
-											uint num9 = struct34_2[l];
-											if (num9 != uint.MaxValue) {
-												SnoItem? bySno2 = SnoData.Items.GetBySno(num9);
-												if (bySno2 != null) {
-													player.cubedItems.Add(bySno2);
-													player.snoItemsByKey[bySno2.NameLocalized] = bySno2;
+											uint cubedSno = cubedSnos[l];
+											if (cubedSno != uint.MaxValue) {
+												SnoItem? cubedItem = SnoData.Items.GetBySno(cubedSno);
+												if (cubedItem != null) {
+													player.cubedItems.Add(cubedItem);
+													player.snoItemsByKey[cubedItem.NameLocalized] = cubedItem;
 												}
 											}
 										}
 									}
 								}
-								if (player.ParagonTotalExp > 0 && player.bool_14 && player.HasValidActor && player.FloorCoordinate.IsValid && player.bool_8 && CoreCollector.RunTracker != null && player.SnoArea != null) {
-									if (player.ParagonTotalExp2 > 0 && player.ParagonTotalExp2 < player.ParagonTotalExp) {
-										long num10 = player.ParagonTotalExp - player.ParagonTotalExp2;
-										if (num10 != 0L && player.IsMe) {
-											foreach (StatTracker item2 in CoreCollector.Trackers) {
-												item2.GainedExperience += num10;
+								if (player.ParagonTotalExp > 0 && player.HasHeroLevel && player.HasValidActor && player.FloorCoordinate.IsValid && player.HasBattleTag && CoreCollector.RunTracker != null && player.SnoArea != null) {
+									if (player.ParagonTotalExpPrevious > 0 && player.ParagonTotalExpPrevious < player.ParagonTotalExp) {
+										long gainedExperience = player.ParagonTotalExp - player.ParagonTotalExpPrevious;
+										if (gainedExperience != 0L && player.IsMe) {
+											foreach (StatTracker tracker in CoreCollector.Trackers) {
+												tracker.GainedExperience += gainedExperience;
 											}
 										}
 									}
-									player.ParagonTotalExp2 = player.ParagonTotalExp;
+									player.ParagonTotalExpPrevious = player.ParagonTotalExp;
 								}
 							}
 						} else {
@@ -322,19 +322,19 @@ internal class PlayerCollector
 				}
 			}
 			return true;
-		} catch (Exception exception_) {
-			Logger.LogException(exception_.ToString());
+		} catch (Exception ex) {
+			Logger.LogException(ex.ToString());
 		}
 		return false;
 	}
 
-	private unsafe string DecodeString(sbyte* pSbyte_0, int int_1)
+	private unsafe string DecodeString(sbyte* buffer, int length)
 	{
-		string text = new string(pSbyte_0, 0, int_1, Encoding.UTF8);
-		int num = text.IndexOf('\0');
-		if (num != -1) {
-			return text.Remove(num).Trim();
+		string decoded = new string(buffer, 0, length, Encoding.UTF8);
+		int terminator = decoded.IndexOf('\0');
+		if (terminator != -1) {
+			return decoded.Remove(terminator).Trim();
 		}
-		return text;
+		return decoded;
 	}
 }

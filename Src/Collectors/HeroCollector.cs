@@ -16,48 +16,48 @@ internal class HeroCollector
 
 	public EventHandler OnHeroesCollected { get; set; } = null!;
 
-	public Hero? IHero_0 { get; private set; }
+	public Hero? CurrentHero { get; private set; }
 
-	internal int Int32_0 { get; private set; }
+	internal int GameCounter { get; private set; }
 
 	public IEnumerable<Hero> HeroList => heroList.Values;
 
-	public Hero? GetHero(uint heroId2)
+	public Hero? GetHero(uint heroId)
 	{
-		heroList.TryGetValue(heroId2, out var value);
+		heroList.TryGetValue(heroId, out var value);
 		return value;
 	}
 
 	internal void Collect()
 	{
-		long int64_ = CoreCollector.HeapScanner.BattleNetClientAddress;
-		long num = GameWindowManager.Read<long>(int64_ + 312);
-		long num2 = GameWindowManager.Read<long>(int64_ + 320);
-		long long_ = GameWindowManager.Read<long>(int64_ + 336) + 136;
-		uint num3 = GameWindowManager.Read<uint>(num2 + 200);
-		if (num3 == 0)
+		long battleNetClient = CoreCollector.HeapScanner.BattleNetClientAddress;
+		long heroTable = GameWindowManager.Read<long>(battleNetClient + 312);
+		long accountInfo = GameWindowManager.Read<long>(battleNetClient + 320);
+		long gameCounterAddress = GameWindowManager.Read<long>(battleNetClient + 336) + 136;
+		uint selectedHeroId = GameWindowManager.Read<uint>(accountInfo + 200);
+		if (selectedHeroId == 0)
 		{
 			heroList.Clear();
-			Int32_0 = 0;
-			IHero_0 = null;
+			GameCounter = 0;
+			CurrentHero = null;
 			return;
 		}
-		int num4 = GameWindowManager.Read<int>(num + 104);
-		long num5 = GameWindowManager.Read<long>(num + 96);
-		int num6 = GameWindowManager.Read<int>(num + 88);
-		Int32_0 = GameWindowManager.Read<int>(long_);
-		if (num4 > 0)
+		int heroCount = GameWindowManager.Read<int>(heroTable + 104);
+		long buckets = GameWindowManager.Read<long>(heroTable + 96);
+		int bucketCount = GameWindowManager.Read<int>(heroTable + 88);
+		GameCounter = GameWindowManager.Read<int>(gameCounterAddress);
+		if (heroCount > 0)
 		{
-			for (int i = 0; i < num6; i++)
+			for (int i = 0; i < bucketCount; i++)
 			{
-				long num7 = GameWindowManager.Read<long>(num5 + i * 8);
-				int num8 = 0;
-				while (num7 != 0L && num8 < 1000)
+				long node = GameWindowManager.Read<long>(buckets + i * 8);
+				int guard = 0;
+				while (node != 0L && guard < 1000)
 				{
-					num8++;
-					buffer[0] = GameWindowManager.Read<r_Hero>(num7);
+					guard++;
+					buffer[0] = GameWindowManager.Read<r_Hero>(node);
 					ReadHero(ref buffer[0]);
-					num7 = buffer[0].long_0;
+					node = buffer[0].long_0;
 				}
 			}
 		}
@@ -69,12 +69,12 @@ internal class HeroCollector
 		{
 			OnHeroesCollected?.Invoke(this, EventArgs.Empty);
 		}
-		catch (Exception exception_)
+		catch (Exception ex)
 		{
-			Logger.LogException(exception_.ToString());
+			Logger.LogException(ex.ToString());
 		}
-		heroList.TryGetValue(num3, out var value);
-		IHero_0 = value;
+		heroList.TryGetValue(selectedHeroId, out var value);
+		CurrentHero = value;
 	}
 
 	internal void ClearHeroes()
@@ -82,40 +82,40 @@ internal class HeroCollector
 		heroList.Clear();
 	}
 
-	private void ReadHero(ref r_Hero hero2)
+	private void ReadHero(ref r_Hero raw)
 	{
-		uint uint_ = hero2.uint_0;
-		if (uint_ == uint.MaxValue)
+		uint heroId = raw.Id;
+		if (heroId == uint.MaxValue)
 		{
 			return;
 		}
 		try
 		{
-			Hero? hero = GetHero(uint_) as Hero;
+			Hero? hero = GetHero(heroId) as Hero;
 			if (hero == null)
 			{
-				string text = GameWindowManager.ReadString(hero2.long_3, 64, Encoding.UTF8, true);
-				if (string.IsNullOrEmpty(text))
+				string name = GameWindowManager.ReadString(raw.NameAddress, 64, Encoding.UTF8, true);
+				if (string.IsNullOrEmpty(name))
 				{
 					return;
 				}
-				string string_ = GameWindowManager.ReadString(hero2.long_2, 64, Encoding.UTF8, true);
-				bool bool_ = (hero2.flags & 1) == 1;
-				bool bool_2 = (hero2.flags & 2) == 0;
-				bool bool_3 = hero2.season > 0 && hero2.season == Constants.CurrentSeasonNumber;
-				hero = new Hero(uint_, text, string_, hero2.uint_1, hero2.long_4, bool_, bool_2, hero2.season, bool_3, hero2.ulong_1, hero2.ulong_2);
-				heroList.Add(uint_, hero);
+				string battleTag = GameWindowManager.ReadString(raw.BattleTagAddress, 64, Encoding.UTF8, true);
+				bool hardcore = (raw.flags & 1) == 1;
+				bool isMale = (raw.flags & 2) == 0;
+				bool seasonal = raw.season > 0 && raw.season == Constants.CurrentSeasonNumber;
+				hero = new Hero(heroId, name, battleTag, raw.HeroClass, raw.CreatedMicroseconds, hardcore, isMale, raw.season, seasonal, raw.AccountIdHi, raw.AccountIdLo);
+				heroList.Add(heroId, hero);
 			}
-			hero.PlayedSeconds = hero2.playedSeconds;
-			hero.Flags = hero2.flags;
-			hero.Level = hero2.level;
-			hero.ParagonLevel = hero2.paragonLevel;
-			if (hero.LastPlayed != hero2.lastPlayed)
+			hero.PlayedSeconds = raw.playedSeconds;
+			hero.Flags = raw.flags;
+			hero.Level = raw.level;
+			hero.ParagonLevel = raw.paragonLevel;
+			if (hero.LastPlayed != raw.lastPlayed)
 			{
-				hero.LastPlayed = hero2.lastPlayed;
-				hero.LastPlayedDT = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddMilliseconds(hero2.lastPlayed / 1000).ToLocalTime();
+				hero.LastPlayed = raw.lastPlayed;
+				hero.LastPlayedDT = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddMilliseconds(raw.lastPlayed / 1000).ToLocalTime();
 			}
-			hero.QuestStep = SnoData.Quests.GetQuest(hero2.sno)?.GetStep(hero2.stepId);
+			hero.QuestStep = SnoData.Quests.GetQuest(raw.sno)?.GetStep(raw.stepId);
 		}
 		catch (Exception)
 		{

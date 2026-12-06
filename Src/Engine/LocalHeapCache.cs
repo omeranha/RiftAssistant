@@ -67,37 +67,37 @@ internal class LocalHeapCache
 		}
 		
 		long firstNodeAddress = localHeap.FirstNodeAddress;
-		int num2 = 0;
-		int num3;
+		int nodeIndex = 0;
+		int nodeSize;
 		
-		for (; firstNodeAddress <= localHeap.LastNodeAddress; firstNodeAddress += 32 + num3)
+		for (; firstNodeAddress <= localHeap.LastNodeAddress; firstNodeAddress += 32 + nodeSize)
 		{
-			uint uint_ = GameWindowManager.Read<uint>(firstNodeAddress + 24);
-			num3 = (int)(uint_ >> 1);
+			uint nodeHeader = GameWindowManager.Read<uint>(firstNodeAddress + 24);
+			nodeSize = (int)(nodeHeader >> 1);
 			
-			if ((uint_ & 1) == 1)
+			if ((nodeHeader & 1) == 1)
 			{
-				long num4 = firstNodeAddress + 32;
+				long nodeDataAddress = firstNodeAddress + 32;
 				
-				if (num2 == 0)
+				if (nodeIndex == 0)
 				{
-					smallblocksnode_address = num4;
-					smallblocksnode_size = num3;
-					smallblocksnode_data = new long[num3 / 8];
-					GameWindowManager.ReadIntoArray<long>(num4, smallblocksnode_data, 0, num3 / 8);
+					smallblocksnode_address = nodeDataAddress;
+					smallblocksnode_size = nodeSize;
+					smallblocksnode_data = new long[nodeSize / 8];
+					GameWindowManager.ReadIntoArray<long>(nodeDataAddress, smallblocksnode_data, 0, nodeSize / 8);
 					
-					int num7;
-					for (long num5 = 0L; num5 < num3; num5 += 32 + num7)
+					int smallBlockSize;
+					for (long smallNodeOffset = 0L; smallNodeOffset < nodeSize; smallNodeOffset += 32 + smallBlockSize)
 					{
-						int num6 = (int)smallblocksnode_data[(int)((num5 + 24) / 8)];
-						num7 = num6 >>> 1;
+						int smallBlockHeader = (int)smallblocksnode_data[(int)((smallNodeOffset + 24) / 8)];
+						smallBlockSize = smallBlockHeader >>> 1;
 						
-						if ((num6 & 1) == 1)
+						if ((smallBlockHeader & 1) == 1)
 						{
-							long num8 = num4 + num5 + 32;
+							long smallBlockAddress = nodeDataAddress + smallNodeOffset + 32;
 							
 							// Find or create group for this size
-							int groupIndex = FindOrCreateSmallBlockGroup(num7);
+							int groupIndex = FindOrCreateSmallBlockGroup(smallBlockSize);
 							SmallBlockGroup group = smallBlocksBySize[groupIndex];
 							
 							// Ensure capacity
@@ -106,7 +106,7 @@ internal class LocalHeapCache
 								Array.Resize(ref group.Entries, Math.Max(group.Count + 1, group.Entries.Length * 2));
 							}
 							
-							group.Entries[group.Count] = num8;
+							group.Entries[group.Count] = smallBlockAddress;
 							group.Count++;
 							
 							// Add to block entries
@@ -114,7 +114,7 @@ internal class LocalHeapCache
 							{
 								Array.Resize(ref blockEntries, Math.Max(blockEntriesCount + 1, blockEntries.Length * 2));
 							}
-							blockEntries[blockEntriesCount++] = new BlockEntry { Address = num8, Size = num7 };
+							blockEntries[blockEntriesCount++] = new BlockEntry { Address = smallBlockAddress, Size = smallBlockSize };
 						}
 					}
 				}
@@ -128,8 +128,8 @@ internal class LocalHeapCache
 					
 					MainBlock mainBlock = new MainBlock
 					{
-						DataAddress = num4,
-						Size = num3
+						DataAddress = nodeDataAddress,
+						Size = nodeSize
 					};
 					mainBlocks[mainBlocksCount++] = mainBlock;
 					
@@ -138,10 +138,10 @@ internal class LocalHeapCache
 					{
 						Array.Resize(ref blockEntries, Math.Max(blockEntriesCount + 1, blockEntries.Length * 2));
 					}
-					blockEntries[blockEntriesCount++] = new BlockEntry { Address = num4, Size = num3 };
+					blockEntries[blockEntriesCount++] = new BlockEntry { Address = nodeDataAddress, Size = nodeSize };
 				}
 			}
-			num2++;
+			nodeIndex++;
 		}
 
 		SortBlockEntries();
@@ -169,11 +169,11 @@ internal class LocalHeapCache
 		return newIndex;
 	}
 
-	public IEnumerable<long> GetSmallBlocksWithSize(int int_1)
+	public IEnumerable<long> GetSmallBlocksWithSize(int size)
 	{
 		for (int i = 0; i < smallBlocksBySizeCount; i++)
 		{
-			if (smallBlocksBySize[i].Size == int_1)
+			if (smallBlocksBySize[i].Size == size)
 			{
 				var group = smallBlocksBySize[i];
 				for (int j = 0; j < group.Count; j++)
@@ -199,12 +199,12 @@ internal class LocalHeapCache
 		}
 	}
 
-	public IEnumerable<long> GetMainBlocksWithSize(int int_1)
+	public IEnumerable<long> GetMainBlocksWithSize(int size)
 	{
 		for (int i = 0; i < mainBlocksCount; i++)
 		{
 			MainBlock block = mainBlocks[i];
-			if (block.Size == int_1 || block.Size == int_1 + 32)
+			if (block.Size == size || block.Size == size + 32)
 			{
 				yield return block.DataAddress;
 			}
@@ -243,43 +243,43 @@ internal class LocalHeapCache
 		}
 	}
 
-	public int ReadInt32(long address, long offsetGameStateValidation3)
+	public int ReadInt32(long address, long offset)
 	{
 		if (smallblocksnode_data != null && address >= smallblocksnode_address && address <= smallblocksnode_address + smallblocksnode_size)
 		{
-			long num = address - smallblocksnode_address + offsetGameStateValidation3;
-			if (num % 8 == 0L)
+			long nodeOffset = address - smallblocksnode_address + offset;
+			if (nodeOffset % 8 == 0L)
 			{
-				return (int)smallblocksnode_data[num / 8];
+				return (int)smallblocksnode_data[nodeOffset / 8];
 			}
 		}
-		return GameWindowManager.Read<int>(address + offsetGameStateValidation3);
+		return GameWindowManager.Read<int>(address + offset);
 	}
 
-	public uint ReadUInt32(long playerDataManagerAddress, long long_3)
+	public uint ReadUInt32(long playerDataManagerAddress, long offset)
 	{
 		if (smallblocksnode_data != null && playerDataManagerAddress >= smallblocksnode_address && playerDataManagerAddress <= smallblocksnode_address + smallblocksnode_size)
 		{
-			long num = playerDataManagerAddress - smallblocksnode_address + long_3;
-			if (num % 8 == 0L)
+			long nodeOffset = playerDataManagerAddress - smallblocksnode_address + offset;
+			if (nodeOffset % 8 == 0L)
 			{
-				return (uint)smallblocksnode_data[num / 8];
+				return (uint)smallblocksnode_data[nodeOffset / 8];
 			}
 		}
-		return GameWindowManager.Read<uint>(playerDataManagerAddress + long_3);
+		return GameWindowManager.Read<uint>(playerDataManagerAddress + offset);
 	}
 
-	public long ReadInt64(long gameStateAddress, long long_3)
+	public long ReadInt64(long gameStateAddress, long offset)
 	{
 		if (smallblocksnode_data != null && gameStateAddress >= smallblocksnode_address && gameStateAddress <= smallblocksnode_address + smallblocksnode_size)
 		{
-			long num = gameStateAddress - smallblocksnode_address + long_3;
-			if (num % 8 == 0L)
+			long nodeOffset = gameStateAddress - smallblocksnode_address + offset;
+			if (nodeOffset % 8 == 0L)
 			{
-				return smallblocksnode_data[num / 8];
+				return smallblocksnode_data[nodeOffset / 8];
 			}
 		}
-		return GameWindowManager.Read<long>(gameStateAddress + long_3);
+		return GameWindowManager.Read<long>(gameStateAddress + offset);
 	}
 
 	public long[] ReadBlockPointers(long address, int size)
@@ -287,36 +287,36 @@ internal class LocalHeapCache
 		return GameWindowManager.ReadArray<long>(address, size / sizeof(long));
 	}
 
-	public byte[] ReadToByteArray(long long_2, int int_1, int int_2 = 0)
+	public byte[] ReadToByteArray(long address, int size, int offset = 0)
 	{
-		if (smallblocksnode_data != null && long_2 >= smallblocksnode_address && long_2 <= smallblocksnode_address + smallblocksnode_size)
+		if (smallblocksnode_data != null && address >= smallblocksnode_address && address <= smallblocksnode_address + smallblocksnode_size)
 		{
-			byte[] array = new byte[int_1];
-			long num = long_2 - smallblocksnode_address + int_2;
-			if (int_2 % 8 == 0)
+			byte[] array = new byte[size];
+			long nodeOffset = address - smallblocksnode_address + offset;
+			if (offset % 8 == 0)
 			{
-				Buffer.BlockCopy(smallblocksnode_data, (int)num, array, 0, array.Length);
+				Buffer.BlockCopy(smallblocksnode_data, (int)nodeOffset, array, 0, array.Length);
 				return array;
 			}
 		}
-		return GameWindowManager.ReadBytes(long_2 + int_2, int_1);
+		return GameWindowManager.ReadBytes(address + offset, size);
 	}
 
-	public bool IsBlockSizeEqual_OrPlus0x20(int sizeOfBlock, int int_2)
+	public bool IsBlockSizeEqual_OrPlus0x20(int sizeOfBlock, int expectedSize)
 	{
-		if (sizeOfBlock != int_2)
+		if (sizeOfBlock != expectedSize)
 		{
-			return sizeOfBlock == int_2 + 32;
+			return sizeOfBlock == expectedSize + 32;
 		}
 		return true;
 	}
 
 	public bool VerifyBlock(long realmAddress, int blockSize)
 	{
-		uint num = GameWindowManager.Read<uint>(realmAddress - 8);
-		if (blockSize == (int)(num >> 1))
+		uint header = GameWindowManager.Read<uint>(realmAddress - 8);
+		if (blockSize == (int)(header >> 1))
 		{
-			return (num & 1) == 1;
+			return (header & 1) == 1;
 		}
 		return false;
 	}

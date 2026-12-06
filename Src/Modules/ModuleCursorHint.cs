@@ -18,7 +18,7 @@ internal class ModuleCursorHint : Module
 
 	public ModuleCursorHint() : base(true)
 	{
-		bool_1 = false;
+		fadeOutEnabled = false;
 		SetTransparentComponents(backgroundBrush, renderFont, renderFont);
 	}
 
@@ -40,14 +40,14 @@ internal class ModuleCursorHint : Module
 
 	public void Draw()
 	{
-		bool bool_;
-		if ((bool_ = hint != null && (!CoreCollector.IsGameReady || CoreCollector.LocalPlayer.AnimationState == AcdAnimationState.Idle)) && location != null) {
-			string location2 = location;
-			if ((location2 == "tooltip-top-left" || location2 == "tooltip-bottom-right") && !CoreCollector.UiElements.Tooltip2.Visible) {
-				bool_ = false;
+		bool isVisible;
+		if ((isVisible = hint != null && (!CoreCollector.IsGameReady || CoreCollector.LocalPlayer.AnimationState == AcdAnimationState.Idle)) && location != null) {
+			string currentLocation = location;
+			if ((currentLocation == "tooltip-top-left" || currentLocation == "tooltip-bottom-right") && !CoreCollector.UiElements.Tooltip2.Visible) {
+				isVisible = false;
 			}
 		}
-		if (!vmethod_0(bool_)) {
+		if (!UpdateVisibility(isVisible)) {
 			return;
 		}
 		if (hint != null) {
@@ -55,25 +55,25 @@ internal class ModuleCursorHint : Module
 		}
 		renderFont.MaxWidth = ((maxWidth == -1) ? 10000 : maxWidth);
 		renderFont.WordWrap = maxWidth != -1;
-		int num = GameWindowManager.Window.Size.Height / 200;
+		int margin = GameWindowManager.Window.Size.Height / 200;
 		TextLayout textLayout = renderFont.GetTextLayout(cachedHint);
-		int num2 = Convert.ToInt32(textLayout.Metrics.Width + (float)(num * 4));
-		int num3 = Convert.ToInt32(textLayout.Metrics.Height + (float)(num * 2));
-		float num4 = (float)Math.Max(0, Math.Min(GameWindowManager.Window.CursorX - num2, GameWindowManager.Window.Size.Width - num2)) + 0.5f;
-		float num5 = (float)Math.Max(0, Math.Min(Convert.ToInt32(GameWindowManager.Window.CursorY - num3), GameWindowManager.Window.Size.Height - num3)) + 0.5f;
+		int boxWidth = Convert.ToInt32(textLayout.Metrics.Width + (float)(margin * 4));
+		int boxHeight = Convert.ToInt32(textLayout.Metrics.Height + (float)(margin * 2));
+		float boxX = (float)Math.Max(0, Math.Min(GameWindowManager.Window.CursorX - boxWidth, GameWindowManager.Window.Size.Width - boxWidth)) + 0.5f;
+		float boxY = (float)Math.Max(0, Math.Min(Convert.ToInt32(GameWindowManager.Window.CursorY - boxHeight), GameWindowManager.Window.Size.Height - boxHeight)) + 0.5f;
 		if (location != null) {
-			string location3 = location;
-			if (!(location3 == "tooltip-top-left")) {
-				if (location3 == "tooltip-bottom-right") {
-					num4 = CoreCollector.UiElements.Tooltip2.rectangle.Right;
-					num5 = CoreCollector.UiElements.Tooltip2.rectangle.Bottom - (float)num3;
+			string anchorLocation = location;
+			if (!(anchorLocation == "tooltip-top-left")) {
+				if (anchorLocation == "tooltip-bottom-right") {
+					boxX = CoreCollector.UiElements.Tooltip2.rectangle.Right;
+					boxY = CoreCollector.UiElements.Tooltip2.rectangle.Bottom - (float)boxHeight;
 				}
 			} else {
-				num4 = CoreCollector.UiElements.Tooltip2.rectangle.Left;
-				num5 = CoreCollector.UiElements.Tooltip2.rectangle.Top - (float)num3;
+				boxX = CoreCollector.UiElements.Tooltip2.rectangle.Left;
+				boxY = CoreCollector.UiElements.Tooltip2.rectangle.Top - (float)boxHeight;
 			}
 		}
-		backgroundBrush.DrawRectangle(num4, num5, num2, num3);
-		renderFont.DrawText(textLayout, num4 + (float)(num * 2), num5 + (float)num);
+		backgroundBrush.DrawRectangle(boxX, boxY, boxWidth, boxHeight);
+		renderFont.DrawText(textLayout, boxX + (float)(margin * 2), boxY + (float)margin);
 	}
 }

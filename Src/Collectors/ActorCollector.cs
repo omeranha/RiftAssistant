@@ -13,7 +13,7 @@ internal partial class ActorCollector
 	private readonly Dictionary<uint, Actor> actorsByAcdId = new Dictionary<uint, Actor>(1000);
 
 
-	private Stopwatch stopwatch1 = new();
+	private Stopwatch fullMonsterReadTimer = new();
 
 	public FollowerClass? CurrentFollower;
 
@@ -27,29 +27,29 @@ internal partial class ActorCollector
 
 	public List<Actor> AllActors = new List<Actor>(1000);
 
-	public Monster? IMonster_0 { get; private set; }
+	public Monster? SelectedMonster1 { get; private set; }
 
-	public Monster? IMonster_1 { get; private set; }
+	public Monster? SelectedMonster2 { get; private set; }
 
-	public Actor? IActor_0 { get; private set; }
+	public Actor? SelectedActor { get; private set; }
 
-	public EventHandler EventHandler_0 { get; set; }
+	public EventHandler OnActorsCollected { get; set; }
 
 	public EventHandler<Monster> onMonsterKilled { get; set; }
 
 	public EventHandler<Portal> OnPortalFound { get; set; }
 
-	public bool[] Boolean_0 { get; } = new bool[5];
+	public bool[] KeywardenKilledInAct { get; } = new bool[5];
 
-	public int Act { get; internal set; }
+	public int LastKilledKeywardenAct { get; internal set; }
 
-	public int Int32_1 { get; private set; }
+	public int AttackableMonstersOnScreen { get; private set; }
 
 	public bool IsEliteNearby { get; private set; }
 
 	public bool IsEliteOnScreen { get; private set; }
 
-	public MonsterPriority MonsterPriority_0 { get; private set; }
+	public MonsterPriority MaxPriorityOnScreen { get; private set; }
 
 	public bool IsGoblinOnScreen { get; private set; }
 
@@ -65,15 +65,15 @@ internal partial class ActorCollector
 
 	public TownBanner[] TownBanners { get; } = new TownBanner[4];
 
-	public Actor? IActor_1 { get; private set; }
+	public Actor? IdleUrshi { get; private set; }
 
-	public Actor? IActor_2 { get; private set; }
+	public Actor? Tyrael { get; private set; }
 
-	public Actor? IActor_3 { get; private set; }
+	public Actor? RiftObelisk { get; private set; }
 
-	public WorldCoordinate IWorldCoordinate_0 { get; internal set; }
+	public WorldCoordinate KeywardenCoordinate { get; internal set; }
 
-	public int Act2 { get; internal set; }
+	public int KeywardenAct { get; internal set; }
 
 	internal r_Actor[] BufferActors { get; private set; }
 
@@ -88,15 +88,15 @@ internal partial class ActorCollector
 		AliveMonsters.Clear();
 	}
 
-	internal void ResetCollections(bool bool_4)
+	internal void ResetCollections(bool clearPortals)
 	{
 		AllActors.Clear();
 		Monsters.Clear();
 		AliveMonsters.Clear();
-		foreach (List<SkillEffect> item in SkillEffectsByType.Values) {
-			item.Clear();
+		foreach (List<SkillEffect> effects in SkillEffectsByType.Values) {
+			effects.Clear();
 		}
-		if (bool_4) {
+		if (clearPortals) {
 			PortalsByAnnId.Clear();
 		}
 		Shrines.Clear();
@@ -106,43 +106,43 @@ internal partial class ActorCollector
 			TownBanners[i] = null;
 		}
 		CurrentFollower = null;
-		IActor_1 = null;
-		IActor_3 = null;
-		IActor_2 = null;
+		IdleUrshi = null;
+		RiftObelisk = null;
+		Tyrael = null;
 	}
 
 	internal unsafe bool Collect()
 	{
-		bool flag = stopwatch1.Elapsed.TotalMilliseconds >= 100.0;
-		if (flag) {
-			stopwatch1.Restart();
+		bool readFullMonsterStats = fullMonsterReadTimer.Elapsed.TotalMilliseconds >= 100.0;
+		if (readFullMonsterStats) {
+			fullMonsterReadTimer.Restart();
 		}
-		ResetCollections(bool_4: false);
-		Int32_1 = 0;
+		ResetCollections(clearPortals: false);
+		AttackableMonstersOnScreen = 0;
 		IsEliteNearby = false;
 		IsEliteOnScreen = false;
-		MonsterPriority_0 = MonsterPriority.none;
+		MaxPriorityOnScreen = MonsterPriority.none;
 		IsGoblinOnScreen = false;
-		int num = CoreCollector.D3Memory.ActorContainer.MaxIndex + 1;
+		int remainingActors = CoreCollector.D3Memory.ActorContainer.MaxIndex + 1;
 		if (BufferActors == null || BufferActors.Length <= CoreCollector.D3Memory.ActorContainer.MaxIndex) {
-			BufferActors = new r_Actor[num];
+			BufferActors = new r_Actor[remainingActors];
 		}
-		int num2 = 0;
+		int bufferOffset = 0;
 		for (int i = 0; i < CoreCollector.D3Memory.ActorContainer.BlockCount; i++) {
-			long num3 = CoreCollector.D3Memory.ActorContainer.BlockPointers[i];
-			int num4 = Math.Min(CoreCollector.D3Memory.ActorContainer.BlocksItemCapacity, num);
-			GameWindowManager.ReadIntoArray(num3, BufferActors, num2, num4);
-			num -= num4;
-			num2 += num4;
+			long blockPointer = CoreCollector.D3Memory.ActorContainer.BlockPointers[i];
+			int blockActorCount = Math.Min(CoreCollector.D3Memory.ActorContainer.BlocksItemCapacity, remainingActors);
+			GameWindowManager.ReadIntoArray(blockPointer, BufferActors, bufferOffset, blockActorCount);
+			remainingActors -= blockActorCount;
+			bufferOffset += blockActorCount;
 		}
-		foreach (Portal item in PortalsByAnnId.Values) {
-			item.ActorAvailable = false;
+		foreach (Portal portal in PortalsByAnnId.Values) {
+			portal.ActorAvailable = false;
 		}
-		IMonster_0 = null;
-		IMonster_1 = null;
-		IActor_0 = null;
-		double num5 = 0.0;
-		int num6 = 0;
+		SelectedMonster1 = null;
+		SelectedMonster2 = null;
+		SelectedActor = null;
+		double monsterHealthLost = 0.0;
+		int missingAcdCount = 0;
 		for (int j = 0; j <= CoreCollector.D3Memory.ActorContainer.MaxIndex; j++) {
 			fixed (r_Actor* ptr = &BufferActors[j]) {
 				uint actorId = ptr->ActorId;
@@ -151,70 +151,69 @@ internal partial class ActorCollector
 				}
 				uint acdid = ptr->AcdIdEncrypted;
 				if (acdid == uint.MaxValue) {
-					Actor? actor = actorsByAcdId.GetValueOrDefault(actorId);
-					if (actor == null || !(actor is Monster { CurHealth: > 0.0 } monster)) {
+					Actor? killedActor = actorsByAcdId.GetValueOrDefault(actorId);
+					if (killedActor == null || !(killedActor is Monster { CurHealth: > 0.0 } killedMonster)) {
 						continue;
 					}
-					monster.CurHealth = 0.0;
-					foreach (StatTracker item2 in CoreCollector.Trackers) {
-						item2.MonsterKill++;
+					killedMonster.CurHealth = 0.0;
+					foreach (StatTracker tracker in CoreCollector.Trackers) {
+						tracker.MonsterKill++;
 					}
-					if (monster.IsElite) {
-						foreach (StatTracker item3 in CoreCollector.Trackers) {
-							item3.EliteKill++;
+					if (killedMonster.IsElite) {
+						foreach (StatTracker tracker in CoreCollector.Trackers) {
+							tracker.EliteKill++;
 						}
 					}
-					if (monster.Pack != null) {
-						if (monster.Pack is MonsterPack previousPack) {
-							previousPack.MonstersUnknown2.Remove(monster.MaxHealth);
-							previousPack.MonstersAlive2.Remove(monster.MaxHealth);
-							previousPack.MonstersKilled2[monster.MaxHealth] = monster;
+					if (killedMonster.Pack != null) {
+						if (killedMonster.Pack is MonsterPack previousPack) {
+							previousPack.UnknownMonstersByMaxHealth.Remove(killedMonster.MaxHealth);
+							previousPack.AliveMonstersByMaxHealth.Remove(killedMonster.MaxHealth);
+							previousPack.KilledMonstersByMaxHealth[killedMonster.MaxHealth] = killedMonster;
 						}
 					}
 					if (CoreCollector.LocalPlayer.SnoArea != null) {
-						SnoMonster snoMonster = monster.SnoMonster;
-						if (snoMonster != null && snoMonster.Priority == MonsterPriority.keywarden) {
-							Act = CoreCollector.LocalPlayer.SnoArea.Act;
-							Boolean_0[CoreCollector.LocalPlayer.SnoArea.Act - 1] = true;
+						SnoMonster killedSnoMonster = killedMonster.SnoMonster;
+						if (killedSnoMonster != null && killedSnoMonster.Priority == MonsterPriority.keywarden) {
+							LastKilledKeywardenAct = CoreCollector.LocalPlayer.SnoArea.Act;
+							KeywardenKilledInAct[CoreCollector.LocalPlayer.SnoArea.Act - 1] = true;
 						}
 					}
 					try {
-						onMonsterKilled?.Invoke(this, monster);
-					} catch (Exception exception_) {
-						Logger.LogException(exception_.ToString());
+						onMonsterKilled?.Invoke(this, killedMonster);
+					} catch (Exception ex) {
+						Logger.LogException(ex.ToString());
 					}
 					continue;
 				}
 				if (!CoreCollector.ACDCollector.SetIndexFromAcdId(acdid)) {
-					num6++;
+					missingAcdCount++;
 					continue;
 				}
-				r_ACD struct7_ = CoreCollector.ACDCollector.Buffer_ACDs[CoreCollector.ACDCollector.AcdIndexCur];
-				uint gparam_ = actorId;
-				uint actorSnoEncrypted = struct7_.ActorSnoEncrypted;
+				r_ACD acd = CoreCollector.ACDCollector.Buffer_ACDs[CoreCollector.ACDCollector.AcdIndexCur];
+				uint actorSnoEncrypted = acd.ActorSnoEncrypted;
 				if (actorSnoEncrypted == uint.MaxValue) {
 					continue;
 				}
 				ActorSnoEnum actorSnoEnum = (ActorSnoEnum)actorSnoEncrypted;
-				uint annId = struct7_.AnnId;
+				uint annId = acd.AnnId;
 				if (annId == uint.MaxValue) {
 					continue;
 				}
-				Actor? actor2 = actorsByAcdId.GetValueOrDefault(gparam_);
+				Actor? actor = actorsByAcdId.GetValueOrDefault(actorId);
 				SnoActor? snoActor;
-				if (actor2 == null) {
+				if (actor == null) {
 					snoActor = SnoData.Actors.GetActor(actorSnoEnum);
 					if (snoActor == null) {
 						continue;
 					}
 				} else {
-					if (actor2.AcdId != acdid) {
-						actor2.SetAcdId(acdid);
+					if (actor.AcdId != acdid) {
+						actor.SetAcdId(acdid);
 					}
-					snoActor = actor2.SnoActor;
+					snoActor = actor.SnoActor;
 					if (snoActor.Sno != actorSnoEnum) {
-						actor2 = null;
-						actorsByAcdId.Remove(gparam_);
+						actor = null;
+						actorsByAcdId.Remove(actorId);
 						snoActor = SnoData.Actors.GetActor(actorSnoEnum);
 						if (snoActor == null) {
 							continue;
@@ -247,330 +246,330 @@ internal partial class ActorCollector
 						player.ResetActor();
 						break;
 					}
-					player.AnnId = struct7_.AnnId;
+					player.AnnId = acd.AnnId;
 					player.CoordinateKnown = true;
-					CoreCollector.ACDCollector.ReadAnimation(out var animSnoEnum_, out var acdAnimationState_);
-					player.Animation = animSnoEnum_;
-					player.AnimationState = acdAnimationState_;
+					CoreCollector.ACDCollector.ReadAnimation(out var animation, out var animationState);
+					player.Animation = animation;
+					player.AnimationState = animationState;
 					player.SnoActor = snoActor;
 					player.IsSelected = ptr->IsSelected != uint.MaxValue;
 					if (player.IsSelected) {
-						IActor_0 = player;
+						SelectedActor = player;
 					}
-					sSceneID_Encrypted = struct7_.SSceneID_Encrypted;
-					sWorldID_Encrypted = struct7_.SWorldID_Encrypted;
-					if (player.IsMe && player.FloorCoordinate.IsValid && player.WorldId == sWorldID_Encrypted && !player.IsInTown && acdAnimationState_ != AcdAnimationState.Invalid) {
-						float num7 = player.FloorCoordinate.XYZDistanceTo(ptr->BottomX, ptr->BottomY, ptr->BottomZ);
-						if (num7 > 0f && num7 < 60f) {
-							foreach (StatTracker item4 in CoreCollector.Trackers) {
-								item4.WalkYards += num7;
+					sSceneID_Encrypted = acd.SSceneID_Encrypted;
+					sWorldID_Encrypted = acd.SWorldID_Encrypted;
+					if (player.IsMe && player.FloorCoordinate.IsValid && player.WorldId == sWorldID_Encrypted && !player.IsInTown && animationState != AcdAnimationState.Invalid) {
+						float walkedYards = player.FloorCoordinate.XYZDistanceTo(ptr->BottomX, ptr->BottomY, ptr->BottomZ);
+						if (walkedYards > 0f && walkedYards < 60f) {
+							foreach (StatTracker tracker in CoreCollector.Trackers) {
+								tracker.WalkYards += walkedYards;
 							}
 						}
 					}
 					player.CollisionCoordinate.Set(ptr->CollisionX, ptr->CollisionY, ptr->CollisionZ);
 					player.FloorCoordinate.Set(ptr->BottomX, ptr->BottomY, ptr->BottomZ);
 					EnsureSceneContext(player, sWorldID_Encrypted, sSceneID_Encrypted);
-					player.RadiusScaled = struct7_.CollisionRadius;
+					player.RadiusScaled = acd.CollisionRadius;
 					player.RadiusBottom = ptr->BottomRadius;
 					player.UpdateDistances();
 					CollectPlayerAttributes(player);
 					AllActors.Add(player);
-					actorsByAcdId.Remove(gparam_);
+					actorsByAcdId.Remove(actorId);
 					continue;
 				}
-				bool flag2 = false;
-				Monster? monster2 = null;
-				SnoMonster? snoMonster2 = null;
-				if (actor2 == null) {
-					snoMonster2 = SnoData.Monsters.GetMonster(actorSnoEnum);
-					if (snoMonster2 != null) {
-						flag2 = snoMonster2.Priority != MonsterPriority.none;
+				bool isMonster = false;
+				Monster? monster = null;
+				SnoMonster? snoMonster = null;
+				if (actor == null) {
+					snoMonster = SnoData.Monsters.GetMonster(actorSnoEnum);
+					if (snoMonster != null) {
+						isMonster = snoMonster.Priority != MonsterPriority.none;
 					}
-				} else if (flag2 = actor2 is Monster && !(actor2 is MonsterObstacle)) {
-					monster2 = actor2 as Monster;
-					snoMonster2 = monster2.SnoMonster;
+				} else if (isMonster = actor is Monster && !(actor is MonsterObstacle)) {
+					monster = actor as Monster;
+					snoMonster = monster.SnoMonster;
 				}
-				bool flag3 = true;
-				if (flag2 && snoActor.Sno != ActorSnoEnum._x1_adria_boss && snoActor.Sno != ActorSnoEnum._x1_templarnpc_camp_bounty) {
+				bool isHostile = true;
+				if (isMonster && snoActor.Sno != ActorSnoEnum._x1_adria_boss && snoActor.Sno != ActorSnoEnum._x1_templarnpc_camp_bounty) {
 					if (CoreCollector.ACDCollector.ReadIntAttribute(SnoData.Attributes.Map.Attribute__Is_NPC, 1048575u, 0) == 1) {
-						flag3 = false;
+						isHostile = false;
 					}
 					if (CoreCollector.ACDCollector.ReadIntAttribute(SnoData.Attributes.Map.Attribute__Pet_Type, 1048575u) > 0) {
-						flag3 = false;
+						isHostile = false;
 					}
-					int num8 = CoreCollector.ACDCollector.ReadIntAttribute(SnoData.Attributes.Map.Attribute__TeamID, 1048575u);
-					if (num8 == 2 || num8 == 1) {
-						flag3 = false;
+					int teamId = CoreCollector.ACDCollector.ReadIntAttribute(SnoData.Attributes.Map.Attribute__TeamID, 1048575u);
+					if (teamId == 2 || teamId == 1) {
+						isHostile = false;
 					}
 				}
-				if (!flag2) {
-					bool num9 = actor2 == null || !(actor2?.SnoActor.IsStatic ?? false);
-					uint num10 = CoreCollector.ACDCollector.ReadUIntAttribute(SnoData.Attributes.Map.Attribute__summoned_by_acdid, 1048575u, 0u);
-					if (actor2 == null) {
-						actor2 = CreateActor(gizmoType: (GizmoType)struct7_.GizmoType, acdid: acdid, annId: annId, snoActor: snoActor, uint_2: num10) ?? new Actor(acdid, annId, snoActor);
-						actor2.CreatedAtInGameTick = ptr->CreationTick;
-						actorsByAcdId[gparam_] = actor2;
+				if (!isMonster) {
+					bool canMove = actor == null || !(actor?.SnoActor.IsStatic ?? false);
+					uint summonerAcdId = CoreCollector.ACDCollector.ReadUIntAttribute(SnoData.Attributes.Map.Attribute__summoned_by_acdid, 1048575u, 0u);
+					if (actor == null) {
+						actor = CreateActor(gizmoType: (GizmoType)acd.GizmoType, acdid: acdid, annId: annId, snoActor: snoActor, summonerAcdId: summonerAcdId) ?? new Actor(acdid, annId, snoActor);
+						actor.CreatedAtInGameTick = ptr->CreationTick;
+						actorsByAcdId[actorId] = actor;
 					}
-					actor2.GizmoType = (GizmoType)struct7_.GizmoType;
-					actor2.SummonerAcdDynamicId = num10;
-					actor2.Untargetable = CoreCollector.ACDCollector.ReadDoubleAttribute(SnoData.Attributes.Map.Attribute__Untargetable, 1048575u, 0.0) == 1.0;
-					actor2.Boolean_0 = CoreCollector.ACDCollector.ReadDoubleAttribute(SnoData.Attributes.Map.Attribute__gizmo_disabled_by_script, 1048575u, 0.0) == 1.0;
-					actor2.attributeEntries.Clear();
-					CoreCollector.ACDCollector.ReadAttributeEntries(actor2.attributeEntries);
-					if (num9) {
-						actor2.CollisionCoordinate.Set(ptr->CollisionX, ptr->CollisionY, ptr->CollisionZ);
-						actor2.FloorCoordinate.Set(ptr->BottomX, ptr->BottomY, ptr->BottomZ);
-						sSceneID_Encrypted = struct7_.SSceneID_Encrypted;
-						sWorldID_Encrypted = struct7_.SWorldID_Encrypted;
-						EnsureSceneContext(actor2, sWorldID_Encrypted, sSceneID_Encrypted);
-						actor2.RadiusScaled = struct7_.CollisionRadius;
-						actor2.RadiusBottom = ptr->BottomRadius;
+					actor.GizmoType = (GizmoType)acd.GizmoType;
+					actor.SummonerAcdDynamicId = summonerAcdId;
+					actor.Untargetable = CoreCollector.ACDCollector.ReadDoubleAttribute(SnoData.Attributes.Map.Attribute__Untargetable, 1048575u, 0.0) == 1.0;
+					actor.IsDisabledByScript = CoreCollector.ACDCollector.ReadDoubleAttribute(SnoData.Attributes.Map.Attribute__gizmo_disabled_by_script, 1048575u, 0.0) == 1.0;
+					actor.attributeEntries.Clear();
+					CoreCollector.ACDCollector.ReadAttributeEntries(actor.attributeEntries);
+					if (canMove) {
+						actor.CollisionCoordinate.Set(ptr->CollisionX, ptr->CollisionY, ptr->CollisionZ);
+						actor.FloorCoordinate.Set(ptr->BottomX, ptr->BottomY, ptr->BottomZ);
+						sSceneID_Encrypted = acd.SSceneID_Encrypted;
+						sWorldID_Encrypted = acd.SWorldID_Encrypted;
+						EnsureSceneContext(actor, sWorldID_Encrypted, sSceneID_Encrypted);
+						actor.RadiusScaled = acd.CollisionRadius;
+						actor.RadiusBottom = ptr->BottomRadius;
 					}
-					actor2.UpdateDistances();
-					actor2.Hitpoints = struct7_.HitPoints;
-					actor2.IsSelected = ptr->IsSelected != uint.MaxValue;
-					if (actor2.IsSelected) {
-						IActor_0 = actor2;
+					actor.UpdateDistances();
+					actor.Hitpoints = acd.HitPoints;
+					actor.IsSelected = ptr->IsSelected != uint.MaxValue;
+					if (actor.IsSelected) {
+						SelectedActor = actor;
 					}
-					if (TrackSpecialActor(actor2)) {
-						AllActors.Add(actor2);
+					if (TrackSpecialActor(actor)) {
+						AllActors.Add(actor);
 					}
 					continue;
 				}
-				bool flag4 = flag || monster2 == null;
-				if (monster2 != null && (monster2.IsElite || monster2.SnoMonster.Priority >= MonsterPriority.keywarden)) {
-					flag4 = true;
+				bool readFullStats = readFullMonsterStats || monster == null;
+				if (monster != null && (monster.IsElite || monster.SnoMonster.Priority >= MonsterPriority.keywarden)) {
+					readFullStats = true;
 				}
-				double value = (flag4 ? CoreCollector.ACDCollector.ReadDoubleAttribute(SnoData.Attributes.Map.Attribute__Hitpoints_Max_Total, 1048575u, 0.0) : monster2.MaxHealth);
-				double num11 = (flag4 ? CoreCollector.ACDCollector.ReadDoubleAttribute(SnoData.Attributes.Map.Attribute__Hitpoints_Cur, 1048575u, 1.0) : monster2.CurHealth);
-				if (num11 < 0.3) {
-					if (monster2 != null && monster2.CurHealth > 0.0) {
-						num5 += monster2.CurHealth;
-						monster2.CurHealth = 0.0;
-						foreach (StatTracker item5 in CoreCollector.Trackers) {
-							item5.MonsterKill++;
+				double maxHealth = (readFullStats ? CoreCollector.ACDCollector.ReadDoubleAttribute(SnoData.Attributes.Map.Attribute__Hitpoints_Max_Total, 1048575u, 0.0) : monster.MaxHealth);
+				double currentHealth = (readFullStats ? CoreCollector.ACDCollector.ReadDoubleAttribute(SnoData.Attributes.Map.Attribute__Hitpoints_Cur, 1048575u, 1.0) : monster.CurHealth);
+				if (currentHealth < 0.3) {
+					if (monster != null && monster.CurHealth > 0.0) {
+						monsterHealthLost += monster.CurHealth;
+						monster.CurHealth = 0.0;
+						foreach (StatTracker tracker in CoreCollector.Trackers) {
+							tracker.MonsterKill++;
 						}
-						if (monster2.IsElite) {
-							foreach (StatTracker item6 in CoreCollector.Trackers) {
-								item6.EliteKill++;
+						if (monster.IsElite) {
+							foreach (StatTracker tracker in CoreCollector.Trackers) {
+								tracker.EliteKill++;
 							}
 						}
 						if (CoreCollector.LocalPlayer.SnoArea != null) {
-							SnoMonster snoMonster3 = monster2.SnoMonster;
-							if (snoMonster3 != null && snoMonster3.Priority == MonsterPriority.keywarden) {
-									Act = CoreCollector.LocalPlayer.SnoArea.Act;
-								Boolean_0[CoreCollector.LocalPlayer.SnoArea.Act - 1] = true;
+							SnoMonster killedSnoMonster = monster.SnoMonster;
+							if (killedSnoMonster != null && killedSnoMonster.Priority == MonsterPriority.keywarden) {
+									LastKilledKeywardenAct = CoreCollector.LocalPlayer.SnoArea.Act;
+								KeywardenKilledInAct[CoreCollector.LocalPlayer.SnoArea.Act - 1] = true;
 							}
 						}
 						try {
-							onMonsterKilled?.Invoke(this, monster2);
-						} catch (Exception exception) {
-							Logger.LogException(exception.ToString());
+							onMonsterKilled?.Invoke(this, monster);
+						} catch (Exception ex) {
+							Logger.LogException(ex.ToString());
 						}
 					}
-					if (monster2 != null) {
-						Monsters.Add(monster2);
+					if (monster != null) {
+						Monsters.Add(monster);
 					}
 					continue;
 				}
-				ActorRarity actorRarity = (ActorRarity)struct7_.ActorRarity;
-				if (monster2 == null) {
-					monster2 = new Monster(acdid, annId, snoMonster2.SnoActor, snoMonster2) {
+				ActorRarity actorRarity = (ActorRarity)acd.ActorRarity;
+				if (monster == null) {
+					monster = new Monster(acdid, annId, snoMonster.SnoActor, snoMonster) {
 						SummonerAcdDynamicId = CoreCollector.ACDCollector.ReadUIntAttribute(SnoData.Attributes.Map.Attribute__summoned_by_acdid, 1048575u, 0u)
 					};
-					actorsByAcdId[gparam_] = monster2;
+					actorsByAcdId[actorId] = monster;
 				}
-				monster2.Rarity = actorRarity;
-				monster2.IsElite = snoMonster2.IsUnique || actorRarity != ActorRarity.Normal;
-				monster2.IsSelected = ptr->IsSelected != uint.MaxValue;
-				if (monster2.IsSelected) {
-					IActor_0 = monster2;
+				monster.Rarity = actorRarity;
+				monster.IsElite = snoMonster.IsUnique || actorRarity != ActorRarity.Normal;
+				monster.IsSelected = ptr->IsSelected != uint.MaxValue;
+				if (monster.IsSelected) {
+					SelectedActor = monster;
 				}
-				ReadMonsterAffixes(struct7_, monster2);
-				monster2.attributeEntries.Clear();
-				CoreCollector.ACDCollector.ReadAttributeEntries(monster2.attributeEntries);
-				if (num11 < monster2.CurHealth) {
-					num5 += monster2.CurHealth - num11;
+				ReadMonsterAffixes(acd, monster);
+				monster.attributeEntries.Clear();
+				CoreCollector.ACDCollector.ReadAttributeEntries(monster.attributeEntries);
+				if (currentHealth < monster.CurHealth) {
+					monsterHealthLost += monster.CurHealth - currentHealth;
 				}
-				monster2.MaxHealth = value;
-				monster2.CurHealth = num11;
-				monster2.CollisionCoordinate.Set(ptr->CollisionX, ptr->CollisionY, ptr->CollisionZ);
-				monster2.FloorCoordinate.Set(ptr->BottomX, ptr->BottomY, ptr->BottomZ);
-				sSceneID_Encrypted = struct7_.SSceneID_Encrypted;
-				sWorldID_Encrypted = struct7_.SWorldID_Encrypted;
-				EnsureSceneContext(monster2, sWorldID_Encrypted, sSceneID_Encrypted);
-				monster2.RadiusScaled = struct7_.CollisionRadius;
-				monster2.RadiusBottom = ptr->BottomRadius;
-				monster2.CreatedAtInGameTick = ptr->CreationTick;
-				monster2.UpdateDistances();
-				if (snoMonster2.Priority == MonsterPriority.keywarden && CoreCollector.LocalPlayer.SnoArea != null) {
-					IWorldCoordinate_0 = monster2.FloorCoordinate;
-					Act2 = CoreCollector.LocalPlayer.SnoArea.Act;
+				monster.MaxHealth = maxHealth;
+				monster.CurHealth = currentHealth;
+				monster.CollisionCoordinate.Set(ptr->CollisionX, ptr->CollisionY, ptr->CollisionZ);
+				monster.FloorCoordinate.Set(ptr->BottomX, ptr->BottomY, ptr->BottomZ);
+				sSceneID_Encrypted = acd.SSceneID_Encrypted;
+				sWorldID_Encrypted = acd.SWorldID_Encrypted;
+				EnsureSceneContext(monster, sWorldID_Encrypted, sSceneID_Encrypted);
+				monster.RadiusScaled = acd.CollisionRadius;
+				monster.RadiusBottom = ptr->BottomRadius;
+				monster.CreatedAtInGameTick = ptr->CreationTick;
+				monster.UpdateDistances();
+				if (snoMonster.Priority == MonsterPriority.keywarden && CoreCollector.LocalPlayer.SnoArea != null) {
+					KeywardenCoordinate = monster.FloorCoordinate;
+					KeywardenAct = CoreCollector.LocalPlayer.SnoArea.Act;
 				}
 				if (acdid == CoreCollector.D3Memory.SelectedActor1_AcdId) {
-					IMonster_0 = monster2;
+					SelectedMonster1 = monster;
 				}
 				if (acdid == CoreCollector.D3Memory.SelectedActor2_AcdId) {
-					IMonster_1 = monster2;
+					SelectedMonster2 = monster;
 				}
-				if (flag4) {
-					monster2.Illusion = CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_0_Visual_Effect_None, 264185u, 0.0) != 0.0;
-					monster2.Frozen = CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Frozen, 1048575u, 0.0) == 1.0;
-					monster2.Chilled = CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Chilled, 1048575u, 0.0) == 1.0;
-					monster2.Slow = CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Slow, 1048575u, 0.0) == 1.0;
-					monster2.Stunned = CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Stunned, 1048575u, 0.0) == 1.0;
-					monster2.Untargetable = CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Untargetable, 1048575u, 0.0) == 1.0;
-					monster2.Invulnerable = CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Invulnerable, 1048575u, 0.0) == 1.0;
-					monster2.Burrowed = monster2.Untargetable || CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Burrowed, 1048575u, 0.0) == 1.0;
-					monster2.Stealthed = CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Stealthed, 1048575u, 0.0) == 1.0;
-					monster2.Blind = CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Blind, 1048575u, 0.0) == 1.0;
-					monster2.Bleeding = CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Bleeding, 1048575u, 0.0) == 1.0;
-					monster2.Hidden = CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Hidden, 1048575u, 0.0) == 1.0;
-					monster2.Invisible = monster2.Burrowed || monster2.Stealthed || monster2.Hidden;
-					monster2.Palmed = CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_0_Visual_Effect_A, CoreCollector.Controller.Sno.SnoPowers.Monk_ExplodingPalm.Sno, 0.0) == 1.0 || CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_0_Visual_Effect_B, CoreCollector.Controller.Sno.SnoPowers.Monk_ExplodingPalm.Sno, 0.0) == 1.0 || CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_0_Visual_Effect_C, CoreCollector.Controller.Sno.SnoPowers.Monk_ExplodingPalm.Sno, 0.0) == 1.0 || CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_0_Visual_Effect_D, CoreCollector.Controller.Sno.SnoPowers.Monk_ExplodingPalm.Sno, 0.0) == 1.0 || CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_0_Visual_Effect_E, CoreCollector.Controller.Sno.SnoPowers.Monk_ExplodingPalm.Sno, 0.0) == 1.0 || CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_0_Visual_Effect_None, CoreCollector.Controller.Sno.SnoPowers.Monk_ExplodingPalm.Sno, 0.0) == 1.0;
-					monster2.Haunted = CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_0_Visual_Effect_A, CoreCollector.Controller.Sno.SnoPowers.WitchDoctor_Haunt.Sno, 0.0) == 1.0 || CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_0_Visual_Effect_B, CoreCollector.Controller.Sno.SnoPowers.WitchDoctor_Haunt.Sno, 0.0) == 1.0 || CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_0_Visual_Effect_C, CoreCollector.Controller.Sno.SnoPowers.WitchDoctor_Haunt.Sno, 0.0) == 1.0 || CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_0_Visual_Effect_D, CoreCollector.Controller.Sno.SnoPowers.WitchDoctor_Haunt.Sno, 0.0) == 1.0 || CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_0_Visual_Effect_E, CoreCollector.Controller.Sno.SnoPowers.WitchDoctor_Haunt.Sno, 0.0) == 1.0 || CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_0_Visual_Effect_None, CoreCollector.Controller.Sno.SnoPowers.WitchDoctor_Haunt.Sno, 0.0) == 1.0;
-					monster2.MarkedForDeath = CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_0_Visual_Effect_A, CoreCollector.Controller.Sno.SnoPowers.DemonHunter_MarkedForDeath.Sno, 0.0) == 1.0 || CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_0_Visual_Effect_B, CoreCollector.Controller.Sno.SnoPowers.DemonHunter_MarkedForDeath.Sno, 0.0) == 1.0 || CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_0_Visual_Effect_C, CoreCollector.Controller.Sno.SnoPowers.DemonHunter_MarkedForDeath.Sno, 0.0) == 1.0 || CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_0_Visual_Effect_D, CoreCollector.Controller.Sno.SnoPowers.DemonHunter_MarkedForDeath.Sno, 0.0) == 1.0 || CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_0_Visual_Effect_E, CoreCollector.Controller.Sno.SnoPowers.DemonHunter_MarkedForDeath.Sno, 0.0) == 1.0 || CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_0_Visual_Effect_None, CoreCollector.Controller.Sno.SnoPowers.DemonHunter_MarkedForDeath.Sno, 0.0) == 1.0;
-					monster2.Locust = CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_0_Visual_Effect_A, CoreCollector.Controller.Sno.SnoPowers.WitchDoctor_LocustSwarm.Sno, 0.0) == 1.0 || CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_0_Visual_Effect_B, CoreCollector.Controller.Sno.SnoPowers.WitchDoctor_LocustSwarm.Sno, 0.0) == 1.0 || CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_0_Visual_Effect_C, CoreCollector.Controller.Sno.SnoPowers.WitchDoctor_LocustSwarm.Sno, 0.0) == 1.0 || CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_0_Visual_Effect_D, CoreCollector.Controller.Sno.SnoPowers.WitchDoctor_LocustSwarm.Sno, 0.0) == 1.0 || CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_0_Visual_Effect_E, CoreCollector.Controller.Sno.SnoPowers.WitchDoctor_LocustSwarm.Sno, 0.0) == 1.0 || CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_0_Visual_Effect_None, CoreCollector.Controller.Sno.SnoPowers.WitchDoctor_LocustSwarm.Sno, 0.0) == 1.0;
-					monster2.Piranhas = CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_2_Visual_Effect_A, CoreCollector.Controller.Sno.SnoPowers.WitchDoctor_Piranhas.Sno, 0.0) == 1.0 || CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_3_Visual_Effect_B, CoreCollector.Controller.Sno.SnoPowers.WitchDoctor_Piranhas.Sno, 0.0) == 1.0 || CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_4_Visual_Effect_C, CoreCollector.Controller.Sno.SnoPowers.WitchDoctor_Piranhas.Sno, 0.0) == 1.0 || CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_5_Visual_Effect_D, CoreCollector.Controller.Sno.SnoPowers.WitchDoctor_Piranhas.Sno, 0.0) == 1.0 || CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_6_Visual_Effect_E, CoreCollector.Controller.Sno.SnoPowers.WitchDoctor_Piranhas.Sno, 0.0) == 1.0 || CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_1_Visual_Effect_None, CoreCollector.Controller.Sno.SnoPowers.WitchDoctor_Piranhas.Sno, 0.0) == 1.0;
-					monster2.Cursed = CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_2_Visual_Effect_None, CoreCollector.Controller.Sno.SnoPowers.Necromancer_Passive_DecrepifyPassiveEffect.Sno, 0.0) == 1.0 || CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_2_Visual_Effect_None, CoreCollector.Controller.Sno.SnoPowers.Necromancer_Passive_LeechPassiveEffect.Sno, 0.0) == 1.0 || CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_2_Visual_Effect_None, CoreCollector.Controller.Sno.SnoPowers.Necromancer_Passive_FrailtyPassiveEffect.Sno, 0.0) == 1.0;
-					monster2.Strongarmed = CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_2_Visual_Effect_None, CoreCollector.Controller.Sno.SnoPowers.StrongarmBracers.Sno, 0.0) == 1.0;
-					monster2.Phoenixed = CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_4_Visual_Effect_None, CoreCollector.Controller.Sno.SnoPowers.Generic_ItemPassiveUniqueRing733x1.Sno, 0.0) == 1.0;
-					monster2.DotDpsApplied = CoreCollector.ACDCollector.ReadFloatAttribute(CoreCollector.Controller.Sno.Attributes.DOT_DPS, 1048575u);
-					if (monster2.SnoMonster.Priority >= MonsterPriority.keywarden || monster2.IsElite) {
-						CoreCollector.ACDCollector.ReadAnimation(out var animSnoEnum, out var acdAnimationState);
-						monster2.Animation = animSnoEnum;
-						monster2.AnimationState = acdAnimationState;
+				if (readFullStats) {
+					monster.Illusion = CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_0_Visual_Effect_None, 264185u, 0.0) != 0.0;
+					monster.Frozen = CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Frozen, 1048575u, 0.0) == 1.0;
+					monster.Chilled = CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Chilled, 1048575u, 0.0) == 1.0;
+					monster.Slow = CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Slow, 1048575u, 0.0) == 1.0;
+					monster.Stunned = CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Stunned, 1048575u, 0.0) == 1.0;
+					monster.Untargetable = CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Untargetable, 1048575u, 0.0) == 1.0;
+					monster.Invulnerable = CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Invulnerable, 1048575u, 0.0) == 1.0;
+					monster.Burrowed = monster.Untargetable || CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Burrowed, 1048575u, 0.0) == 1.0;
+					monster.Stealthed = CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Stealthed, 1048575u, 0.0) == 1.0;
+					monster.Blind = CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Blind, 1048575u, 0.0) == 1.0;
+					monster.Bleeding = CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Bleeding, 1048575u, 0.0) == 1.0;
+					monster.Hidden = CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Hidden, 1048575u, 0.0) == 1.0;
+					monster.Invisible = monster.Burrowed || monster.Stealthed || monster.Hidden;
+					monster.Palmed = CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_0_Visual_Effect_A, CoreCollector.Controller.Sno.SnoPowers.Monk_ExplodingPalm.Sno, 0.0) == 1.0 || CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_0_Visual_Effect_B, CoreCollector.Controller.Sno.SnoPowers.Monk_ExplodingPalm.Sno, 0.0) == 1.0 || CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_0_Visual_Effect_C, CoreCollector.Controller.Sno.SnoPowers.Monk_ExplodingPalm.Sno, 0.0) == 1.0 || CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_0_Visual_Effect_D, CoreCollector.Controller.Sno.SnoPowers.Monk_ExplodingPalm.Sno, 0.0) == 1.0 || CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_0_Visual_Effect_E, CoreCollector.Controller.Sno.SnoPowers.Monk_ExplodingPalm.Sno, 0.0) == 1.0 || CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_0_Visual_Effect_None, CoreCollector.Controller.Sno.SnoPowers.Monk_ExplodingPalm.Sno, 0.0) == 1.0;
+					monster.Haunted = CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_0_Visual_Effect_A, CoreCollector.Controller.Sno.SnoPowers.WitchDoctor_Haunt.Sno, 0.0) == 1.0 || CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_0_Visual_Effect_B, CoreCollector.Controller.Sno.SnoPowers.WitchDoctor_Haunt.Sno, 0.0) == 1.0 || CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_0_Visual_Effect_C, CoreCollector.Controller.Sno.SnoPowers.WitchDoctor_Haunt.Sno, 0.0) == 1.0 || CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_0_Visual_Effect_D, CoreCollector.Controller.Sno.SnoPowers.WitchDoctor_Haunt.Sno, 0.0) == 1.0 || CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_0_Visual_Effect_E, CoreCollector.Controller.Sno.SnoPowers.WitchDoctor_Haunt.Sno, 0.0) == 1.0 || CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_0_Visual_Effect_None, CoreCollector.Controller.Sno.SnoPowers.WitchDoctor_Haunt.Sno, 0.0) == 1.0;
+					monster.MarkedForDeath = CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_0_Visual_Effect_A, CoreCollector.Controller.Sno.SnoPowers.DemonHunter_MarkedForDeath.Sno, 0.0) == 1.0 || CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_0_Visual_Effect_B, CoreCollector.Controller.Sno.SnoPowers.DemonHunter_MarkedForDeath.Sno, 0.0) == 1.0 || CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_0_Visual_Effect_C, CoreCollector.Controller.Sno.SnoPowers.DemonHunter_MarkedForDeath.Sno, 0.0) == 1.0 || CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_0_Visual_Effect_D, CoreCollector.Controller.Sno.SnoPowers.DemonHunter_MarkedForDeath.Sno, 0.0) == 1.0 || CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_0_Visual_Effect_E, CoreCollector.Controller.Sno.SnoPowers.DemonHunter_MarkedForDeath.Sno, 0.0) == 1.0 || CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_0_Visual_Effect_None, CoreCollector.Controller.Sno.SnoPowers.DemonHunter_MarkedForDeath.Sno, 0.0) == 1.0;
+					monster.Locust = CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_0_Visual_Effect_A, CoreCollector.Controller.Sno.SnoPowers.WitchDoctor_LocustSwarm.Sno, 0.0) == 1.0 || CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_0_Visual_Effect_B, CoreCollector.Controller.Sno.SnoPowers.WitchDoctor_LocustSwarm.Sno, 0.0) == 1.0 || CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_0_Visual_Effect_C, CoreCollector.Controller.Sno.SnoPowers.WitchDoctor_LocustSwarm.Sno, 0.0) == 1.0 || CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_0_Visual_Effect_D, CoreCollector.Controller.Sno.SnoPowers.WitchDoctor_LocustSwarm.Sno, 0.0) == 1.0 || CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_0_Visual_Effect_E, CoreCollector.Controller.Sno.SnoPowers.WitchDoctor_LocustSwarm.Sno, 0.0) == 1.0 || CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_0_Visual_Effect_None, CoreCollector.Controller.Sno.SnoPowers.WitchDoctor_LocustSwarm.Sno, 0.0) == 1.0;
+					monster.Piranhas = CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_2_Visual_Effect_A, CoreCollector.Controller.Sno.SnoPowers.WitchDoctor_Piranhas.Sno, 0.0) == 1.0 || CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_3_Visual_Effect_B, CoreCollector.Controller.Sno.SnoPowers.WitchDoctor_Piranhas.Sno, 0.0) == 1.0 || CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_4_Visual_Effect_C, CoreCollector.Controller.Sno.SnoPowers.WitchDoctor_Piranhas.Sno, 0.0) == 1.0 || CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_5_Visual_Effect_D, CoreCollector.Controller.Sno.SnoPowers.WitchDoctor_Piranhas.Sno, 0.0) == 1.0 || CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_6_Visual_Effect_E, CoreCollector.Controller.Sno.SnoPowers.WitchDoctor_Piranhas.Sno, 0.0) == 1.0 || CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_1_Visual_Effect_None, CoreCollector.Controller.Sno.SnoPowers.WitchDoctor_Piranhas.Sno, 0.0) == 1.0;
+					monster.Cursed = CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_2_Visual_Effect_None, CoreCollector.Controller.Sno.SnoPowers.Necromancer_Passive_DecrepifyPassiveEffect.Sno, 0.0) == 1.0 || CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_2_Visual_Effect_None, CoreCollector.Controller.Sno.SnoPowers.Necromancer_Passive_LeechPassiveEffect.Sno, 0.0) == 1.0 || CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_2_Visual_Effect_None, CoreCollector.Controller.Sno.SnoPowers.Necromancer_Passive_FrailtyPassiveEffect.Sno, 0.0) == 1.0;
+					monster.Strongarmed = CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_2_Visual_Effect_None, CoreCollector.Controller.Sno.SnoPowers.StrongarmBracers.Sno, 0.0) == 1.0;
+					monster.Phoenixed = CoreCollector.ACDCollector.ReadDoubleAttribute(CoreCollector.Controller.Sno.Attributes.Power_Buff_4_Visual_Effect_None, CoreCollector.Controller.Sno.SnoPowers.Generic_ItemPassiveUniqueRing733x1.Sno, 0.0) == 1.0;
+					monster.DotDpsApplied = CoreCollector.ACDCollector.ReadFloatAttribute(CoreCollector.Controller.Sno.Attributes.DOT_DPS, 1048575u);
+					if (monster.SnoMonster.Priority >= MonsterPriority.keywarden || monster.IsElite) {
+						CoreCollector.ACDCollector.ReadAnimation(out var animation, out var animationState);
+						monster.Animation = animation;
+						monster.AnimationState = animationState;
 					}
 				}
-				if (monster2.IsElite) {
+				if (monster.IsElite) {
 					IsEliteNearby = true;
 				}
-				if (monster2.IsOnScreen && Math.Abs(CoreCollector.LocalPlayer.FloorCoordinate.Z - monster2.FloorCoordinate.Z) <= 16f) {
-					if (monster2.IsElite) {
+				if (monster.IsOnScreen && Math.Abs(CoreCollector.LocalPlayer.FloorCoordinate.Z - monster.FloorCoordinate.Z) <= 16f) {
+					if (monster.IsElite) {
 						IsEliteOnScreen = true;
 					}
-					if (monster2.SnoMonster.Priority > MonsterPriority_0) {
-						MonsterPriority_0 = monster2.SnoMonster.Priority;
+					if (monster.SnoMonster.Priority > MaxPriorityOnScreen) {
+						MaxPriorityOnScreen = monster.SnoMonster.Priority;
 					}
-					if (monster2.SnoMonster.Priority == MonsterPriority.goblin) {
+					if (monster.SnoMonster.Priority == MonsterPriority.goblin) {
 						IsGoblinOnScreen = true;
 					}
 				}
-				AllActors.Add(monster2);
-				if (flag3) {
-					Monsters.Add(monster2);
-					AliveMonsters.Add(monster2);
-					monster2.Attackable = monster2.IsOnScreen && !monster2.Untargetable && !monster2.Invisible;
-					if (monster2.IsOnScreen && !monster2.Untargetable && !monster2.Invisible) {
-						Int32_1++;
+				AllActors.Add(monster);
+				if (isHostile) {
+					Monsters.Add(monster);
+					AliveMonsters.Add(monster);
+					monster.Attackable = monster.IsOnScreen && !monster.Untargetable && !monster.Invisible;
+					if (monster.IsOnScreen && !monster.Untargetable && !monster.Invisible) {
+						AttackableMonstersOnScreen++;
 					}
 				} else {
-					monster2.Attackable = false;
+					monster.Attackable = false;
 				}
 			}
 		}
-		if (num6 > 30) {
+		if (missingAcdCount > 30) {
 			Logger.Info("[ERROR] force heap scan due to problem with actor's acd");
 			CoreCollector.HeapScanner.ClearObjectManagerAddr();
 			return false;
 		}
-		foreach (MonsterPack item7 in MonsterPacks) {
-			foreach (Monster item8 in item7.MonstersAlive2.Values) {
-				item7.MonstersUnknown2[item8.MaxHealth] = item8;
+		foreach (MonsterPack pack in MonsterPacks) {
+			foreach (Monster alive in pack.AliveMonstersByMaxHealth.Values) {
+				pack.UnknownMonstersByMaxHealth[alive.MaxHealth] = alive;
 			}
-			item7.MonstersAlive2.Clear();
+			pack.AliveMonstersByMaxHealth.Clear();
 		}
 		Monsters.Sort((Monster monster0, Monster monster1) => -((int)monster0.Rarity).CompareTo((int)monster1.Rarity));
-		foreach (Monster monster3 in Monsters) {
-			if (monster3.Pack != null) {
-				(monster3.Pack as MonsterPack)?.MonstersUnknown2.Remove(monster3.MaxHealth);
-				if (monster3.CurHealth > 0.0) {
-					(monster3.Pack as MonsterPack).MonstersAlive2[monster3.MaxHealth] = monster3;
+		foreach (Monster member in Monsters) {
+			if (member.Pack != null) {
+				(member.Pack as MonsterPack)?.UnknownMonstersByMaxHealth.Remove(member.MaxHealth);
+				if (member.CurHealth > 0.0) {
+					(member.Pack as MonsterPack).AliveMonstersByMaxHealth[member.MaxHealth] = member;
 				} else {
-					(monster3.Pack as MonsterPack).MonstersKilled2[monster3.MaxHealth] = monster3;
+					(member.Pack as MonsterPack).KilledMonstersByMaxHealth[member.MaxHealth] = member;
 				}
 			} else {
-				if (monster3.AffixSnoList == null) {
+				if (member.AffixSnoList == null) {
 					continue;
 				}
-				if (monster3.Rarity != ActorRarity.Champion && monster3.Rarity != ActorRarity.Rare) {
-					if (monster3.Rarity != ActorRarity.RareMinion) {
+				if (member.Rarity != ActorRarity.Champion && member.Rarity != ActorRarity.Rare) {
+					if (member.Rarity != ActorRarity.RareMinion) {
 						continue;
 					}
-					if (monster3.SummonerAcdDynamicId != 0) {
+					if (member.SummonerAcdDynamicId != 0) {
 						continue;
 					}
-					string concat = string.Concat(monster3.AffixSnoList.Select((SnoMonsterAffix snoMonsterAffix) => snoMonsterAffix.NameLocalized));
-					MonsterPack? monsterPack2 = MonsterPacks.Find((MonsterPack monsterPack) => (monsterPack as MonsterPack)?.String_1 == concat && monsterPack.MinionSnoMonster == monster3.SnoMonster) as MonsterPack;
-					if (monsterPack2 == null) {
-						foreach (MonsterPack item9 in MonsterPacks) {
-							bool flag5 = true;
-							foreach (SnoMonsterAffix item10 in monster3.AffixSnoList) {
-								if (!item9.AffixSnoList2.Contains(item10)) {
-									flag5 = false;
+					string minionAffixKey = string.Concat(member.AffixSnoList.Select((SnoMonsterAffix snoMonsterAffix) => snoMonsterAffix.NameLocalized));
+					MonsterPack? minionPack = MonsterPacks.Find((MonsterPack monsterPack) => (monsterPack as MonsterPack)?.MinionAffixKey == minionAffixKey && monsterPack.MinionSnoMonster == member.SnoMonster) as MonsterPack;
+					if (minionPack == null) {
+						foreach (MonsterPack candidate in MonsterPacks) {
+							bool hasAllAffixes = true;
+							foreach (SnoMonsterAffix affix in member.AffixSnoList) {
+								if (!candidate.Affixes.Contains(affix)) {
+									hasAllAffixes = false;
 									break;
 								}
 							}
-							if (flag5 && (monsterPack2 == null || item9.LastActive.ElapsedMilliseconds < monsterPack2.LastActive.ElapsedMilliseconds)) {
-								monsterPack2 = item9;
+							if (hasAllAffixes && (minionPack == null || candidate.LastActive.ElapsedMilliseconds < minionPack.LastActive.ElapsedMilliseconds)) {
+								minionPack = candidate;
 								break;
 							}
 						}
-						if (monsterPack2 == null) {
+						if (minionPack == null) {
 							continue;
 						}
-						monsterPack2.String_1 = concat;
-						monsterPack2.MinionSnoMonster = monster3.SnoMonster;
+						minionPack.MinionAffixKey = minionAffixKey;
+						minionPack.MinionSnoMonster = member.SnoMonster;
 					}
-					monsterPack2.MonstersUnknown2.Remove(monster3.MaxHealth);
-					if (monster3.CurHealth > 0.0) {
-						monsterPack2.MonstersAlive2[monster3.MaxHealth] = monster3;
+					minionPack.UnknownMonstersByMaxHealth.Remove(member.MaxHealth);
+					if (member.CurHealth > 0.0) {
+						minionPack.AliveMonstersByMaxHealth[member.MaxHealth] = member;
 					} else {
-						monsterPack2.MonstersKilled2[monster3.MaxHealth] = monster3;
+						minionPack.KilledMonstersByMaxHealth[member.MaxHealth] = member;
 					}
-					monsterPack2.LastActive.Restart();
-					monster3.Pack = monsterPack2;
+					minionPack.LastActive.Restart();
+					member.Pack = minionPack;
 				} else {
-					string string_1 = string.Concat(monster3.AffixSnoList.Select((SnoMonsterAffix snoMonsterAffix) => snoMonsterAffix.NameLocalized));
-					MonsterPack? monsterPack4 = MonsterPacks.Find((MonsterPack monsterPack0) => (monsterPack0 as MonsterPack)?.String_0 == string_1 && monsterPack0.LeadSnoMonster == monster3.SnoMonster) as MonsterPack;
-					if (monsterPack4 == null) {
-						monsterPack4 = new MonsterPack {
-							AffixSnoList2 = monster3.AffixSnoList.ToList(),
-							String_0 = string_1,
-							IsFullChampionPack = (monster3.Rarity == ActorRarity.Champion),
-							LeadSnoMonster = monster3.SnoMonster
+					string leadAffixKey = string.Concat(member.AffixSnoList.Select((SnoMonsterAffix snoMonsterAffix) => snoMonsterAffix.NameLocalized));
+					MonsterPack? leadPack = MonsterPacks.Find((MonsterPack monsterPack0) => (monsterPack0 as MonsterPack)?.LeadAffixKey == leadAffixKey && monsterPack0.LeadSnoMonster == member.SnoMonster) as MonsterPack;
+					if (leadPack == null) {
+						leadPack = new MonsterPack {
+							Affixes = member.AffixSnoList.ToList(),
+							LeadAffixKey = leadAffixKey,
+							IsFullChampionPack = (member.Rarity == ActorRarity.Champion),
+							LeadSnoMonster = member.SnoMonster
 						};
-						MonsterPacks.Add(monsterPack4);
+						MonsterPacks.Add(leadPack);
 					}
-					monsterPack4.MonstersUnknown2.Remove(monster3.MaxHealth);
-					if (monster3.CurHealth > 0.0) {
-						monsterPack4.MonstersAlive2[monster3.MaxHealth] = monster3;
+					leadPack.UnknownMonstersByMaxHealth.Remove(member.MaxHealth);
+					if (member.CurHealth > 0.0) {
+						leadPack.AliveMonstersByMaxHealth[member.MaxHealth] = member;
 					} else {
-						monsterPack4.MonstersKilled2[monster3.MaxHealth] = monster3;
+						leadPack.KilledMonstersByMaxHealth[member.MaxHealth] = member;
 					}
-					monsterPack4.LastActive.Restart();
-					monster3.Pack = monsterPack4;
+					leadPack.LastActive.Restart();
+					member.Pack = leadPack;
 				}
 			}
 		}
-		for (int num12 = MonsterPacks.Count - 1; num12 >= 0; num12--) {
-			MonsterPack monsterPack5 = MonsterPacks[num12] as MonsterPack;
-			if (monsterPack5.LastActive.ElapsedMilliseconds >= 60000 && monsterPack5.MonstersAlive2.Count <= 0) {
-				MonsterPacks.RemoveAt(num12);
+		for (int index = MonsterPacks.Count - 1; index >= 0; index--) {
+			MonsterPack stalePack = MonsterPacks[index] as MonsterPack;
+			if (stalePack.LastActive.ElapsedMilliseconds >= 60000 && stalePack.AliveMonstersByMaxHealth.Count <= 0) {
+				MonsterPacks.RemoveAt(index);
 			}
 		}
-		MonsterHitpointDecrease.Add(num5);
-		foreach (Actor item11 in AllActors.Where((Actor actor0) => actor0.SnoActor.Kind == ActorKind.QuestActivate && actor0.SummonerId != 0)) {
-			foreach (Monster item12 in AliveMonsters) {
-				if (item12.SummonerAcdDynamicId == item11.SummonerId) {
-					(item12 as Monster).IsQuestMonster = true;
+		MonsterHitpointDecrease.Add(monsterHealthLost);
+		foreach (Actor questActor in AllActors.Where((Actor actor0) => actor0.SnoActor.Kind == ActorKind.QuestActivate && actor0.SummonerId != 0)) {
+			foreach (Monster alive in AliveMonsters) {
+				if (alive.SummonerAcdDynamicId == questActor.SummonerId) {
+					(alive as Monster).IsQuestMonster = true;
 				}
 			}
 		}
 		try {
-			EventHandler_0?.Invoke(this, EventArgs.Empty);
-		} catch (Exception exception2) {
-			Logger.LogException(exception2.ToString());
+			OnActorsCollected?.Invoke(this, EventArgs.Empty);
+		} catch (Exception ex) {
+			Logger.LogException(ex.ToString());
 		}
 		return true;
 	}

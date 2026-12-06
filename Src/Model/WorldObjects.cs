@@ -37,13 +37,13 @@ public class Banner(uint id, uint worldId, WorldCoordinate worldCoordinate)
 	}
 }
 
-internal class Door(uint acdid, uint annId2, SnoActor snoActor2) : MapObject(acdid, annId2, snoActor2)
+internal class Door(uint acdid, uint annId, SnoActor snoActor) : MapObject(acdid, annId, snoActor)
 {
 }
 
-public class HeadStone(uint acdid, uint annId3, SnoActor? actor, uint annId2, Player? player) : Actor(acdid, annId3, actor)
+public class HeadStone(uint acdid, uint annId, SnoActor? actor, uint playerActorAnnId, Player? player) : Actor(acdid, annId, actor)
 {
-	public uint PlayerActorAnnId { get; set; } = annId2;
+	public uint PlayerActorAnnId { get; set; } = playerActorAnnId;
 
 	public Player Player { get; set; } = player;
 }
@@ -56,7 +56,7 @@ public class MapObject : Actor, IClickableActor
 
 	public bool? ShouldBeClicked { get; set; }
 
-	public MapObject(uint acdid, uint annId2, SnoActor snoActor2) : base(acdid, annId2, snoActor2)
+	public MapObject(uint acdid, uint annId, SnoActor snoActor) : base(acdid, annId, snoActor)
 	{
 		IsClickable = true;
 	}
@@ -196,13 +196,13 @@ public class Marker(string id, uint worldId, SnoQuest? snoQuest, SnoActor? snoAc
 	?? SnoQuest?.NameLocalized;
 }
 
-public class Monster(uint acdid, uint annId2, SnoActor snoActor2, SnoMonster snoMonster2) : Actor(acdid, annId2, snoActor2)
+public class Monster(uint acdid, uint annId, SnoActor snoActor, SnoMonster snoMonster) : Actor(acdid, annId, snoActor)
 {
-	public SnoMonster SnoMonster { get; set; } = snoMonster2;
+	public SnoMonster SnoMonster { get; set; } = snoMonster;
 
 	public Stopwatch LastSpeak { get; set; }
 
-	public uint UInt32_0 => SnoMonster?.Sno ?? 0;
+	public uint MonsterSno => SnoMonster?.Sno ?? 0;
 
 	public MonsterPack Pack { get; set; }
 
@@ -271,17 +271,17 @@ public class Monster(uint acdid, uint annId2, SnoActor snoActor2, SnoMonster sno
 
 internal class MonsterObstacle : Monster
 {
-	public MonsterObstacle(uint acdid, uint annId2, SnoActor snoActor2) : base(acdid, annId2, snoActor2, SnoData.Monsters.SnoMonsterObstacle)
+	public MonsterObstacle(uint acdid, uint annId, SnoActor snoActor) : base(acdid, annId, snoActor, SnoData.Monsters.SnoMonsterObstacle)
 	{
 		base.MaxHealth = 1.0;
 	}
 }
 
-public class Portal(uint acdid, uint annId, SnoActor snoActor2, SnoArea? snoArea, uint uint_10) : Actor(acdid, annId, snoActor2)
+public class Portal(uint acdid, uint annId, SnoActor snoActor, SnoArea? snoArea, uint targetWorldId) : Actor(acdid, annId, snoActor)
 {
 	public SnoArea TargetArea { get; set; } = snoArea;
 
-	public uint TargetWorldId { get; set; } = uint_10;
+	public uint TargetWorldId { get; set; } = targetWorldId;
 
 	public bool ActorAvailable { get; set; }
 
@@ -316,13 +316,13 @@ public class Shrine : MapObject, IClickableActor
 
 	public bool IsPoolOfReflection => Type == ShrineType.PoolOfReflection;
 
-	public Shrine(uint acdid, uint annId2, ActorShrineTypeInfo actorShrineTypeInfo) : base(acdid, annId2, actorShrineTypeInfo.SnoActor)
+	public Shrine(uint acdid, uint annId, ActorShrineTypeInfo actorShrineTypeInfo) : base(acdid, annId, actorShrineTypeInfo.SnoActor)
 	{
 		Type = actorShrineTypeInfo.Type;
 	}
 }
 
-internal class SkillEffect(uint acdid, uint annId2, SnoActor snoActor2, SkillEffectRule skillEffectRule) : Actor(acdid, annId2, snoActor2)
+internal class SkillEffect(uint acdid, uint annId, SnoActor snoActor, SkillEffectRule skillEffectRule) : Actor(acdid, annId, snoActor)
 {
 	public SkillEffectRule SkillEffectRule { get; } = skillEffectRule;
 }
@@ -333,9 +333,9 @@ internal class TownBanner : Actor
 
 	public bool Usable { get; set; }
 
-	public TownBanner(uint acdid, uint annId2, SnoActor snoActor2) : base(acdid, annId2, snoActor2)
+	public TownBanner(uint acdid, uint annId, SnoActor snoActor) : base(acdid, annId, snoActor)
 	{
-		switch (snoActor2.Sno)
+		switch (snoActor.Sno)
 		{
 		case ActorSnoEnum._banner_player_1:
 		case ActorSnoEnum._banner_player_1_act2:

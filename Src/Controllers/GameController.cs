@@ -6,7 +6,7 @@ namespace RiftAssistant.Controllers;
 
 public class GameController
 {
-	public GameDifficulty GameDifficulty => CoreCollector.Unknown;
+	public GameDifficulty GameDifficulty => CoreCollector.CurrentDifficulty;
 
 	public long CurrentRealTimeMilliseconds => CoreCollector.CurrentRealTimeTicks / 10000;
 
@@ -64,7 +64,7 @@ public class GameController
 
 	public bool IsGoblinOnScreen => CoreCollector.ActorCollector.IsGoblinOnScreen;
 
-	public MonsterPriority MaxPriorityOnScreen => CoreCollector.ActorCollector.MonsterPriority_0;
+	public MonsterPriority MaxPriorityOnScreen => CoreCollector.ActorCollector.MaxPriorityOnScreen;
 
 	public Actor[] Actors => CoreCollector.actorsSnapshot;
 
@@ -98,11 +98,11 @@ public class GameController
 
 	public double ExperiencePerHourToday => CoreCollector.CurrentHeroToday.GainedExperiencePerHourPlay;
 
-	public Monster? SelectedMonster1 => CoreCollector.ActorCollector.IMonster_0;
+	public Monster? SelectedMonster1 => CoreCollector.ActorCollector.SelectedMonster1;
 
-	public Monster? SelectedMonster2 => CoreCollector.ActorCollector.IMonster_1;
+	public Monster? SelectedMonster2 => CoreCollector.ActorCollector.SelectedMonster2;
 
-	public Actor? SelectedActor => CoreCollector.ActorCollector.IActor_0;
+	public Actor? SelectedActor => CoreCollector.ActorCollector.SelectedActor;
 
 	public IStatTracker? CurrentAccountTotalOnCurrentDifficulty => CoreCollector.CurrentAccountTotalOnCurrentDifficulty;
 

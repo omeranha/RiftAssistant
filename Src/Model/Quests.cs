@@ -21,54 +21,54 @@ internal sealed class Quests
 	internal Quests()
 	{
 		Type typeFromHandle = typeof(StringListSnoEnum);
-		string[] array = SnoResourceHelper.GetQuests().Split('\n');
-		int num = 0;
-		while (num < array.Length)
+		string[] lines = SnoResourceHelper.GetQuests().Split('\n');
+		int lineIndex = 0;
+		while (lineIndex < lines.Length)
 		{
-			string text = array[num];
-			num++;
-			if (text.StartsWith("//", ignoreCase: false, CultureInfo.InvariantCulture) || string.IsNullOrEmpty(text))
+			string line = lines[lineIndex];
+			lineIndex++;
+			if (line.StartsWith("//", ignoreCase: false, CultureInfo.InvariantCulture) || string.IsNullOrEmpty(line))
 			{
 				continue;
 			}
-			if (text.EndsWith("\r"))
+			if (line.EndsWith("\r"))
 			{
-				text = text.Substring(0, text.Length - 1);
+				line = line.Substring(0, line.Length - 1);
 			}
-			string[] array2 = text.Split('\t');
-			string string_ = array2[0];
-			uint num2 = uint.Parse(array2[1], CultureInfo.InvariantCulture);
-			uint num3 = uint.Parse(array2[2], CultureInfo.InvariantCulture);
-			if (!Enum.IsDefined(typeFromHandle, num3))
+			string[] columns = line.Split('\t');
+			string code = columns[0];
+			uint questSno = uint.Parse(columns[1], CultureInfo.InvariantCulture);
+			uint stringListSno = uint.Parse(columns[2], CultureInfo.InvariantCulture);
+			if (!Enum.IsDefined(typeFromHandle, stringListSno))
 			{
 				continue;
 			}
-			StringListSnoEnum snoEnum = (StringListSnoEnum)num3;
-			int num4 = int.Parse(array2[3], CultureInfo.InvariantCulture);
-			string? stringByCode = SnoData.Strings.GetStringByCode(snoEnum, "Name");
-			string? stringByCode2 = SnoData.Strings.GetStringByCode(snoEnum, "Description");
-			string? stringByCode3 = SnoData.Strings.GetStringByCode(snoEnum, "UnassignedStepBNetTitle");
-			string? stringByCodeEnglish = SnoData.Strings.GetStringByCodeEnglish(snoEnum, "Name");
-			string? stringByCodeEnglish2 = SnoData.Strings.GetStringByCodeEnglish(snoEnum, "Description");
-			string? stringByCodeEnglish3 = SnoData.Strings.GetStringByCodeEnglish(snoEnum, "UnassignedStepBNetTitle");
-			QuestType questType = (QuestType)Enum.Parse(typeof(QuestType), array2[5], ignoreCase: true);
-			QuestEventType questEventType_ = (QuestEventType)Enum.Parse(typeof(QuestEventType), array2[6], ignoreCase: true);
-			int num5 = int.Parse(array2[7]);
-			int int_ = int.Parse(array2[8]);
-			BountyAct bountyAct_ = BountyAct.None;
-			BountyType bountyType_ = BountyType.None;
-			SnoArea? isnoArea_ = null;
+			StringListSnoEnum snoEnum = (StringListSnoEnum)stringListSno;
+			int actNumber = int.Parse(columns[3], CultureInfo.InvariantCulture);
+			string? nameLocalized = SnoData.Strings.GetStringByCode(snoEnum, "Name");
+			string? descriptionLocalized = SnoData.Strings.GetStringByCode(snoEnum, "Description");
+			string? unassignedTitleLocalized = SnoData.Strings.GetStringByCode(snoEnum, "UnassignedStepBNetTitle");
+			string? nameEnglish = SnoData.Strings.GetStringByCodeEnglish(snoEnum, "Name");
+			string? descriptionEnglish = SnoData.Strings.GetStringByCodeEnglish(snoEnum, "Description");
+			string? unassignedTitleEnglish = SnoData.Strings.GetStringByCodeEnglish(snoEnum, "UnassignedStepBNetTitle");
+			QuestType questType = (QuestType)Enum.Parse(typeof(QuestType), columns[5], ignoreCase: true);
+			QuestEventType questEventType = (QuestEventType)Enum.Parse(typeof(QuestEventType), columns[6], ignoreCase: true);
+			int stepCount = int.Parse(columns[7]);
+			int unassignedStepId = int.Parse(columns[8]);
+			BountyAct bountyAct = BountyAct.None;
+			BountyType bountyType = BountyType.None;
+			SnoArea? bountySnoArea = null;
 			if (questType == QuestType.Bounty)
 			{
-				array2 = array[num].Split('\t');
-				num++;
-				bountyAct_ = (BountyAct)Enum.Parse(typeof(BountyAct), array2[0], ignoreCase: true);
-				bountyType_ = (BountyType)Enum.Parse(typeof(BountyType), array2[1], ignoreCase: true);
-				isnoArea_ = SnoData.Areas.GetSnoArea(uint.Parse(array2[2], CultureInfo.InvariantCulture));
-				num++;
+				columns = lines[lineIndex].Split('\t');
+				lineIndex++;
+				bountyAct = (BountyAct)Enum.Parse(typeof(BountyAct), columns[0], ignoreCase: true);
+				bountyType = (BountyType)Enum.Parse(typeof(BountyType), columns[1], ignoreCase: true);
+				bountySnoArea = SnoData.Areas.GetSnoArea(uint.Parse(columns[2], CultureInfo.InvariantCulture));
+				lineIndex++;
 			}
-			SnoAct? snoAct = ((num4 > 0) ? SnoData.Areas.AllActs[num4 - 1] : null);
-			SnoQuest snoQuest = new SnoQuest(string_, num2, snoAct, stringByCode, stringByCodeEnglish, stringByCode2, stringByCodeEnglish2, questType, questEventType_, int_, stringByCode3, stringByCodeEnglish3, bountyAct_, bountyType_, isnoArea_);
+			SnoAct? snoAct = ((actNumber > 0) ? SnoData.Areas.AllActs[actNumber - 1] : null);
+			SnoQuest snoQuest = new SnoQuest(code, questSno, snoAct, nameLocalized, nameEnglish, descriptionLocalized, descriptionEnglish, questType, questEventType, unassignedStepId, unassignedTitleLocalized, unassignedTitleEnglish, bountyAct, bountyType, bountySnoArea);
 			if (snoAct != null)
 			{
 				if (snoQuest.Type == QuestType.MainQuest)
@@ -80,24 +80,24 @@ internal sealed class Quests
 					snoAct.Bounties.Add(snoQuest);
 				}
 			}
-			for (int i = 0; i < num5; i++)
+			for (int i = 0; i < stepCount; i++)
 			{
-				text = array[num];
-				num++;
-				if (!text.StartsWith("//", ignoreCase: false, CultureInfo.InvariantCulture) && !string.IsNullOrEmpty(text))
+				line = lines[lineIndex];
+				lineIndex++;
+				if (!line.StartsWith("//", ignoreCase: false, CultureInfo.InvariantCulture) && !string.IsNullOrEmpty(line))
 				{
-					array2 = text.Split('\t');
-					uint uint_ = uint.Parse(array2[1]);
-					string? stringByCode4 = SnoData.Strings.GetStringByCode(snoEnum, "Step" + uint_.ToString("D", CultureInfo.InvariantCulture) + "Splash");
-					string? stringByCodeEnglish4 = SnoData.Strings.GetStringByCodeEnglish(snoEnum, "Step" + uint_.ToString("D", CultureInfo.InvariantCulture) + "Splash");
-					string? stringByCode5 = SnoData.Strings.GetStringByCode(snoEnum, "Step" + uint_.ToString("D", CultureInfo.InvariantCulture) + "BNetTitle");
-					string? stringByCodeEnglish5 = SnoData.Strings.GetStringByCodeEnglish(snoEnum, "Step" + uint_.ToString("D", CultureInfo.InvariantCulture) + "BNetTitle");
-					string? stringByCode6 = SnoData.Strings.GetStringByCode(snoEnum, "Step" + uint_.ToString("D", CultureInfo.InvariantCulture) + "BNetText");
-					string? stringByCodeEnglish6 = SnoData.Strings.GetStringByCodeEnglish(snoEnum, "Step" + uint_.ToString("D", CultureInfo.InvariantCulture) + "BNetText");
-					snoQuest.AddStep(new SnoQuestStep(snoQuest, uint_, stringByCode4, stringByCodeEnglish4, stringByCode5, stringByCodeEnglish5, stringByCode6, stringByCodeEnglish6));
+					columns = line.Split('\t');
+					uint stepId = uint.Parse(columns[1]);
+					string? stepSplashLocalized = SnoData.Strings.GetStringByCode(snoEnum, "Step" + stepId.ToString("D", CultureInfo.InvariantCulture) + "Splash");
+					string? stepSplashEnglish = SnoData.Strings.GetStringByCodeEnglish(snoEnum, "Step" + stepId.ToString("D", CultureInfo.InvariantCulture) + "Splash");
+					string? stepTitleLocalized = SnoData.Strings.GetStringByCode(snoEnum, "Step" + stepId.ToString("D", CultureInfo.InvariantCulture) + "BNetTitle");
+					string? stepTitleEnglish = SnoData.Strings.GetStringByCodeEnglish(snoEnum, "Step" + stepId.ToString("D", CultureInfo.InvariantCulture) + "BNetTitle");
+					string? stepTextLocalized = SnoData.Strings.GetStringByCode(snoEnum, "Step" + stepId.ToString("D", CultureInfo.InvariantCulture) + "BNetText");
+					string? stepTextEnglish = SnoData.Strings.GetStringByCodeEnglish(snoEnum, "Step" + stepId.ToString("D", CultureInfo.InvariantCulture) + "BNetText");
+					snoQuest.AddStep(new SnoQuestStep(snoQuest, stepId, stepSplashLocalized, stepSplashEnglish, stepTitleLocalized, stepTitleEnglish, stepTextLocalized, stepTextEnglish));
 				}
 			}
-			all.Add(num2, snoQuest);
+			all.Add(questSno, snoQuest);
 		}
 	}
 }

@@ -11,7 +11,7 @@ namespace RiftAssistant.Engine;
 internal class D3Memory
 {
 
-	private int int_44;
+	private int lastGameTick;
 
 	private Stopwatch stopwatch = new();
 
@@ -35,9 +35,9 @@ internal class D3Memory
 
 	public string? ServerGateway;
 
-	private int int_45 = -1;
+	private int lastLatencyHead = -1;
 
-	private int int_46 = -1;
+	private int lastLatencyTail = -1;
 
 	public static int ObjectManager_SizeOf { get; } = 2976;
 
@@ -93,7 +93,7 @@ internal class D3Memory
 
 	public static int Offset_Player_FloatingNumbers { get; } = 41496;
 
-	public static int FloatingNumAllocatorOffset2 { get; } = 32;
+	public static int FloatingNumberAllocatorOffset { get; } = 32;
 
 	public static int Offset_CircularBuffer_Free { get; } = 41800;
 
@@ -189,26 +189,26 @@ internal class D3Memory
 		WaypointManagerAddress = 0;
 		SelectedActor1_AcdId = 0;
 		SelectedActor2_AcdId = 0;
-		int_44 = 0;
-		int_45 = -1;
-		int_46 = -1;
+		lastGameTick = 0;
+		lastLatencyHead = -1;
+		lastLatencyTail = -1;
 		stopwatch.Reset();
 	}
 
 	public string ReadGameServerIP()
 	{
-		string text = GameWindowManager.ReadString(CoreCollector.HeapScanner.ObjectManagerAddress + Offset_ObjectManager_GameServerAddress, 128, Encoding.ASCII, true);
-		if (!text.Contains(":")) {
-			return text;
+		string serverAddress = GameWindowManager.ReadString(CoreCollector.HeapScanner.ObjectManagerAddress + Offset_ObjectManager_GameServerAddress, 128, Encoding.ASCII, true);
+		if (!serverAddress.Contains(":")) {
+			return serverAddress;
 		}
-		return text.Split(':')[0];
+		return serverAddress.Split(':')[0];
 	}
 
 	public void Update()
 	{
-		int num = GameWindowManager.Read<int>(CoreCollector.HeapScanner.ObjectManagerAddress + Offset_ObjectManager_InGameFlag);
-		ObjectManager_GameState_HasValue = num == 1 || num == 6;
-		GameState_Value_IsChallengeRiftGame = num == 6;
+		int inGameFlag = GameWindowManager.Read<int>(CoreCollector.HeapScanner.ObjectManagerAddress + Offset_ObjectManager_InGameFlag);
+		ObjectManager_GameState_HasValue = inGameFlag == 1 || inGameFlag == 6;
+		GameState_Value_IsChallengeRiftGame = inGameFlag == 6;
 		IsUiHidden = (GameWindowManager.Read<int>(AddressList.UiIsHiddenFlagAddress, true) & 0x400000) != 0;
 		RenderTick = GameWindowManager.Read<int>(CoreCollector.HeapScanner.ObjectManagerAddress + Offset_ObjectManager_RenderTick);
 		if (!isOnPTR.HasValue) {
@@ -237,18 +237,18 @@ internal class D3Memory
 			if (GameState_RiftProgressAccumulated_Value > MaxQuestProgress) {
 				GameState_RiftProgressAccumulated_Value = MaxQuestProgress;
 			}
-			long num2 = GameWindowManager.Read<long>(CoreCollector.HeapScanner.ObjectManagerAddress + Offset_ObjectManager_TimedEvents);
-			long num3 = GameWindowManager.Read<long>(num2);
-			int num4 = 0;
-			while (num3 != 0L && num3 != uint.MaxValue && num4 < 1000) {
-				if (GameWindowManager.Read<int>(num3) != 382698) {
-					num4++;
-					num3 = GameWindowManager.Read<long>(num3 + 16);
+			long timedEventsAddress = GameWindowManager.Read<long>(CoreCollector.HeapScanner.ObjectManagerAddress + Offset_ObjectManager_TimedEvents);
+			long timedEventNode = GameWindowManager.Read<long>(timedEventsAddress);
+			int visitedNodeCount = 0;
+			while (timedEventNode != 0L && timedEventNode != uint.MaxValue && visitedNodeCount < 1000) {
+				if (GameWindowManager.Read<int>(timedEventNode) != 382698) {
+					visitedNodeCount++;
+					timedEventNode = GameWindowManager.Read<long>(timedEventNode + 16);
 					continue;
 				}
-				CurrentTimedEventStartTick = GameWindowManager.Read<int>(num3 + 4);
-				CurrentTimedEventEndTick = GameWindowManager.Read<int>(num3 + 8);
-				CurrentTimedEventEndTickMod = GameWindowManager.Read<int>(num3 + 12);
+				CurrentTimedEventStartTick = GameWindowManager.Read<int>(timedEventNode + 4);
+				CurrentTimedEventEndTick = GameWindowManager.Read<int>(timedEventNode + 8);
+				CurrentTimedEventEndTickMod = GameWindowManager.Read<int>(timedEventNode + 12);
 				break;
 			}
 		}
@@ -257,58 +257,58 @@ internal class D3Memory
 		if (ObjectManager_GameState_HasValue) {
 			ActMapCurrentAct = (BountyAct)GameWindowManager.Read<int>(AddressList.SelectedActOnMap, true);
 			GameDifficulty = (GameDifficulty)GameWindowManager.Read<int>(ObjectManagerStorageAddress + Offset_Storage_GameDifficulty);
-			int num5 = GameWindowManager.Read<int>(ObjectManagerStorageAddress + Offset_Storage_GameTick);
+			int currentGameTick = GameWindowManager.Read<int>(ObjectManagerStorageAddress + Offset_Storage_GameTick);
 			if (GameState_Paused_Value == 0) {
-				if (int_44 == num5 && stopwatch != null) {
-					GameTick = num5 + (int)Math.Floor((double)stopwatch.ElapsedMilliseconds * 60.0 / 1000.0);
+				if (lastGameTick == currentGameTick && stopwatch != null) {
+					GameTick = currentGameTick + (int)Math.Floor((double)stopwatch.ElapsedMilliseconds * 60.0 / 1000.0);
 				} else {
 					stopwatch.Restart();
-					GameTick = num5;
+					GameTick = currentGameTick;
 				}
-				int_44 = num5;
+				lastGameTick = currentGameTick;
 			} else {
-				GameTick = num5;
-				int_44 = num5;
+				GameTick = currentGameTick;
+				lastGameTick = currentGameTick;
 				stopwatch.Restart();
 			}
-			int num6 = GameWindowManager.Read<int>(CoreCollector.HeapScanner.PlayerAddress + Offset_CircularBuffer_Free);
-			int num7 = GameWindowManager.Read<int>(CoreCollector.HeapScanner.PlayerAddress + Offset_CircularBuffer_Head);
-			int num8 = GameWindowManager.Read<int>(CoreCollector.HeapScanner.PlayerAddress + Offset_CircularBuffer_Tail);
-			int num9 = GameWindowManager.Read<int>(CoreCollector.HeapScanner.PlayerAddress + Offset_CircularBuffer_Used);
-			if (num9 > 0 && (int_45 != num7 || int_46 != num8)) {
-				int_45 = num7;
-				int_46 = num8;
+			int bufferFree = GameWindowManager.Read<int>(CoreCollector.HeapScanner.PlayerAddress + Offset_CircularBuffer_Free);
+			int bufferHead = GameWindowManager.Read<int>(CoreCollector.HeapScanner.PlayerAddress + Offset_CircularBuffer_Head);
+			int bufferTail = GameWindowManager.Read<int>(CoreCollector.HeapScanner.PlayerAddress + Offset_CircularBuffer_Tail);
+			int bufferUsed = GameWindowManager.Read<int>(CoreCollector.HeapScanner.PlayerAddress + Offset_CircularBuffer_Used);
+			if (bufferUsed > 0 && (lastLatencyHead != bufferHead || lastLatencyTail != bufferTail)) {
+				lastLatencyHead = bufferHead;
+				lastLatencyTail = bufferTail;
 				AverageLatency = 0.0;
-				int num10 = int_45;
-				int num11 = 0;
-				while (num10 != int_46 && num11 < 100) {
-					num11++;
-					int num12 = GameWindowManager.Read<int>(CoreCollector.HeapScanner.PlayerAddress + Offset_CircularBuffer_Buffer + num10 * 4);
-					AverageLatency += num12;
-					num10 = (num10 + 1) % (num9 + num6);
-					if (num10 == num8) {
-						CurrentLatency = num12;
+				int bufferIndex = lastLatencyHead;
+				int samplesRead = 0;
+				while (bufferIndex != lastLatencyTail && samplesRead < 100) {
+					samplesRead++;
+					int latencySample = GameWindowManager.Read<int>(CoreCollector.HeapScanner.PlayerAddress + Offset_CircularBuffer_Buffer + bufferIndex * 4);
+					AverageLatency += latencySample;
+					bufferIndex = (bufferIndex + 1) % (bufferUsed + bufferFree);
+					if (bufferIndex == bufferTail) {
+						CurrentLatency = latencySample;
 					}
 				}
-				AverageLatency = Math.Truncate(AverageLatency / (double)num9);
+				AverageLatency = Math.Truncate(AverageLatency / (double)bufferUsed);
 			}
-			FloatingNumberAllocator.Snapshot(CoreCollector.HeapScanner.PlayerAddress + Offset_Player_FloatingNumbers + FloatingNumAllocatorOffset2);
+			FloatingNumberAllocator.Snapshot(CoreCollector.HeapScanner.PlayerAddress + Offset_Player_FloatingNumbers + FloatingNumberAllocatorOffset);
 		} else {
 			GameTick = 1;
 			GameDifficulty = GameDifficulty.unknown;
 		}
-		long num13 = GameWindowManager.Read<long>(CoreCollector.HeapScanner.ObjectManagerAddress + Offset_ObjectManager_Actors);
-		long num14 = GameWindowManager.Read<long>(CoreCollector.HeapScanner.ObjectManagerAddress + Offset_ObjectManager_Worlds);
-		long num15 = GameWindowManager.Read<long>(CoreCollector.HeapScanner.ObjectManagerAddress + Offset_ObjectManager_Scenes);
-		long num16 = GameWindowManager.Read<long>(ObjectManagerStorageAddress + Offset_Storage_FastAttrib);
-		long num17 = GameWindowManager.Read<long>(num16 + Offset_FastAttrib_FastAttribGroups);
-		AttribAllocator.Snapshot(num16); // Offset_FastAttrib_BucketAllocator1 == 0?
-		long num18 = GameWindowManager.Read<long>(CoreCollector.HeapScanner.AcdManagerAddress + CoreCollector.HeapScanner.AcdManager_ACDs_Offset);
-		ACDContainer.Snapshot(num18);
-		ActorContainer.Snapshot(num13);
-		FastAttribGroupContainer.Snapshot(num17);
-		WorldContainer.Snapshot(num14);
-		SceneContainer.Snapshot(num15);
+		long actorsAddress = GameWindowManager.Read<long>(CoreCollector.HeapScanner.ObjectManagerAddress + Offset_ObjectManager_Actors);
+		long worldsAddress = GameWindowManager.Read<long>(CoreCollector.HeapScanner.ObjectManagerAddress + Offset_ObjectManager_Worlds);
+		long scenesAddress = GameWindowManager.Read<long>(CoreCollector.HeapScanner.ObjectManagerAddress + Offset_ObjectManager_Scenes);
+		long fastAttribAddress = GameWindowManager.Read<long>(ObjectManagerStorageAddress + Offset_Storage_FastAttrib);
+		long fastAttribGroupsAddress = GameWindowManager.Read<long>(fastAttribAddress + Offset_FastAttrib_FastAttribGroups);
+		AttribAllocator.Snapshot(fastAttribAddress); // Offset_FastAttrib_BucketAllocator1 == 0?
+		long acdsAddress = GameWindowManager.Read<long>(CoreCollector.HeapScanner.AcdManagerAddress + CoreCollector.HeapScanner.AcdManager_ACDs_Offset);
+		ACDContainer.Snapshot(acdsAddress);
+		ActorContainer.Snapshot(actorsAddress);
+		FastAttribGroupContainer.Snapshot(fastAttribGroupsAddress);
+		WorldContainer.Snapshot(worldsAddress);
+		SceneContainer.Snapshot(scenesAddress);
 		UIManagerAddress = GameWindowManager.Read<long>(CoreCollector.HeapScanner.ObjectManagerAddress + Offset_ObjectManager_UIManager);
 		QuestManagerAddress = GameWindowManager.Read<long>(ObjectManagerStorageAddress + Offset_Storage_QuestManager);
 		WaypointManagerAddress = GameWindowManager.Read<long>(ObjectManagerStorageAddress + Offset_Storage_WaypointManager);

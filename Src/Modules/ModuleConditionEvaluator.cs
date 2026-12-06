@@ -58,15 +58,15 @@ internal class ModuleConditionEvaluator
 		if (module.transparents != null) {
 			if (!shouldBeVisible) {
 				if (module.opacity >= 1f) {
-					module.long_0 = CoreCollector.CurrentRealTimeTicks + (module.int_1 - 1) * 10000;
+					module.fadeEndTicks = CoreCollector.CurrentRealTimeTicks + (module.fadeOutMs - 1) * 10000;
 				}
 			} else if (module.opacity <= 0f) {
-				module.long_0 = CoreCollector.CurrentRealTimeTicks + (module.int_0 - 1) * 10000;
+				module.fadeEndTicks = CoreCollector.CurrentRealTimeTicks + (module.fadeInMs - 1) * 10000;
 			}
 
 			if (!shouldBeVisible) {
-				if (!(module.opacity <= 0f) && module.bool_1) {
-					module.opacity = (float)(module.long_0 - CoreCollector.CurrentRealTimeTicks) / 10000f / (float)module.int_1;
+				if (!(module.opacity <= 0f) && module.fadeOutEnabled) {
+					module.opacity = (float)(module.fadeEndTicks - CoreCollector.CurrentRealTimeTicks) / 10000f / (float)module.fadeOutMs;
 					for (int i = 0; i < module.transparents.Length; i++) {
 						module.transparents[i].Opacity = module.opacity;
 					}
@@ -84,7 +84,7 @@ internal class ModuleConditionEvaluator
 				return true;
 			}
 
-			module.opacity = ((module.long_0 > CoreCollector.CurrentRealTimeTicks) ? (1f - (float)(module.long_0 - CoreCollector.CurrentRealTimeTicks) / 10000f / (float)module.int_0) : 1f);
+			module.opacity = ((module.fadeEndTicks > CoreCollector.CurrentRealTimeTicks) ? (1f - (float)(module.fadeEndTicks - CoreCollector.CurrentRealTimeTicks) / 10000f / (float)module.fadeInMs) : 1f);
 			for (int k = 0; k < module.transparents.Length; k++) {
 				module.transparents[k].Opacity = module.opacity;
 			}
@@ -108,19 +108,19 @@ internal class ModuleConditionEvaluator
 			return false;
 		}
 		if (requiredBuffPowers != null) {
-			bool flag = false;
+			bool hasRequiredBuff = false;
 			for (int i = 0; i < requiredBuffPowers.Length; i++) {
 				SnoPower snoPower = requiredBuffPowers[i];
 				Buff? buff = CoreCollector.LocalPlayer.Powers.GetBuff(snoPower.Sno);
 				if (buff != null && buff.Active) {
-					int num = requiredBuffStacks[i];
-					if (num == -1 || buff.IconCounts[num] >= 1) {
-						flag = true;
+					int iconIndex = requiredBuffStacks[i];
+					if (iconIndex == -1 || buff.IconCounts[iconIndex] >= 1) {
+						hasRequiredBuff = true;
 						break;
 					}
 				}
 			}
-			if (!flag) {
+			if (!hasRequiredBuff) {
 				return false;
 			}
 		}

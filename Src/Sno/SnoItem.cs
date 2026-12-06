@@ -81,7 +81,7 @@ public sealed class SnoItem
 	{
 		get {
 			if (Mods != null) {
-				SnoItemMod? snoItemMod = Array.Find(Mods, (SnoItemMod snoItemMod0) => snoItemMod0.Attribute?.Code == "Item_Power_Passive");
+				SnoItemMod? snoItemMod = Array.Find(Mods, (SnoItemMod mod) => mod.Attribute?.Code == "Item_Power_Passive");
 				if (snoItemMod != null) {
 					return SnoData.Powers.GetBySno(snoItemMod.Modifier);
 				}
@@ -105,12 +105,12 @@ public sealed class SnoItem
 		return type?.Code is "Weapon" or "Armor" or "Jewelry" or "Offhand";
 	}
 
-	internal SnoItem(uint sno, uint baseItemSno, uint setItemBonusesSno, SnoActor snoActor2, uint prefixStringSno, uint suffixStringSno, int level, SnoItemType? snoItemType2, int stackSize, int goldPrice, int unsocketPrice, int requiredLevel, int itemWidth, int itemHeight, string code, string nameLocalized, string nameEnglish, string mainGroupCode, string[]? groupCodes, ItemLocation itemLocation, ItemLocation itemLocation2, int dropWeight, int dropSmartDemonHunter, int dropSmartBarbarian, int dropSmartWizard, int dropSmartWitchDoctor, int dropSmartMonk, int dropSmartCrusader, ItemCraftQuality itemCraftQuality)
+	internal SnoItem(uint sno, uint baseItemSno, uint setItemBonusesSno, SnoActor snoActor, uint prefixStringSno, uint suffixStringSno, int level, SnoItemType? snoItemType, int stackSize, int goldPrice, int unsocketPrice, int requiredLevel, int itemWidth, int itemHeight, string code, string nameLocalized, string nameEnglish, string mainGroupCode, string[]? groupCodes, ItemLocation itemLocation, ItemLocation itemLocation2, int dropWeight, int dropSmartDemonHunter, int dropSmartBarbarian, int dropSmartWizard, int dropSmartWitchDoctor, int dropSmartMonk, int dropSmartCrusader, ItemCraftQuality itemCraftQuality)
 	{
 		Sno = sno;
 		BaseItemSno = baseItemSno;
 		SetItemBonusesSno = setItemBonusesSno;
-		SnoActor = snoActor2;
+		SnoActor = snoActor;
 		PrefixStringSno = prefixStringSno;
 		SuffixStringSno = suffixStringSno;
 		Level = level;
@@ -121,7 +121,7 @@ public sealed class SnoItem
 		NameEnglish = nameEnglish;
 		MainGroupCode = mainGroupCode;
 		GroupCodes = groupCodes;
-		SnoItemType = snoItemType2;
+		SnoItemType = snoItemType;
 		StackSize = stackSize;
 		GoldPrice = goldPrice;
 		UnsocketPrice = unsocketPrice;

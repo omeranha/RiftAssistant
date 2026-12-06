@@ -15,7 +15,7 @@ internal sealed class Powers
 
 	private readonly Dictionary<string, SnoPower> all = [];
 
-	private readonly Dictionary<ulong, (int, uint)>[] dictionary_2 =
+	private readonly Dictionary<ulong, (int, uint)>[] tagValuesByRune =
 	[
 		[],
 		[],
@@ -24,7 +24,7 @@ internal sealed class Powers
 		[]
 	];
 
-	private readonly Dictionary<ulong, int>[] dictionary_3 =
+	private readonly Dictionary<ulong, int>[] tagFormulasByRune =
 	[
 		[],
 		[],
@@ -33,7 +33,7 @@ internal sealed class Powers
 		[]
 	];
 
-	private readonly List<float[]> list_0 = [];
+	private readonly List<float[]> formulaTables = [];
 
 	private static readonly int[] iconIndexes = new int[6];
 
@@ -57,7 +57,7 @@ internal sealed class Powers
 
 	public (int, uint)? GetTagValue(int index, ulong key)
 	{
-		if (dictionary_2[index].TryGetValue(key, out var value)) {
+		if (tagValuesByRune[index].TryGetValue(key, out var value)) {
 			return value;
 		}
 		return null;
@@ -65,7 +65,7 @@ internal sealed class Powers
 
 	public int? GetTagFormula(int index, ulong key)
 	{
-		if (dictionary_3[index].TryGetValue(key, out var value))
+		if (tagFormulasByRune[index].TryGetValue(key, out var value))
 		{
 			return value;
 		}
@@ -74,64 +74,64 @@ internal sealed class Powers
 
 	public float[] GetFormulaTable(int index)
 	{
-		return list_0[index];
+		return formulaTables[index];
 	}
 
 	public void ClearFormulaTable()
 	{
-		list_0.Clear();
+		formulaTables.Clear();
 	}
 
 	public int FormulaTableCount()
 	{
-		return list_0.Count;
+		return formulaTables.Count;
 	}
 
 	public void AddFormulaTable(float[] table)
 	{
-		list_0.Add(table);
+		formulaTables.Add(table);
 	}
 
 	internal Powers()
 	{
 		FormulaData = File.ReadAllBytes(GameDataCache.PathOf("power_formula_data.bin"));
-		using (MemoryStream stream_ = new(File.ReadAllBytes(GameDataCache.PathOf("gamebalance_power_formulas.bin"))))
+		using (MemoryStream formulaStream = new(File.ReadAllBytes(GameDataCache.PathOf("gamebalance_power_formulas.bin"))))
 		{
-			DataReader dataReader = new(stream_);
+			DataReader dataReader = new(formulaStream);
 			while (dataReader.Stream.Position < dataReader.Stream.Length)
 			{
 				dataReader.ReadString();
-				int num = dataReader.ReadPackedInt32();
-				float[] array = new float[num];
-				for (int i = 0; i < num; i++)
+				int formulaLength = dataReader.ReadPackedInt32();
+				float[] formula = new float[formulaLength];
+				for (int i = 0; i < formulaLength; i++)
 				{
-					array[i] = dataReader.ReadSingle();
+					formula[i] = dataReader.ReadSingle();
 				}
-				list_0.Add(array);
+				formulaTables.Add(formula);
 			}
 		}
-		List<SnoPower> list = [];
-		using (DataReader dataReader2 = new(File.ReadAllBytes(GameDataCache.PathOf("powers.bin"))))
+		List<SnoPower> synergyPowers = [];
+		using (DataReader powersReader = new(File.ReadAllBytes(GameDataCache.PathOf("powers.bin"))))
 		{
-			while (dataReader2.Stream.Position < dataReader2.Stream.Length)
+			while (powersReader.Stream.Position < powersReader.Stream.Length)
 			{
-				uint num2 = dataReader2.ReadUInt32();
-				string text = dataReader2.ReadString();
-				string? text2 = SnoData.Strings.GetStringByCode(StringListSnoEnum._powers, text + "_name");
-				if (string.IsNullOrEmpty(text2))
+				uint powerSno = powersReader.ReadUInt32();
+				string powerCode = powersReader.ReadString();
+				string? powerName = SnoData.Strings.GetStringByCode(StringListSnoEnum._powers, powerCode + "_name");
+				if (string.IsNullOrEmpty(powerName))
 				{
-					text2 = null;
+					powerName = null;
 				}
-				string? text3 = SnoData.Strings.GetStringByCodeEnglish(StringListSnoEnum._powers, text + "_name");
-				if (string.IsNullOrEmpty(text3))
+				string? powerCategory = SnoData.Strings.GetStringByCodeEnglish(StringListSnoEnum._powers, powerCode + "_name");
+				if (string.IsNullOrEmpty(powerCategory))
 				{
-				 text3 = null;
+				 powerCategory = null;
 				}
-				SnoPower snoPower = Create(text, text2, text3, num2);
+				SnoPower snoPower = Create(powerCode, powerName, powerCategory, powerSno);
 				for (int j = 0; j < 32; j++)
 				{
-					string text4 = text + "_" + j.ToString("D", CultureInfo.InvariantCulture);
-					string? stringByCode = SnoData.Strings.GetStringByCode(StringListSnoEnum._bufftooltips, text4);
+					string buffTooltipCode = powerCode + "_" + j.ToString("D", CultureInfo.InvariantCulture);
+					string? stringByCode = SnoData.Strings.GetStringByCode(StringListSnoEnum._bufftooltips, buffTooltipCode);
 					if (!string.IsNullOrEmpty(stringByCode))
 					{
 						stringByCode = SnoData.ReplaceNewlines(stringByCode);
@@ -139,129 +139,129 @@ internal sealed class Powers
 						{
 							snoPower.Icons[j].Exists = true;
 							snoPower.Icons[j].TitleLocalized = stringByCode;
-							snoPower.Icons[j].DescriptionLocalized = SnoData.ReplaceNewlines(SnoData.Strings.GetStringByCode(StringListSnoEnum._bufftooltips, text4 + "_desc"));
+							snoPower.Icons[j].DescriptionLocalized = SnoData.ReplaceNewlines(SnoData.Strings.GetStringByCode(StringListSnoEnum._bufftooltips, buffTooltipCode + "_desc"));
 						}
 					}
 				}
-				bool flag = true;
+				bool registerTags = true;
 				for (int k = 0; k < 5; k++)
 				{
-					int num3 = dataReader2.ReadPackedInt32();
-					for (int l = 0; l < num3; l++)
+					int tagCount = powersReader.ReadPackedInt32();
+					for (int l = 0; l < tagCount; l++)
 					{
-						int num4 = dataReader2.ReadByte();
-						uint num5 = dataReader2.ReadUInt32();
-						if (num4 != 4)
+						int tagType = powersReader.ReadByte();
+						uint tagKey = powersReader.ReadUInt32();
+						if (tagType != 4)
 						{
-							uint num6 = dataReader2.ReadUInt32();
-							if (flag)
+							uint tagValue = powersReader.ReadUInt32();
+							if (registerTags)
 							{
-								dictionary_2[k].Add(((ulong)num2 << 32) + num5, (num4, num6));
+								tagValuesByRune[k].Add(((ulong)powerSno << 32) + tagKey, (tagType, tagValue));
 							}
-							if (num5 == 329472)
+							if (tagKey == 329472)
 							{
-								snoPower.NormalIconTextureId = num6;
+								snoPower.NormalIconTextureId = tagValue;
 							}
-							if (num5 >= 270592 && num5 <= 270641 && num6 != 0)
+							if (tagKey >= 270592 && tagKey <= 270641 && tagValue != 0)
 							{
-								snoPower.Icons[GetNumberFromTag(num5)].TextureId = num6;
+								snoPower.Icons[GetNumberFromTag(tagKey)].TextureId = tagValue;
 							}
-							if (num5 >= 271616 && num5 <= 271665)
+							if (tagKey >= 271616 && tagKey <= 271665)
 							{
-								snoPower.Icons[GetNumberFromTag(num5)].IsHidden = num6 == 0;
+								snoPower.Icons[GetNumberFromTag(tagKey)].IsHidden = tagValue == 0;
 							}
-							if (num5 >= 270848 && num5 <= 270897)
+							if (tagKey >= 270848 && tagKey <= 270897)
 							{
-								snoPower.Icons[GetNumberFromTag(num5)].Harmful = num6 == 1;
+								snoPower.Icons[GetNumberFromTag(tagKey)].Harmful = tagValue == 1;
 							}
-							if (num5 >= 271104 && num5 <= 271153)
+							if (tagKey >= 271104 && tagKey <= 271153)
 							{
-								snoPower.Icons[GetNumberFromTag(num5)].ShowDuration = num6 == 1;
+								snoPower.Icons[GetNumberFromTag(tagKey)].ShowDuration = tagValue == 1;
 							}
-							if (num5 >= 271360 && num5 <= 271409)
+							if (tagKey >= 271360 && tagKey <= 271409)
 							{
-								snoPower.Icons[GetNumberFromTag(num5)].UserCanCancel = num6 == 1;
+								snoPower.Icons[GetNumberFromTag(tagKey)].UserCanCancel = tagValue == 1;
 							}
-							if (num5 >= 271872 && num5 <= 271921)
+							if (tagKey >= 271872 && tagKey <= 271921)
 							{
-								snoPower.Icons[GetNumberFromTag(num5)].MergesTooltip = num6 == 1;
+								snoPower.Icons[GetNumberFromTag(tagKey)].MergesTooltip = tagValue == 1;
 							}
-							if (num5 >= 272128 && num5 <= 272177)
+							if (tagKey >= 272128 && tagKey <= 272177)
 							{
-								snoPower.Icons[GetNumberFromTag(num5)].MergesTooltipIndex = num6;
+								snoPower.Icons[GetNumberFromTag(tagKey)].MergesTooltipIndex = tagValue;
 							}
-							if (num5 >= 272640 && num5 <= 272671)
+							if (tagKey >= 272640 && tagKey <= 272671)
 							{
-								snoPower.Icons[GetNumberFromTag(num5)].ShowActiveOnSkillButton = num6 == 1;
+								snoPower.Icons[GetNumberFromTag(tagKey)].ShowActiveOnSkillButton = tagValue == 1;
 							}
-							if (num5 >= 274432 && num5 <= 274463)
+							if (tagKey >= 274432 && tagKey <= 274463)
 							{
-								snoPower.Icons[GetNumberFromTag(num5)].ShowInBuffHolder = num6 == 1;
+								snoPower.Icons[GetNumberFromTag(tagKey)].ShowInBuffHolder = tagValue == 1;
 							}
-							if (num5 >= 274688 && num5 <= 274719)
+							if (tagKey >= 274688 && tagKey <= 274719)
 							{
-								snoPower.Icons[GetNumberFromTag(num5)].ShowDurationOnSkillButton = num6 == 1;
+								snoPower.Icons[GetNumberFromTag(tagKey)].ShowDurationOnSkillButton = tagValue == 1;
 							}
-							if (num5 >= 721264 && num5 <= 721269 && snoPower.ElementalDamageTypesByRune != null)
+							if (tagKey >= 721264 && tagKey <= 721269 && snoPower.ElementalDamageTypesByRune != null)
 							{
-								snoPower.ElementalDamageTypesByRune[num5 - 721264] = (int)num6;
+								snoPower.ElementalDamageTypesByRune[tagKey - 721264] = (int)tagValue;
 							}
-							if (num5 == 327764)
+							if (tagKey == 327764)
 							{
-								snoPower.sno = num6;
-								list.Add(snoPower);
+								snoPower.sno = tagValue;
+								synergyPowers.Add(snoPower);
 							}
 						}
 						else
 						{
-							int value = dataReader2.ReadPackedInt32();
-							if (flag)
+							int value = powersReader.ReadPackedInt32();
+							if (registerTags)
 							{
-								dictionary_3[k].Add(((ulong)num2 << 32) + num5, value);
+								tagFormulasByRune[k].Add(((ulong)powerSno << 32) + tagKey, value);
 							}
 						}
 					}
 				}
 			}
 		}
-		foreach (SnoPower item in list)
+		foreach (SnoPower power in synergyPowers)
 		{
-			item.SynergyPower = GetBySno(item.sno);
+			power.SynergyPower = GetBySno(power.sno);
 		}
-		string[] array2 = SnoResourceHelper.GetPowerStats().Split('\n');
-		int num7 = 0;
-		while (num7 < array2.Length)
+		string[] statLines = SnoResourceHelper.GetPowerStats().Split('\n');
+		int lineIndex = 0;
+		while (lineIndex < statLines.Length)
 		{
-			string text5 = array2[num7];
-			num7++;
-			if (!text5.StartsWith("//", ignoreCase: false, CultureInfo.InvariantCulture) && !string.IsNullOrEmpty(text5))
+			string statLine = statLines[lineIndex];
+			lineIndex++;
+			if (!statLine.StartsWith("//", ignoreCase: false, CultureInfo.InvariantCulture) && !string.IsNullOrEmpty(statLine))
 			{
-				string[] array3 = text5.Split('\t');
-				SnoPower? bySno = GetBySno(uint.Parse(array3[0]));
-				if (bySno != null)
+				string[] statColumns = statLine.Split('\t');
+				SnoPower? statPower = GetBySno(uint.Parse(statColumns[0]));
+				if (statPower != null)
 				{
-					int num8 = int.Parse(array3[1]);
-					(bySno as SnoPower).HasKnownRunesValues = true;
-					bySno.WeaponDamageMultipliersByRune[num8] = int.Parse(array3[2]);
-					bySno.DotSecondsByRune[num8] = int.Parse(array3[3]);
-					bySno.ResourceCostsByRune[num8] = int.Parse(array3[4]);
-					bySno.ResourceCostTypeByRune[num8] = Enum.Parse<PowerResourceCostType>(array3[5], ignoreCase: true);
-					bySno.BaseCoolDownByRune[num8] = double.Parse(array3[6], CultureInfo.InvariantCulture);
+					int runeIndex = int.Parse(statColumns[1]);
+					(statPower as SnoPower).HasKnownRunesValues = true;
+					statPower.WeaponDamageMultipliersByRune[runeIndex] = int.Parse(statColumns[2]);
+					statPower.DotSecondsByRune[runeIndex] = int.Parse(statColumns[3]);
+					statPower.ResourceCostsByRune[runeIndex] = int.Parse(statColumns[4]);
+					statPower.ResourceCostTypeByRune[runeIndex] = Enum.Parse<PowerResourceCostType>(statColumns[5], ignoreCase: true);
+					statPower.BaseCoolDownByRune[runeIndex] = double.Parse(statColumns[6], CultureInfo.InvariantCulture);
 				}
 			}
 		}
-		array2 = SnoResourceHelper.GetPowerRuneIconOverrides().Split('\n');
-		num7 = 0;
-		while (num7 < array2.Length)
+		statLines = SnoResourceHelper.GetPowerRuneIconOverrides().Split('\n');
+		lineIndex = 0;
+		while (lineIndex < statLines.Length)
 		{
-			string text6 = array2[num7];
-			num7++;
-			if (!text6.StartsWith("//", ignoreCase: false, CultureInfo.InvariantCulture) && !string.IsNullOrEmpty(text6))
+			string overrideLine = statLines[lineIndex];
+			lineIndex++;
+			if (!overrideLine.StartsWith("//", ignoreCase: false, CultureInfo.InvariantCulture) && !string.IsNullOrEmpty(overrideLine))
 			{
-				string[] array4 = text6.Split('\t');
-				SnoPower? bySno2 = GetBySno(uint.Parse(array4[0]));
-				int num9 = int.Parse(array4[1]);
-				bySno2.IconIndexes[num9] = int.Parse(array4[2]);
+				string[] overrideColumns = overrideLine.Split('\t');
+				SnoPower? overridePower = GetBySno(uint.Parse(overrideColumns[0]));
+				int overrideRuneIndex = int.Parse(overrideColumns[1]);
+				overridePower.IconIndexes[overrideRuneIndex] = int.Parse(overrideColumns[2]);
 			}
 		}
 	}

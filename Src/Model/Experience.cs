@@ -15,21 +15,21 @@ internal sealed class Experience
 	{
 		ParagonExpLevel[0] = 0L;
 		ParagonTableTotal[0] = 0L;
-		long num = 0L;
-		byte[] byte_ = File.ReadAllBytes(GameDataCache.PathOf("experience_paragon.bin"));
-		int num2 = 0;
-		using DataReader dataReader = new DataReader(byte_);
+		long cumulativeExp = 0L;
+		byte[] fileBytes = File.ReadAllBytes(GameDataCache.PathOf("experience_paragon.bin"));
+		int level = 0;
+		using DataReader dataReader = new DataReader(fileBytes);
 		while (dataReader.Stream.Position < dataReader.Stream.Length)
 		{
-			num2++;
-			if (num2 >= ParagonExpLevel.Length)
+			level++;
+			if (level >= ParagonExpLevel.Length)
 			{
 				break;
 			}
-			long num3 = dataReader.ReadPackedInt64();
-			ParagonExpLevel[num2] = num3;
-			num += num3;
-			ParagonTableTotal[num2] = num;
+			long expForLevel = dataReader.ReadPackedInt64();
+			ParagonExpLevel[level] = expForLevel;
+			cumulativeExp += expForLevel;
+			ParagonTableTotal[level] = cumulativeExp;
 		}
 	}
 }

@@ -12,75 +12,75 @@ internal sealed class Strings
 
 	public readonly string Language;
 
-	private readonly Dictionary<string, string> dictionary_0 = new Dictionary<string, string>();
+	private readonly Dictionary<string, string> stringsByCode = new Dictionary<string, string>();
 
-	private readonly Dictionary<string, string> dictionary_1;
+	private readonly Dictionary<string, string> stringsByCodeEnglish;
 
-	private readonly Dictionary<StringListSnoEnum, Dictionary<string, string>> dictionary_2 = new Dictionary<StringListSnoEnum, Dictionary<string, string>>();
+	private readonly Dictionary<StringListSnoEnum, Dictionary<string, string>> stringsByEnumAndCode = new Dictionary<StringListSnoEnum, Dictionary<string, string>>();
 
-	private readonly Dictionary<StringListSnoEnum, Dictionary<string, string>> dictionary_3;
+	private readonly Dictionary<StringListSnoEnum, Dictionary<string, string>> stringsByEnumAndCodeEnglish;
 
-	private readonly Dictionary<StringListSnoEnum, Dictionary<uint, string>> dictionary_4 = new Dictionary<StringListSnoEnum, Dictionary<uint, string>>();
+	private readonly Dictionary<StringListSnoEnum, Dictionary<uint, string>> stringsByEnumAndId = new Dictionary<StringListSnoEnum, Dictionary<uint, string>>();
 
-	private readonly Dictionary<StringListSnoEnum, Dictionary<uint, string>> dictionary_5;
+	private readonly Dictionary<StringListSnoEnum, Dictionary<uint, string>> stringsByEnumAndIdEnglish;
 
-	private readonly Dictionary<uint, List<string>> dictionary_6 = new Dictionary<uint, List<string>>();
+	private readonly Dictionary<uint, List<string>> stringListsByEnum = new Dictionary<uint, List<string>>();
 
 	public string? GetStringByCode(string code)
 	{
-		dictionary_0.TryGetValue(code, out var value);
+		stringsByCode.TryGetValue(code, out var value);
 		return value;
 	}
 
 	public string? GetStringByCodeEnglish(string code)
 	{
-		dictionary_1.TryGetValue(code, out var value);
+		stringsByCodeEnglish.TryGetValue(code, out var value);
 		return value;
 	}
 
 	public string? GetStringByCode(StringListSnoEnum snoEnum, string code)
 	{
-		if (!dictionary_2.TryGetValue(snoEnum, out var value))
+		if (!stringsByEnumAndCode.TryGetValue(snoEnum, out var value))
 		{
 			return string.Empty;
 		}
-		value.TryGetValue(code, out var value2);
-		return value2;
+		value.TryGetValue(code, out var text);
+		return text;
 	}
 
 	public string? GetStringByCodeEnglish(StringListSnoEnum snoEnum, string code)
 	{
-		if (!dictionary_3.TryGetValue(snoEnum, out var value))
+		if (!stringsByEnumAndCodeEnglish.TryGetValue(snoEnum, out var value))
 		{
 			return string.Empty;
 		}
-		value.TryGetValue(code, out var value2);
-		return value2;
+		value.TryGetValue(code, out var text);
+		return text;
 	}
 
 	public string? GetStringById(StringListSnoEnum snoEnum, uint id)
 	{
-		if (!dictionary_4.TryGetValue(snoEnum, out var value))
+		if (!stringsByEnumAndId.TryGetValue(snoEnum, out var value))
 		{
 			return string.Empty;
 		}
-		value.TryGetValue(id, out var value2);
-		return value2;
+		value.TryGetValue(id, out var text);
+		return text;
 	}
 
 	public string? GetStringByIdEnglish(StringListSnoEnum snoEnum, uint id)
 	{
-		if (!dictionary_5.TryGetValue(snoEnum, out var value))
+		if (!stringsByEnumAndIdEnglish.TryGetValue(snoEnum, out var value))
 		{
 			return string.Empty;
 		}
-		value.TryGetValue(id, out var value2);
-		return value2;
+		value.TryGetValue(id, out var text);
+		return text;
 	}
 
 	public string GetStringByIndex(uint snoEnum, int index)
 	{
-		if (index < 0 || !dictionary_6.TryGetValue(snoEnum, out var value))
+		if (index < 0 || !stringListsByEnum.TryGetValue(snoEnum, out var value))
 		{
 			return string.Empty;
 		}
@@ -100,58 +100,58 @@ internal sealed class Strings
 			{
 				uint key = dataReader.ReadUInt32();
 				dataReader.ReadString();
-				int num = dataReader.ReadInt32();
-				List<string> list = new List<string>();
-				Dictionary<uint, string> dictionary = new Dictionary<uint, string>();
-				Dictionary<string, string> dictionary2 = new Dictionary<string, string>();
-				dictionary_6.Add(key, list);
-				dictionary_4.Add((StringListSnoEnum)key, dictionary);
-				dictionary_2.Add((StringListSnoEnum)key, dictionary2);
-				for (int i = 0; i < num; i++)
+				int entryCount = dataReader.ReadInt32();
+				List<string> stringList = new List<string>();
+				Dictionary<uint, string> stringsById = new Dictionary<uint, string>();
+				Dictionary<string, string> stringsByEntryCode = new Dictionary<string, string>();
+				stringListsByEnum.Add(key, stringList);
+				stringsByEnumAndId.Add((StringListSnoEnum)key, stringsById);
+				stringsByEnumAndCode.Add((StringListSnoEnum)key, stringsByEntryCode);
+				for (int i = 0; i < entryCount; i++)
 				{
-					uint key2 = dataReader.ReadUInt32();
-					string key3 = string.Intern(dataReader.ReadString());
-					string text = string.Intern(dataReader.ReadString());
-					list.Add(text);
-					dictionary.Add(key2, text);
-					dictionary2.Add(key3, text);
-					dictionary_0[key3] = text;
+					uint entryId = dataReader.ReadUInt32();
+					string entryCode = string.Intern(dataReader.ReadString());
+					string localizedText = string.Intern(dataReader.ReadString());
+					stringList.Add(localizedText);
+					stringsById.Add(entryId, localizedText);
+					stringsByEntryCode.Add(entryCode, localizedText);
+					stringsByCode[entryCode] = localizedText;
 				}
 			}
 		}
 		if (Language != DefaultLanguage && GameDataCache.HasLanguage(DefaultLanguage))
 		{
-			byte[] byte_ = File.ReadAllBytes(GameDataCache.PathOf("strings_enUS.bin"));
-			dictionary_3 = new Dictionary<StringListSnoEnum, Dictionary<string, string>>();
-			dictionary_5 = new Dictionary<StringListSnoEnum, Dictionary<uint, string>>();
-			dictionary_1 = new Dictionary<string, string>();
-			using DataReader dataReader2 = new DataReader(byte_);
-			while (dataReader2.Stream.Position < dataReader2.Stream.Length)
+			byte[] englishBytes = File.ReadAllBytes(GameDataCache.PathOf("strings_enUS.bin"));
+			stringsByEnumAndCodeEnglish = new Dictionary<StringListSnoEnum, Dictionary<string, string>>();
+			stringsByEnumAndIdEnglish = new Dictionary<StringListSnoEnum, Dictionary<uint, string>>();
+			stringsByCodeEnglish = new Dictionary<string, string>();
+			using DataReader englishReader = new DataReader(englishBytes);
+			while (englishReader.Stream.Position < englishReader.Stream.Length)
 			{
-				uint key4 = dataReader2.ReadUInt32();
-				dataReader2.ReadString();
-				int num2 = dataReader2.ReadInt32();
-				List<string> list2 = new List<string>();
-				Dictionary<uint, string> dictionary3 = new Dictionary<uint, string>();
-				Dictionary<string, string> dictionary4 = new Dictionary<string, string>();
-				dictionary_5.Add((StringListSnoEnum)key4, dictionary3);
-				dictionary_3.Add((StringListSnoEnum)key4, dictionary4);
-				for (int j = 0; j < num2; j++)
+				uint englishListKey = englishReader.ReadUInt32();
+				englishReader.ReadString();
+				int englishEntryCount = englishReader.ReadInt32();
+				List<string> englishStringList = new List<string>();
+				Dictionary<uint, string> englishStringsById = new Dictionary<uint, string>();
+				Dictionary<string, string> englishStringsByEntryCode = new Dictionary<string, string>();
+				stringsByEnumAndIdEnglish.Add((StringListSnoEnum)englishListKey, englishStringsById);
+				stringsByEnumAndCodeEnglish.Add((StringListSnoEnum)englishListKey, englishStringsByEntryCode);
+				for (int j = 0; j < englishEntryCount; j++)
 				{
-					uint key5 = dataReader2.ReadUInt32();
-					string key6 = string.Intern(dataReader2.ReadString());
-					string text2 = string.Intern(dataReader2.ReadString());
-					list2.Add(text2);
-					dictionary3.Add(key5, text2);
-					dictionary4.Add(key6, text2);
-					dictionary_1[key6] = text2;
+					uint englishEntryId = englishReader.ReadUInt32();
+					string englishEntryCode = string.Intern(englishReader.ReadString());
+					string englishText = string.Intern(englishReader.ReadString());
+					englishStringList.Add(englishText);
+					englishStringsById.Add(englishEntryId, englishText);
+					englishStringsByEntryCode.Add(englishEntryCode, englishText);
+					stringsByCodeEnglish[englishEntryCode] = englishText;
 				}
 			}
 			return;
 		}
-		dictionary_1 = dictionary_0;
-		dictionary_5 = dictionary_4;
-		dictionary_3 = dictionary_2;
+		stringsByCodeEnglish = stringsByCode;
+		stringsByEnumAndIdEnglish = stringsByEnumAndId;
+		stringsByEnumAndCodeEnglish = stringsByEnumAndCode;
 	}
 
 	public static string LoadLanguage() => GameDataCache.ResolveLanguage(SettingsManager.Current.Language);

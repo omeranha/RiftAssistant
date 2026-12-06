@@ -69,18 +69,18 @@ internal class FloatingNumberManager
 		List<CombatNumberEvent>? damageTakenList = damageTakenEvents.TryGetValue(CoreCollector.D3Memory.GameTick, out var dmgTakenList) ? dmgTakenList : null;
 		List<CombatNumberEvent>? healingList = healingEvents.TryGetValue(CoreCollector.D3Memory.GameTick, out var healList) ? healList : null;
 		bool hasNewDamage = false;
-		foreach (r_FloatingNumber item in FloatingNumberCache.GetItems()) {
-			if (item.int_0 == 0) continue;
+		foreach (r_FloatingNumber floatingNumber in FloatingNumberCache.GetItems()) {
+			if (floatingNumber.int_0 == 0) continue;
 
-			int id = item.int_1;
-			float value = item.float_3;
-			Enum3 type = item.enum3_0;
+			int id = floatingNumber.EventId;
+			float value = floatingNumber.Value;
+			Enum3 type = floatingNumber.Type;
 			string eventKey = id.ToString("D", CultureInfo.InvariantCulture) + value.ToString("F2", CultureInfo.InvariantCulture) + (int)type;
 			if (eventCache.ContainsKey(eventKey) || ignoredEvents.Contains(eventKey)) {
 				continue;
 			}
 
-			uint actorId = item.uint_1;
+			uint actorId = floatingNumber.ActorId;
 			if (actorId != player.ActorId) {
 				if (CoreCollector.PlayerCollector.PlayersInGame.Any(p => p.ActorId == actorId)) {
 					ignoredEvents.Add(eventKey);

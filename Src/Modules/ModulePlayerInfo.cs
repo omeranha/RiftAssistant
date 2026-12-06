@@ -60,8 +60,8 @@ internal class ModulePlayerInfo : Module
 	{
 		Overlay.Instance.DisposeRenders(barBackground, arcaneFill, disciplineFill, hatredFill, furyFill, manaFill, spiritFill, healthFill, cooldownFill);
 		pointCache.Clear();
-		foreach (PathGeometry item in geometryCache.Values) {
-			item.Dispose();
+		foreach (PathGeometry geometry in geometryCache.Values) {
+			geometry.Dispose();
 		}
 		geometryCache.Clear();
 		base.Dispose();
@@ -69,113 +69,113 @@ internal class ModulePlayerInfo : Module
 
 	public void Draw(Player localPlayer)
 	{
-		bool flag = Overlay.Instance.ActiveMapMode != MapMode.Map;
-		if (!vmethod_0(flag)) {
+		bool notInMapMode = Overlay.Instance.ActiveMapMode != MapMode.Map;
+		if (!UpdateVisibility(notInMapMode)) {
 			return;
 		}
-		float num = 1f;
+		float radiusScale = 1f;
 		if (showHealthBar) {
-			DrawArcBar(localPlayer, localPlayer.RadiusScaled * 1.4f * num + 0.6f, 100, 180f, 0f, bool_9: false, healthFill, barBackground, localPlayer.Defense.HealthMax, localPlayer.Defense.HealthCur);
+			DrawArcBar(localPlayer, localPlayer.RadiusScaled * 1.4f * radiusScale + 0.6f, 100, 180f, 0f, reversed: false, healthFill, barBackground, localPlayer.Defense.HealthMax, localPlayer.Defense.HealthCur);
 		}
 		if (showCooldowns) {
-			int num2 = Convert.ToInt32(Math.Round(2f / 75f * (float)GameWindowManager.Window.Size.Height));
+			int iconSize = Convert.ToInt32(Math.Round(2f / 75f * (float)GameWindowManager.Window.Size.Height));
 			for (int i = 0; i < 6; i++) {
-				int num3 = ((i <= 3) ? (i + 2) : (i - 4));
-				Skill playerSkill = localPlayer.Powers.SkillSlots[num3];
+				int slotIndex = ((i <= 3) ? (i + 2) : (i - 4));
+				Skill playerSkill = localPlayer.Powers.SkillSlots[slotIndex];
 				if (playerSkill == null || !playerSkill.IsOnCooldown) {
 					continue;
 				}
-				float num4 = (float)(playerSkill.CooldownFinishTick - playerSkill.CooldownStartTick) / 60f;
-				float num5 = (float)(playerSkill.CooldownFinishTick - CoreCollector.D3Memory.GameTick) / 60f;
-				float num6 = localPlayer.RadiusScaled * num + 2.3f;
-				int num7 = 20;
-				float num8 = (float)(-77 + i * 30) / 360f;
+				float cooldownDuration = (float)(playerSkill.CooldownFinishTick - playerSkill.CooldownStartTick) / 60f;
+				float cooldownRemaining = (float)(playerSkill.CooldownFinishTick - CoreCollector.D3Memory.GameTick) / 60f;
+				float arcRadius = localPlayer.RadiusScaled * radiusScale + 2.3f;
+				int arcSweepDegrees = 20;
+				float arcRotation = (float)(-77 + i * 30) / 360f;
 				if (playerSkill.SnoPower.NormalIconTextureId == 0) {
 					continue;
 				}
 				Texture? texture = TextureManager.GetTextureById(playerSkill.SnoPower.NormalIconTextureId);
 				if (showSkillIcons && texture != null) {
-					float num9 = num6 * (float)Math.Cos((double)((float)(num7 / 100 * ((i >= 3) ? 100 : 0) - 135 + (360 - num7) / 2) + 360f * num8) * Math.PI / 180.0);
-					float num10 = num6 * (float)Math.Sin((double)((float)(num7 / 100 * ((i >= 3) ? 100 : 0) - 135 + (360 - num7) / 2) + 360f * num8) * Math.PI / 180.0);
-					GameWindowManager.Window.WorldToScreenCoordinate(localPlayer.FloorCoordinate.X + num9, localPlayer.FloorCoordinate.Y + num10, localPlayer.FloorCoordinate.Z, out var screenX, out var screenY);
-					RectangleF rectangle = new RectangleF((i < 3) ? (screenX - (float)num2) : screenX, screenY, num2, num2);
-					float num11 = 1f;
+					float iconOffsetX = arcRadius * (float)Math.Cos((double)((float)(arcSweepDegrees / 100 * ((i >= 3) ? 100 : 0) - 135 + (360 - arcSweepDegrees) / 2) + 360f * arcRotation) * Math.PI / 180.0);
+					float iconOffsetY = arcRadius * (float)Math.Sin((double)((float)(arcSweepDegrees / 100 * ((i >= 3) ? 100 : 0) - 135 + (360 - arcSweepDegrees) / 2) + 360f * arcRotation) * Math.PI / 180.0);
+					GameWindowManager.Window.WorldToScreenCoordinate(localPlayer.FloorCoordinate.X + iconOffsetX, localPlayer.FloorCoordinate.Y + iconOffsetY, localPlayer.FloorCoordinate.Z, out var screenX, out var screenY);
+					RectangleF rectangle = new RectangleF((i < 3) ? (screenX - (float)iconSize) : screenX, screenY, iconSize, iconSize);
+					float iconOpacityFactor = 1f;
 					if (fadeSkillIcons) {
-						num11 = 1f - 0.85f / num4 * num5;
+						iconOpacityFactor = 1f - 0.85f / cooldownDuration * cooldownRemaining;
 					}
-					texture.Draw(rectangle, opacity * num11);
-					BuffFrame.Draw(rectangle.X, rectangle.Y, rectangle.Width, rectangle.Height, false, opacity * num11);
+					texture.Draw(rectangle, opacity * iconOpacityFactor);
+					BuffFrame.Draw(rectangle.X, rectangle.Y, rectangle.Width, rectangle.Height, false, opacity * iconOpacityFactor);
 				}
-				DrawArcBar(localPlayer, num6, 100, num7, num8, bool_9: false, cooldownFill, barBackground, num4, num5);
+				DrawArcBar(localPlayer, arcRadius, 100, arcSweepDegrees, arcRotation, reversed: false, cooldownFill, barBackground, cooldownDuration, cooldownRemaining);
 			}
 		}
 		if (showResourcesBar) {
-			float float_ = localPlayer.RadiusScaled * num + 0.6f;
+			float resourceRadius = localPlayer.RadiusScaled * radiusScale + 0.6f;
 			if (localPlayer?.HeroClassDefinition == null) return;
 
 			switch (localPlayer.HeroClassDefinition.HeroClass) {
 				case HeroClass.DemonHunter:
-					DrawArcBar(localPlayer, float_, 50, 90f, -11f / 72f, bool_9: false, hatredFill, barBackground, localPlayer.Stats.ResourceMaxPri, localPlayer.Stats.ResourceCurPri);
-					DrawArcBar(localPlayer, float_, 50, 90f, 11f / 72f, bool_9: true, disciplineFill, barBackground, localPlayer.Stats.ResourceMaxSec, localPlayer.Stats.ResourceCurSec);
+					DrawArcBar(localPlayer, resourceRadius, 50, 90f, -11f / 72f, reversed: false, hatredFill, barBackground, localPlayer.Stats.ResourceMaxPri, localPlayer.Stats.ResourceCurPri);
+					DrawArcBar(localPlayer, resourceRadius, 50, 90f, 11f / 72f, reversed: true, disciplineFill, barBackground, localPlayer.Stats.ResourceMaxSec, localPlayer.Stats.ResourceCurSec);
 					break;
 				case HeroClass.Barbarian:
-					DrawArcBar(localPlayer, float_, 100, 180f, 0f, bool_9: false, furyFill, barBackground, localPlayer.Stats.ResourceMaxPri, localPlayer.Stats.ResourceCurPri);
+					DrawArcBar(localPlayer, resourceRadius, 100, 180f, 0f, reversed: false, furyFill, barBackground, localPlayer.Stats.ResourceMaxPri, localPlayer.Stats.ResourceCurPri);
 					break;
 				case HeroClass.Wizard:
-					DrawArcBar(localPlayer, float_, 100, 180f, 0f, bool_9: false, arcaneFill, barBackground, localPlayer.Stats.ResourceMaxPri, localPlayer.Stats.ResourceCurPri);
+					DrawArcBar(localPlayer, resourceRadius, 100, 180f, 0f, reversed: false, arcaneFill, barBackground, localPlayer.Stats.ResourceMaxPri, localPlayer.Stats.ResourceCurPri);
 					break;
 				case HeroClass.WitchDoctor:
-					DrawArcBar(localPlayer, float_, 100, 180f, 0f, bool_9: false, manaFill, barBackground, localPlayer.Stats.ResourceMaxPri, localPlayer.Stats.ResourceCurPri);
+					DrawArcBar(localPlayer, resourceRadius, 100, 180f, 0f, reversed: false, manaFill, barBackground, localPlayer.Stats.ResourceMaxPri, localPlayer.Stats.ResourceCurPri);
 					break;
 				case HeroClass.Monk:
-					DrawArcBar(localPlayer, float_, 100, 180f, 0f, bool_9: false, spiritFill, barBackground, localPlayer.Stats.ResourceMaxPri, localPlayer.Stats.ResourceCurPri);
+					DrawArcBar(localPlayer, resourceRadius, 100, 180f, 0f, reversed: false, spiritFill, barBackground, localPlayer.Stats.ResourceMaxPri, localPlayer.Stats.ResourceCurPri);
 					break;
 				case HeroClass.Crusader:
-					DrawArcBar(localPlayer, float_, 100, 180f, 0f, bool_9: false, wrathFill, barBackground, localPlayer.Stats.ResourceMaxPri, localPlayer.Stats.ResourceCurPri);
+					DrawArcBar(localPlayer, resourceRadius, 100, 180f, 0f, reversed: false, wrathFill, barBackground, localPlayer.Stats.ResourceMaxPri, localPlayer.Stats.ResourceCurPri);
 					break;
 				case HeroClass.Necromancer:
-					DrawArcBar(localPlayer, float_, 100, 180f, 0f, bool_9: false, essenceFill, barBackground, localPlayer.Stats.ResourceMaxPri, localPlayer.Stats.ResourceCurPri);
+					DrawArcBar(localPlayer, resourceRadius, 100, 180f, 0f, reversed: false, essenceFill, barBackground, localPlayer.Stats.ResourceMaxPri, localPlayer.Stats.ResourceCurPri);
 					break;
 			}
 		}
 	}
 
-	private PathGeometry GetArcGeometry(Player player, float float_1, int int_2, float float_2, float float_3, bool bool_9, int int_3, bool bool_10)
+	private PathGeometry GetArcGeometry(Player player, float radius, int segmentCount, float sweepDegrees, float rotation, bool reversed, int filledSegments, bool drawRemainder)
 	{
-		string gparam_ = float_1.ToString(CultureInfo.InvariantCulture) + "_" + int_2.ToString(CultureInfo.InvariantCulture) + "_" + float_2.ToString(CultureInfo.InvariantCulture) + "_" + float_3.ToString(CultureInfo.InvariantCulture) + "_" + bool_9.ToString(CultureInfo.InvariantCulture) + "_" + int_3.ToString(CultureInfo.InvariantCulture) + "\t" + bool_10.ToString(CultureInfo.InvariantCulture);
-		geometryCache.TryGetValue(gparam_, out var geometry);
+		string geometryKey = radius.ToString(CultureInfo.InvariantCulture) + "_" + segmentCount.ToString(CultureInfo.InvariantCulture) + "_" + sweepDegrees.ToString(CultureInfo.InvariantCulture) + "_" + rotation.ToString(CultureInfo.InvariantCulture) + "_" + reversed.ToString(CultureInfo.InvariantCulture) + "_" + filledSegments.ToString(CultureInfo.InvariantCulture) + "\t" + drawRemainder.ToString(CultureInfo.InvariantCulture);
+		geometryCache.TryGetValue(geometryKey, out var geometry);
 		if (geometry != null) {
 			return geometry;
 		}
-		string gparam_2 = float_1.ToString(CultureInfo.InvariantCulture) + "_" + int_2.ToString(CultureInfo.InvariantCulture) + "_" + float_2.ToString(CultureInfo.InvariantCulture) + "_" + float_3.ToString(CultureInfo.InvariantCulture);
-		pointCache.TryGetValue(gparam_2, out var array);
-		if (array == null) {
-			array = new Vector2[int_2 + 1];
-			for (int i = 0; i <= int_2; i++) {
-				float num = float_1 * (float)Math.Cos((double)(float_2 / (float)int_2 * (float)i - 135f + (360f - float_2) / 2f + 360f * float_3) * Math.PI / 180.0);
-				float num2 = float_1 * (float)Math.Sin((double)(float_2 / (float)int_2 * (float)i - 135f + (360f - float_2) / 2f + 360f * float_3) * Math.PI / 180.0);
-				GameWindowManager.Window.WorldToScreenCoordinate(player.FloorCoordinate.X + num, player.FloorCoordinate.Y + num2, player.FloorCoordinate.Z, out var screenX, out var screenY);
-				array[i] = new Vector2(screenX, screenY);
+		string pointsKey = radius.ToString(CultureInfo.InvariantCulture) + "_" + segmentCount.ToString(CultureInfo.InvariantCulture) + "_" + sweepDegrees.ToString(CultureInfo.InvariantCulture) + "_" + rotation.ToString(CultureInfo.InvariantCulture);
+		pointCache.TryGetValue(pointsKey, out var arcPoints);
+		if (arcPoints == null) {
+			arcPoints = new Vector2[segmentCount + 1];
+			for (int i = 0; i <= segmentCount; i++) {
+				float offsetX = radius * (float)Math.Cos((double)(sweepDegrees / (float)segmentCount * (float)i - 135f + (360f - sweepDegrees) / 2f + 360f * rotation) * Math.PI / 180.0);
+				float offsetY = radius * (float)Math.Sin((double)(sweepDegrees / (float)segmentCount * (float)i - 135f + (360f - sweepDegrees) / 2f + 360f * rotation) * Math.PI / 180.0);
+				GameWindowManager.Window.WorldToScreenCoordinate(player.FloorCoordinate.X + offsetX, player.FloorCoordinate.Y + offsetY, player.FloorCoordinate.Z, out var screenX, out var screenY);
+				arcPoints[i] = new Vector2(screenX, screenY);
 			}
-			pointCache[gparam_2] = array;
+			pointCache[pointsKey] = arcPoints;
 		}
 		PathGeometry pathGeometry = new PathGeometry();
 		using (GeometrySink geometrySink = pathGeometry.Open()) {
-			if (bool_10) {
-				for (int j = int_3; j <= int_2; j++) {
-					int num3 = ((!bool_9) ? j : (int_2 - j));
-					Vector2 vector = array[num3];
-					if (j > int_3) {
+			if (drawRemainder) {
+				for (int j = filledSegments; j <= segmentCount; j++) {
+					int pointIndex = ((!reversed) ? j : (segmentCount - j));
+					Vector2 vector = arcPoints[pointIndex];
+					if (j > filledSegments) {
 						geometrySink.AddLine(vector);
 					} else {
 						geometrySink.BeginFigure(vector, FigureBegin.Hollow);
 					}
 				}
 			} else {
-				for (int num4 = int_3; num4 >= 0; num4--) {
-					int num5 = ((!bool_9) ? num4 : (int_2 - num4));
-					Vector2 vector2 = array[num5];
-					if (num4 < int_3) {
+				for (int segmentIndex = filledSegments; segmentIndex >= 0; segmentIndex--) {
+					int reversedIndex = ((!reversed) ? segmentIndex : (segmentCount - segmentIndex));
+					Vector2 vector2 = arcPoints[reversedIndex];
+					if (segmentIndex < filledSegments) {
 						geometrySink.AddLine(vector2);
 					} else {
 						geometrySink.BeginFigure(vector2, FigureBegin.Hollow);
@@ -185,24 +185,24 @@ internal class ModulePlayerInfo : Module
 			geometrySink.EndFigure(FigureEnd.Open);
 			geometrySink.Close();
 		}
-		geometryCache[gparam_] = pathGeometry;
+		geometryCache[geometryKey] = pathGeometry;
 		return pathGeometry;
 	}
 
-	private void DrawArcBar(Player player, float float_1, int int_2, float float_2, float float_3, bool bool_9, RenderBrush renderBrush, RenderBrush barBackground2, float resourceMaxPri, float resourceCurPri)
+	private void DrawArcBar(Player player, float radius, int segmentCount, float sweepDegrees, float rotation, bool reversed, RenderBrush renderBrush, RenderBrush emptyBrush, float resourceMaxPri, float resourceCurPri)
 	{
-		if (resourceMaxPri <= 0f || int_2 <= 1) {
+		if (resourceMaxPri <= 0f || segmentCount <= 1) {
 			return;
 		}
 		try {
-			int num = ((resourceCurPri > 0f) ? Convert.ToInt32(Math.Max(0.0, Math.Min(2147483647.0, Math.Min(int_2, Math.Floor(resourceCurPri / resourceMaxPri * (float)int_2))))) : 0);
-			if (num < int_2 - 1) {
-				PathGeometry geometry = GetArcGeometry(player, float_1, int_2, float_2, float_3, bool_9, num, bool_10: true);
-				barBackground2.DrawGeometry(geometry);
+			int filledSegments = ((resourceCurPri > 0f) ? Convert.ToInt32(Math.Max(0.0, Math.Min(2147483647.0, Math.Min(segmentCount, Math.Floor(resourceCurPri / resourceMaxPri * (float)segmentCount))))) : 0);
+			if (filledSegments < segmentCount - 1) {
+				PathGeometry emptyGeometry = GetArcGeometry(player, radius, segmentCount, sweepDegrees, rotation, reversed, filledSegments, drawRemainder: true);
+				emptyBrush.DrawGeometry(emptyGeometry);
 			}
-			if (num > 0) {
-				PathGeometry geometry2 = GetArcGeometry(player, float_1, int_2, float_2, float_3, bool_9, num, bool_10: false);
-				renderBrush.DrawGeometry(geometry2);
+			if (filledSegments > 0) {
+				PathGeometry filledGeometry = GetArcGeometry(player, radius, segmentCount, sweepDegrees, rotation, reversed, filledSegments, drawRemainder: false);
+				renderBrush.DrawGeometry(filledGeometry);
 			}
 		} catch (Exception e) {
 			Logger.LogException(e.ToString());

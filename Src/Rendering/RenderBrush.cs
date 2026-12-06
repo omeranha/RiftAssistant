@@ -188,9 +188,9 @@ internal class RenderBrush : ITransparent, IDisposable, IBrush
 		using var pathGeometry = new PathGeometry();
 		using (var geometrySink = pathGeometry.Open()) {
 			for (int i = 0; i < sectionCount; i++) {
-				float num = radius * (float)Math.Cos(360f / sectionCount * i * Math.PI / 180.0);
-				float num2 = radius * (float)Math.Sin(360f / sectionCount * i * Math.PI / 180.0);
-				GameWindowManager.Window.WorldToScreenCoordinate(x + num, y + num2, z, out var screenX, out var screenY);
+				float offsetX = radius * (float)Math.Cos(360f / sectionCount * i * Math.PI / 180.0);
+				float offsetY = radius * (float)Math.Sin(360f / sectionCount * i * Math.PI / 180.0);
+				GameWindowManager.Window.WorldToScreenCoordinate(x + offsetX, y + offsetY, z, out var screenX, out var screenY);
 				if (i > 0) {
 					geometrySink.AddLine(new Vector2(screenX, screenY));
 				} else {
@@ -204,22 +204,22 @@ internal class RenderBrush : ITransparent, IDisposable, IBrush
 	}
 	public void DrawWorldPlus(float radius, float x, float y, float z)
 	{
-		float num = radius * (float)Math.Cos(0.0);
-		float num2 = radius * (float)Math.Sin(0.0);
-		GameWindowManager.Window.WorldToScreenCoordinate(x + num, y + num2, z, out var screenX, out var screenY);
+		float offsetX = radius * (float)Math.Cos(0.0);
+		float offsetY = radius * (float)Math.Sin(0.0);
+		GameWindowManager.Window.WorldToScreenCoordinate(x + offsetX, y + offsetY, z, out var screenX, out var screenY);
 
-		num = radius * (float)Math.Cos(Math.PI);
-		num2 = radius * (float)Math.Sin(Math.PI);
-		GameWindowManager.Window.WorldToScreenCoordinate(x + num, y + num2, z, out var screenX2, out var screenY2);
+		offsetX = radius * (float)Math.Cos(Math.PI);
+		offsetY = radius * (float)Math.Sin(Math.PI);
+		GameWindowManager.Window.WorldToScreenCoordinate(x + offsetX, y + offsetY, z, out var screenX2, out var screenY2);
 		DrawLine(screenX, screenY, screenX2, screenY2);
 
-		num = radius * (float)Math.Cos(Math.PI / 2.0);
-		num2 = radius * (float)Math.Sin(Math.PI / 2.0);
-		GameWindowManager.Window.WorldToScreenCoordinate(x + num, y + num2, z, out screenX, out screenY);
+		offsetX = radius * (float)Math.Cos(Math.PI / 2.0);
+		offsetY = radius * (float)Math.Sin(Math.PI / 2.0);
+		GameWindowManager.Window.WorldToScreenCoordinate(x + offsetX, y + offsetY, z, out screenX, out screenY);
 
-		num = radius * (float)Math.Cos(4.71238898038469);
-		num2 = radius * (float)Math.Sin(4.71238898038469);
-		GameWindowManager.Window.WorldToScreenCoordinate(x + num, y + num2, z, out screenX2, out screenY2);
+		offsetX = radius * (float)Math.Cos(4.71238898038469);
+		offsetY = radius * (float)Math.Sin(4.71238898038469);
+		GameWindowManager.Window.WorldToScreenCoordinate(x + offsetX, y + offsetY, z, out screenX2, out screenY2);
 		DrawLine(screenX, screenY, screenX2, screenY2);
 	}
 }

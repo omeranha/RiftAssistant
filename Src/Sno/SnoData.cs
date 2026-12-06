@@ -15,7 +15,7 @@ internal static class SnoData
 
 	private static readonly Dictionary<uint, TextureIndexEntry> textureIndexEntriesByKey = [];
 
-	private static readonly Dictionary<ulong, TextureIndexEntry> textureIndexEntriesByKey1 = [];
+	private static readonly Dictionary<ulong, TextureIndexEntry> textureIndexEntriesBySnoAndAnimState = [];
 
 	public static Strings Strings { get; private set; }
 
@@ -52,7 +52,7 @@ internal static class SnoData
 
 	public static TextureIndexEntry? GetTextureIndexEntryBySnoIdWithAnimState(ulong key)
 	{
-		if (textureIndexEntriesByKey1.TryGetValue(key, out var value))
+		if (textureIndexEntriesBySnoAndAnimState.TryGetValue(key, out var value))
 		{
 			return value;
 		}
@@ -83,22 +83,22 @@ internal static class SnoData
 		using DataReader dataReader = new(File.ReadAllBytes(GameDataCache.PathOf("resource_index.bin")));
 		while (dataReader.Stream.Position < dataReader.Stream.Length) {
 			ulong key = dataReader.ReadUInt64();
-			uint num = dataReader.ReadUInt32();
-			int num2 = dataReader.ReadPackedInt32();
+			uint textureId = dataReader.ReadUInt32();
+			int atlasPosition = dataReader.ReadPackedInt32();
 			int x = dataReader.ReadPackedInt32();
 			int y = dataReader.ReadPackedInt32();
 			int w = dataReader.ReadPackedInt32();
 			int h = dataReader.ReadPackedInt32();
 			TextureIndexEntry value = new() {
-				Id = num,
-				AtlasPosition = num2,
+				Id = textureId,
+				AtlasPosition = atlasPosition,
 				X = x,
 				Y = y,
 				W = w,
 				H = h
 			};
-			textureIndexEntriesByKey.TryAdd(num, value);
-			textureIndexEntriesByKey1.Add(key, value);
+			textureIndexEntriesByKey.TryAdd(textureId, value);
+			textureIndexEntriesBySnoAndAnimState.Add(key, value);
 		}
 	}
 
@@ -106,12 +106,12 @@ internal static class SnoData
 	{
 		using DataReader dataReader = new DataReader(File.ReadAllBytes(GameDataCache.PathOf("tagmap_powers.bin")));
 		while (dataReader.Stream.Position < dataReader.Stream.Length) {
-			uint num = dataReader.ReadUInt32();
-			string text = dataReader.ReadString();
-			if (GeneralTagMapEntries.TryAdd(num, text)) {
-				if (text.StartsWith("TAG_POWER_SCRIPT_FORMULA_")) {
-					int num2 = int.Parse(text.Replace("TAG_POWER_SCRIPT_FORMULA_", ""));
-					GeneralTagMapEntriesScriptFormulas[num2] = num;
+			uint tagId = dataReader.ReadUInt32();
+			string tagName = dataReader.ReadString();
+			if (GeneralTagMapEntries.TryAdd(tagId, tagName)) {
+				if (tagName.StartsWith("TAG_POWER_SCRIPT_FORMULA_")) {
+					int formulaIndex = int.Parse(tagName.Replace("TAG_POWER_SCRIPT_FORMULA_", ""));
+					GeneralTagMapEntriesScriptFormulas[formulaIndex] = tagId;
 				}
 			}
 		}

@@ -48,14 +48,14 @@ public class ItemStat
 		DoubleValue = doubleValue;
 	}
 
-	public ItemStat(string code, double level, int level2)
+	public ItemStat(string code, double level, int integerValue)
 	{
 		Processor = SnoData.Attributes.GetAttributeProcessor(code);
 		Id = Processor.Code;
 		Attribute = Processor.Attribute;
 		Modifier = Processor.Modifier;
 		DoubleValue = level;
-		IntegerValue = level2;
+		IntegerValue = integerValue;
 	}
 
 	public ItemStat(string code, string nameLocalized)

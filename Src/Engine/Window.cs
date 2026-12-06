@@ -65,18 +65,18 @@ public class Window
 
 	public void WorldToScreenCoordinate(float worldX, float worldY, float worldZ, out float screenX, out float screenY)
 	{
-		float num = worldX - Center.X;
-		float num2 = worldY - Center.Y;
-		float num3 = worldZ - Center.Z;
-		float num4 = -0.515f * num - 0.514f * num2 - 0.686f * num3 + 97.985f;
-		if (num4 < 1f) {
-			num4 = 1f;
+		float deltaX = worldX - Center.X;
+		float deltaY = worldY - Center.Y;
+		float deltaZ = worldZ - Center.Z;
+		float depth = -0.515f * deltaX - 0.514f * deltaY - 0.686f * deltaZ + 97.985f;
+		if (depth < 1f) {
+			depth = 1f;
 		}
-		float num5 = (-1.682f * num + 1.683f * num2 + 0.007045f) / num4;
-		float num6 = (-1.54f * num - 1.539f * num2 + 2.307f * num3 + 6.161f) / num4;
-		num5 /= Aspect;
-		screenX = (num5 + 1f) / 2f * (float)Size.Width;
-		screenY = (1f - num6) / 2f * (float)Size.Height;
+		float ndcX = (-1.682f * deltaX + 1.683f * deltaY + 0.007045f) / depth;
+		float ndcY = (-1.54f * deltaX - 1.539f * deltaY + 2.307f * deltaZ + 6.161f) / depth;
+		ndcX /= Aspect;
+		screenX = (ndcX + 1f) / 2f * (float)Size.Width;
+		screenY = (1f - ndcY) / 2f * (float)Size.Height;
 	}
 
 	public ScreenCoordinate WorldToScreenCoordinate(float worldX, float worldY, float worldZ, bool raw = false, bool ultraPrecise = false)
@@ -88,85 +88,85 @@ public class Window
 
 	public void SetScreenCoordinate(ScreenCoordinate screenCoordinate, float worldX, float worldY, float worldZ, bool raw = false, bool ultraPrecise = false)
 	{
-		float num = worldX - Center.X;
-		float num2 = worldY - Center.Y;
-		float num3 = worldZ - Center.Z;
-		float num4 = -0.515f * num - 0.514f * num2 - 0.686f * num3 + 97.985f;
-		if (num4 < 1f) {
-			num4 = 1f;
+		float deltaX = worldX - Center.X;
+		float deltaY = worldY - Center.Y;
+		float deltaZ = worldZ - Center.Z;
+		float depth = -0.515f * deltaX - 0.514f * deltaY - 0.686f * deltaZ + 97.985f;
+		if (depth < 1f) {
+			depth = 1f;
 		}
-		float num5 = (-1.682f * num + 1.683f * num2 + 0.007045f) / num4;
-		float num6 = (-1.54f * num - 1.539f * num2 + 2.307f * num3 + 6.161f) / num4;
-		float num7 = (-0.515f * num - 0.514f * num2 - 0.686f * num3 + 97.002f) / num4;
-		num5 /= Aspect;
+		float ndcX = (-1.682f * deltaX + 1.683f * deltaY + 0.007045f) / depth;
+		float ndcY = (-1.54f * deltaX - 1.539f * deltaY + 2.307f * deltaZ + 6.161f) / depth;
+		float viewDepth = (-0.515f * deltaX - 0.514f * deltaY - 0.686f * deltaZ + 97.002f) / depth;
+		ndcX /= Aspect;
 		if (!raw) {
-			float num8 = (ultraPrecise ? 0.995f : 0.98f);
-			while (Math.Abs(num5) >= 1f || Math.Abs(num6) >= 1f || num7 <= 0f) {
-				num *= num8;
-				num2 *= num8;
-				num3 *= num8;
-				num4 = -0.515f * num + -0.514f * num2 + -0.686f * num3 + 97.985f;
-				if (num4 < 1f) {
-					num4 = 1f;
+			float shrinkFactor = (ultraPrecise ? 0.995f : 0.98f);
+			while (Math.Abs(ndcX) >= 1f || Math.Abs(ndcY) >= 1f || viewDepth <= 0f) {
+				deltaX *= shrinkFactor;
+				deltaY *= shrinkFactor;
+				deltaZ *= shrinkFactor;
+				depth = -0.515f * deltaX + -0.514f * deltaY + -0.686f * deltaZ + 97.985f;
+				if (depth < 1f) {
+					depth = 1f;
 				}
-				num5 = (-1.682f * num + 1.683f * num2 + 0.007045f) / num4;
-				num6 = (-1.54f * num + -1.539f * num2 + 2.307f * num3 + 6.161f) / num4;
-				num7 = (-0.515f * num + -0.514f * num2 + -0.686f * num3 + 97.002f) / num4;
-				num5 /= Aspect;
+				ndcX = (-1.682f * deltaX + 1.683f * deltaY + 0.007045f) / depth;
+				ndcY = (-1.54f * deltaX + -1.539f * deltaY + 2.307f * deltaZ + 6.161f) / depth;
+				viewDepth = (-0.515f * deltaX + -0.514f * deltaY + -0.686f * deltaZ + 97.002f) / depth;
+				ndcX /= Aspect;
 			}
 		}
-		screenCoordinate.X = (num5 + 1f) / 2f * (float)Size.Width;
-		screenCoordinate.Y = (1f - num6) / 2f * (float)Size.Height;
+		screenCoordinate.X = (ndcX + 1f) / 2f * (float)Size.Width;
+		screenCoordinate.Y = (1f - ndcY) / 2f * (float)Size.Height;
 	}
 
 	public static bool CalculateMidPointByDistance(WorldCoordinate targetCoordinate, float targetDistance, WorldCoordinate midPoint)
 	{
-		float num = targetCoordinate.X - Center.X;
-		float num2 = targetCoordinate.Y - Center.Y;
-		float num3 = (float)Math.Sqrt(num * num + num2 * num2);
-		if (num3 == targetDistance) {
+		float deltaX = targetCoordinate.X - Center.X;
+		float deltaY = targetCoordinate.Y - Center.Y;
+		float distance = (float)Math.Sqrt(deltaX * deltaX + deltaY * deltaY);
+		if (distance == targetDistance) {
 			midPoint.Set(targetCoordinate);
 			return false;
 		}
-		if (num3 > targetDistance) {
-			midPoint.Set(Center.X + num * (targetDistance / num3), Center.Y + num2 * (targetDistance / num3), Center.Z);
+		if (distance > targetDistance) {
+			midPoint.Set(Center.X + deltaX * (targetDistance / distance), Center.Y + deltaY * (targetDistance / distance), Center.Z);
 			return true;
 		}
-		if (num3 < targetDistance) {
-			midPoint.Set(Center.X + num * (targetDistance / num3), Center.Y + num2 * (targetDistance / num3), Center.Z);
+		if (distance < targetDistance) {
+			midPoint.Set(Center.X + deltaX * (targetDistance / distance), Center.Y + deltaY * (targetDistance / distance), Center.Z);
 		}
 		return false;
 	}
 
 	public WorldCoordinate CalculateMidPointByRatio(WorldCoordinate targetCoordinate, float ratio)
 	{
-		float num = targetCoordinate.X - Center.X;
-		float num2 = targetCoordinate.Y - Center.Y;
-		float num3 = targetCoordinate.Z - Center.Z;
-		float num4 = Math.Max(1f, -0.515f * num + -0.514f * num2 + -0.686f * num3 + 97.985f);
-		float num5 = (-1.682f * num + 1.683f * num2 + 0.007045f) / num4;
-		float value = (-1.54f * num + -1.539f * num2 + 2.307f * num3 + 6.161f) / num4;
-		float num6 = (-0.515f * num + -0.514f * num2 + -0.686f * num3 + 97.002f) / num4;
-		num5 /= Aspect;
-		while (Math.Abs(num5) >= ratio || Math.Abs(value) >= ratio || num6 <= 0f) {
-			num *= 0.98f;
-			num2 *= 0.98f;
-			num3 *= 0.98f;
-			num4 = Math.Max(1f, -0.515f * num + -0.514f * num2 + -0.686f * num3 + 97.985f);
-			num5 = (-1.682f * num + 1.683f * num2 + 0.007045f) / num4;
-			value = (-1.54f * num + -1.539f * num2 + 2.307f * num3 + 6.161f) / num4;
-			num6 = (-0.515f * num + -0.514f * num2 + -0.686f * num3 + 97.002f) / num4;
-			num5 /= Aspect;
+		float deltaX = targetCoordinate.X - Center.X;
+		float deltaY = targetCoordinate.Y - Center.Y;
+		float deltaZ = targetCoordinate.Z - Center.Z;
+		float depth = Math.Max(1f, -0.515f * deltaX + -0.514f * deltaY + -0.686f * deltaZ + 97.985f);
+		float ndcX = (-1.682f * deltaX + 1.683f * deltaY + 0.007045f) / depth;
+		float ndcY = (-1.54f * deltaX + -1.539f * deltaY + 2.307f * deltaZ + 6.161f) / depth;
+		float viewDepth = (-0.515f * deltaX + -0.514f * deltaY + -0.686f * deltaZ + 97.002f) / depth;
+		ndcX /= Aspect;
+		while (Math.Abs(ndcX) >= ratio || Math.Abs(ndcY) >= ratio || viewDepth <= 0f) {
+			deltaX *= 0.98f;
+			deltaY *= 0.98f;
+			deltaZ *= 0.98f;
+			depth = Math.Max(1f, -0.515f * deltaX + -0.514f * deltaY + -0.686f * deltaZ + 97.985f);
+			ndcX = (-1.682f * deltaX + 1.683f * deltaY + 0.007045f) / depth;
+			ndcY = (-1.54f * deltaX + -1.539f * deltaY + 2.307f * deltaZ + 6.161f) / depth;
+			viewDepth = (-0.515f * deltaX + -0.514f * deltaY + -0.686f * deltaZ + 97.002f) / depth;
+			ndcX /= Aspect;
 		}
-		while (!(Math.Abs(num5) >= ratio) && !(Math.Abs(value) >= ratio)) {
-			num *= 1.02f;
-			num2 *= 1.02f;
-			num3 *= 1.02f;
-			num4 = Math.Max(1f, -0.515f * num + -0.514f * num2 + -0.686f * num3 + 97.985f);
-			num5 = (-1.682f * num + 1.683f * num2 + 0.007045f) / num4;
-			value = (-1.54f * num + -1.539f * num2 + 2.307f * num3 + 6.161f) / num4;
-			num5 /= Aspect;
+		while (!(Math.Abs(ndcX) >= ratio) && !(Math.Abs(ndcY) >= ratio)) {
+			deltaX *= 1.02f;
+			deltaY *= 1.02f;
+			deltaZ *= 1.02f;
+			depth = Math.Max(1f, -0.515f * deltaX + -0.514f * deltaY + -0.686f * deltaZ + 97.985f);
+			ndcX = (-1.682f * deltaX + 1.683f * deltaY + 0.007045f) / depth;
+			ndcY = (-1.54f * deltaX + -1.539f * deltaY + 2.307f * deltaZ + 6.161f) / depth;
+			ndcX /= Aspect;
 		}
-		return CreateWorldCoordinate(Center.X + num, Center.Y + num2, Center.Z + num3);
+		return CreateWorldCoordinate(Center.X + deltaX, Center.Y + deltaY, Center.Z + deltaZ);
 	}
 }

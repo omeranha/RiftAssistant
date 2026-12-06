@@ -9,9 +9,9 @@ public class Actor
 {
 	internal List<r_AttributeEntry> attributeEntries = new List<r_AttributeEntry>();
 
-	private readonly ScreenCoordinate ScreenCoordinate0;
+	private readonly ScreenCoordinate screenCoordinate;
 
-	private bool bool_0;
+	private bool isScreenCoordinateCached;
 
 	public int CreatedAtInGameTick { get; set; }
 
@@ -55,7 +55,7 @@ public class Actor
 
 	public uint SummonerAcdDynamicId { get; set; }
 
-	public bool Boolean_0 { get; set; }
+	public bool IsDisabledByScript { get; set; }
 
 	public bool Untargetable { get; set; }
 
@@ -83,22 +83,22 @@ public class Actor
 	{
 		get
 		{
-			if (!bool_0)
+			if (!isScreenCoordinateCached)
 			{
-				CollisionCoordinate.SetScreenCoordinate(ScreenCoordinate0, raw: true);
+				CollisionCoordinate.SetScreenCoordinate(screenCoordinate, raw: true);
 			}
-			return ScreenCoordinate0;
+			return screenCoordinate;
 		}
 	}
 
-	public Actor(uint acdid, uint annId2, SnoActor snoActor2)
+	public Actor(uint acdid, uint annId, SnoActor snoActor)
 	{
 		AcdId = acdid;
-		AnnId = annId2;
-		SnoActor = snoActor2;
+		AnnId = annId;
+		SnoActor = snoActor;
 		CollisionCoordinate = Window.CreateWorldCoordinate(0f, 0f, 0f);
 		FloorCoordinate = Window.CreateWorldCoordinate(0f, 0f, 0f);
-		ScreenCoordinate0 = Window.CreateScreenCoordinate(0f, 0f);
+		screenCoordinate = Window.CreateScreenCoordinate(0f, 0f);
 	}
 
 	public void SetPosition(float positionX, float positionY, float positionZ)
@@ -120,7 +120,7 @@ public class Actor
 
 	public void UpdateDistances()
 	{
-		bool_0 = false;
+		isScreenCoordinateCached = false;
 		CentralXyDistanceToMe = FloorCoordinate.XYDistanceTo(Window.Center);
 		NormalizedXyDistanceToMe = CentralXyDistanceToMe - (double)RadiusBottom;
 		ZDistanceToMeAbsolute = Math.Abs(Window.Center.Z - FloorCoordinate.Z);
@@ -144,11 +144,11 @@ public class Actor
 	public double GetAttributeValue(AcdAttribute attribute, uint modifier, double defaultValue = -1.0)
 	{
 		uint id = attribute.GetId(modifier);
-		foreach (r_AttributeEntry item in attributeEntries)
+		foreach (r_AttributeEntry entry in attributeEntries)
 		{
-			if (item.uint_0 == id)
+			if (entry.Id == id)
 			{
-				return (attribute.ValueType == AttributeValueType._int) ? ((float)item.quantity) : item.float_0;
+				return (attribute.ValueType == AttributeValueType._int) ? ((float)entry.quantity) : entry.FloatValue;
 			}
 		}
 		return defaultValue;
@@ -157,11 +157,11 @@ public class Actor
 	public int GetAttributeValueAsInt(AcdAttribute? attribute, uint modifier, int defaultValue = int.MaxValue)
 	{
 		uint id = attribute.GetId(modifier);
-		foreach (r_AttributeEntry item in attributeEntries)
+		foreach (r_AttributeEntry entry in attributeEntries)
 		{
-			if (item.uint_0 == id)
+			if (entry.Id == id)
 			{
-				return item.quantity;
+				return entry.quantity;
 			}
 		}
 		return defaultValue;
@@ -170,11 +170,11 @@ public class Actor
 	public uint GetAttributeValueAsUInt(AcdAttribute attribute, uint modifier, uint defaultValue = uint.MaxValue)
 	{
 		uint id = attribute.GetId(modifier);
-		foreach (r_AttributeEntry item in attributeEntries)
+		foreach (r_AttributeEntry entry in attributeEntries)
 		{
-			if (item.uint_0 == id)
+			if (entry.Id == id)
 			{
-				return (uint)item.quantity;
+				return (uint)entry.quantity;
 			}
 		}
 		return defaultValue;

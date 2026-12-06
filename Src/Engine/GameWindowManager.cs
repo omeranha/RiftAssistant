@@ -149,7 +149,7 @@ internal static partial class GameWindowManager
 			if (handle != IntPtr.Zero) CloseHandle(handle);
 			process?.Dispose();
 
-			bool permanent = ex is Win32Exception win32 && win32.NativeErrorCode == ErrorAccessDenied;
+			bool permanent = ex is Win32Exception win32Exception && win32Exception.NativeErrorCode == ErrorAccessDenied;
 			if (permanent) {
 				AbandonWindow("cannot open the game process (access denied, try running both as the same user or as administrator)");
 			} else if (attachFailureLoggedFor != Window.Handle) {
@@ -222,12 +222,12 @@ internal static partial class GameWindowManager
 
 				Interlocked.Increment(ref readCalls);
 				if (success) {
-					foreach (int item in span.Items) {
-						results[item] = MemoryMarshal.Read<T>(buffer.AsSpan((int)(addresses[item] - span.Start), size));
+					foreach (int itemIndex in span.Items) {
+						results[itemIndex] = MemoryMarshal.Read<T>(buffer.AsSpan((int)(addresses[itemIndex] - span.Start), size));
 					}
 				} else {
-					foreach (int item in span.Items) {
-						results[item] = Read<T>(addresses[item]);
+					foreach (int itemIndex in span.Items) {
+						results[itemIndex] = Read<T>(addresses[itemIndex]);
 					}
 				}
 			} finally {

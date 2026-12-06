@@ -112,11 +112,11 @@ internal sealed class ModuleStatTracker : Module
 
 		var lobby = Overlay.Instance.lobbyHeroesModule;
 		bool wasShown = Show;
-		if (lobby?.hero0 != null) Show = true;
-		bool visible = vmethod_0(bool_4: true);
+		if (lobby?.trackedHero != null) Show = true;
+		bool visible = UpdateVisibility(isParentVisible: true);
 		Show = wasShown;
 		if (!visible) return;
-		if (!CoreCollector.IsGameReady && lobby != null && lobby.hero0 == null) return;
+		if (!CoreCollector.IsGameReady && lobby != null && lobby.trackedHero == null) return;
 
 		CollectTrackers();
 		RenderTable();
@@ -409,10 +409,10 @@ internal sealed class ModuleStatTracker : Module
 		AddTracker(CoreCollector.Session);
 		AddTracker(CoreCollector.SessionAlwaysRunning);
 		AddTracker(lobby.tracker);
-		AddTracker(lobby.statTracker6);
-		AddTracker(lobby.statTracker7);
-		AddTracker(lobby.statTracker8);
-		AddTracker(lobby.statTracker9);
+		AddTracker(lobby.heroLastMonth);
+		AddTracker(lobby.heroLastWeek);
+		AddTracker(lobby.heroYesterday);
+		AddTracker(lobby.heroToday);
 	}
 
 	private void AddTracker(StatTracker? tracker)

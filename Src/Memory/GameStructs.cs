@@ -122,10 +122,10 @@ internal struct r_ACD
 internal struct r_ActiveSkillSavedData
 {
 	[FieldOffset(0)]
-	public uint uint_0;
+	public uint PowerSno;
 
 	[FieldOffset(4)]
-	public int int_0;
+	public int Rune;
 
 	[FieldOffset(8)]
 	public int int_1;
@@ -181,7 +181,7 @@ internal struct r_Actor
 public struct r_ArmoryItem
 {
 	[FieldOffset(0)]
-	public uint uint_0;
+	public uint ItemAnnId;
 
 	[FieldOffset(16)]
 	public uint uint_1;
@@ -268,49 +268,49 @@ public struct r_ArmorySet
 	public r_ArmoryPotion armoryPotion;
 
 	[FieldOffset(648)]
-	public r_ArmorySkill armorySkill;
+	public r_ArmorySkill LeftSkill;
 
 	[FieldOffset(656)]
-	public r_ArmorySkill armorySkill1;
+	public r_ArmorySkill RightSkill;
 
 	[FieldOffset(664)]
-	public r_ArmorySkill armorySkill2;
+	public r_ArmorySkill Skill1;
 
 	[FieldOffset(672)]
-	public r_ArmorySkill armorySkill3;
+	public r_ArmorySkill Skill2;
 
 	[FieldOffset(680)]
-	public r_ArmorySkill armorySkill4;
+	public r_ArmorySkill Skill3;
 
 	[FieldOffset(688)]
-	public r_ArmorySkill armorySkill5;
+	public r_ArmorySkill Skill4;
 
 	[FieldOffset(696)]
 	public uint sno;
 
 	[FieldOffset(700)]
-	public uint uint_1;
+	public uint PassiveSno2;
 
 	[FieldOffset(704)]
-	public uint uint_2;
+	public uint PassiveSno3;
 
 	[FieldOffset(708)]
-	public uint uint_3;
+	public uint PassiveSno4;
 
 	[FieldOffset(712)]
-	public uint uint_4;
+	public uint CubeItemSno1;
 
 	[FieldOffset(716)]
-	public uint uint_5;
+	public uint CubeItemSno2;
 
 	[FieldOffset(720)]
-	public uint uint_6;
+	public uint CubeItemSno3;
 
 	[FieldOffset(724)]
-	public uint uint_7;
+	public uint CubeItemSno4;
 
 	[FieldOffset(728)]
-	public unsafe fixed sbyte struct29_0[1];
+	public unsafe fixed sbyte NameBytes[1];
 }
 
 [StructLayout(LayoutKind.Explicit, Pack = 1)]
@@ -320,23 +320,23 @@ public struct r_ArmorySkill
 	public uint sno;
 
 	[FieldOffset(4)]
-	public uint uint_1;
+	public uint Rune;
 }
 
 [StructLayout(LayoutKind.Explicit, Pack = 1)]
 internal struct r_AttributeEntry
 {
 	[FieldOffset(0)]
-	public long long_0;
+	public long Next;
 
 	[FieldOffset(8)]
-	public uint uint_0;
+	public uint Id;
 
 	[FieldOffset(12)]
 	public int quantity;
 
 	[FieldOffset(12)]
-	public float float_0;
+	public float FloatValue;
 
 	public const int int_1 = 16;
 
@@ -435,7 +435,7 @@ internal struct r_FastAttribGroup
 internal struct r_FloatingNumber
 {
 	[FieldOffset(0)]
-	public Enum3 enum3_0;
+	public Enum3 Type;
 
 	[FieldOffset(8)]
 	public float float_0;
@@ -453,13 +453,13 @@ internal struct r_FloatingNumber
 	public int int_0;
 
 	[FieldOffset(64)]
-	public int int_1;
+	public int EventId;
 
 	[FieldOffset(88)]
-	public uint uint_1;
+	public uint ActorId;
 
 	[FieldOffset(92)]
-	public float float_3;
+	public float Value;
 
 	[FieldOffset(96)]
 	public long long_0;
@@ -483,22 +483,22 @@ internal struct r_Hero
 	public ulong ulong_0;
 
 	[FieldOffset(180)]
-	public ulong ulong_1;
+	public ulong AccountIdHi;
 
 	[FieldOffset(184)]
-	public ulong ulong_2;
+	public ulong AccountIdLo;
 
 	[FieldOffset(200)]
-	public long long_2;
+	public long BattleTagAddress;
 
 	[FieldOffset(216)]
-	public uint uint_0;
+	public uint Id;
 
 	[FieldOffset(232)]
-	public long long_3;
+	public long NameAddress;
 
 	[FieldOffset(256)]
-	public uint uint_1;
+	public uint HeroClass;
 
 	[FieldOffset(264)]
 	public int level;
@@ -522,7 +522,7 @@ internal struct r_Hero
 	public int playedSeconds;
 
 	[FieldOffset(376)]
-	public long long_4;
+	public long CreatedMicroseconds;
 
 	[FieldOffset(384)]
 	public long lastPlayed;
@@ -565,7 +565,7 @@ internal struct r_Marker
 	public uint uint_1;
 
 	[FieldOffset(32)]
-	public uint uint_2;
+	public uint ActorSno;
 
 	[FieldOffset(36)]
 	public uint sno;
@@ -592,7 +592,7 @@ internal struct r_MarkerEntry
 	public uint uint_0;
 
 	[FieldOffset(12)]
-	public r_Marker marker0;
+	public r_Marker Marker;
 
 	public const int int_0 = 88;
 }
@@ -607,7 +607,7 @@ internal struct r_MinimapIcon
 	public float float_1;
 
 	[FieldOffset(264)]
-	public uint uint_0;
+	public uint AcdId;
 
 	[FieldOffset(268)]
 	public uint uint_1;
@@ -673,7 +673,7 @@ internal struct r_PlayerData
 	public r_ActiveSkillSavedData activeSkillSavedData5;
 
 	[FieldOffset(5036)]
-	public unsafe fixed uint struct33_0[4];
+	public unsafe fixed uint PassiveSnos[4];
 
 	[FieldOffset(5052)]
 	public uint UsedKanaiItemSno1;
@@ -688,7 +688,7 @@ internal struct r_PlayerData
 	public uint UsedKanaiItemSno4;
 
 	[FieldOffset(38176)]
-	public unsafe fixed uint struct34_0[512];
+	public unsafe fixed uint CubedItemSnos[512];
 
 	[FieldOffset(40240)]
 	public long Gold;
@@ -757,7 +757,7 @@ internal struct r_PlayerData
 	public uint HeroId;
 
 	[FieldOffset(45584)]
-	public unsafe fixed sbyte struct35_0[13];
+	public unsafe fixed sbyte HeroNameBytes[13];
 
 	[FieldOffset(46984)]
 	public r_ArmorySet armorySet;
@@ -809,7 +809,7 @@ internal struct r_PlayerData
 internal struct r_Quest
 {
 	[FieldOffset(0)]
-	public uint uint_0;
+	public uint Sno;
 
 	[FieldOffset(4)]
 	public int createdOn;
@@ -827,7 +827,7 @@ internal struct r_Quest
 	public float progress;
 
 	[FieldOffset(24)]
-	public int int_1;
+	public int State;
 
 	[FieldOffset(28)]
 	public uint questStepId;
@@ -1016,7 +1016,7 @@ internal struct r_SceneRevealInfo
 	public uint sSceneID;
 
 	[FieldOffset(8)]
-	public uint uint_2;
+	public uint WorldId;
 
 	[FieldOffset(12)]
 	public uint uint_3;
@@ -1134,16 +1134,16 @@ internal struct r_UIID
 internal struct r_Waypoint
 {
 	[FieldOffset(0)]
-	public uint uint_0;
+	public uint Act;
 
 	[FieldOffset(12)]
-	public uint uint_1;
+	public uint AreaSno;
 
 	[FieldOffset(36)]
-	public int int_0;
+	public int X;
 
 	[FieldOffset(40)]
-	public int int_1;
+	public int Y;
 }
 
 [StructLayout(LayoutKind.Explicit, Pack = 1)]

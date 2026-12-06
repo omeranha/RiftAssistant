@@ -285,7 +285,7 @@ internal partial class UiElements
 
 	public UiElement upgradeButton1 = null!;
 
-	public UiElement class341_138 = null!;
+	public UiElement RiftRewardContinueButton = null!;
 
 	public UiElement Subdlg = null!;
 
@@ -297,13 +297,13 @@ internal partial class UiElements
 
 	public UiElement GamePotion = null!;
 
-	public UiElement[] uiElements144 = new UiElement[6];
+	public UiElement[] SkillButtons = new UiElement[6];
 
-	public UiElement[] uiElements145 = new UiElement[4];
+	public UiElement[] PartyPortraitFrames = new UiElement[4];
 
-	public UiElement[] uiElements146 = new UiElement[4];
+	public UiElement[] PartyPortraitIcons = new UiElement[4];
 
-	public UiElement[] uiElements147 = new UiElement[4];
+	public UiElement[] PartyPortraitBackgrounds = new UiElement[4];
 
 	public UiElement BattleNetProfileMainLayoutRootOverlayContainer = null!;
 
@@ -441,13 +441,13 @@ internal partial class UiElements
 
 	private static void Hide(UiElement element)
 	{
-		element.bool_0 = false;
+		element.IsResolved = false;
 		element.Visible = false;
 	}
 
 	private static void RefreshConditional(UiElement element)
 	{
-		if (!IsVisible(element.uiElement0) || !IsVisible(element.uiElement1)) {
+		if (!IsVisible(element.RequiredVisible) || !IsVisible(element.uiElement1)) {
 			Hide(element);
 			return;
 		}
@@ -508,7 +508,7 @@ internal partial class UiElements
 	{
 		all.Add(element.Path, element);
 
-		if (element.uiElement0 == null && element.uiElement1 == null) {
+		if (element.RequiredVisible == null && element.uiElement1 == null) {
 			rootElements.Add(element.Path, element);
 		} else {
 			conditionalElements.Add(element.Path, element);
@@ -589,10 +589,10 @@ internal partial class UiElements
 		while (current != 0 && depth++ < MaxChainDepth) {
 			nodeBuffer = GameWindowManager.Read<HashNode>(current);
 			if (nodeBuffer.Key == element.hashPath) {
-				element.long_0 = nodeBuffer.Value;
-				element.Class75_0 = GameWindowManager.Read<UiElementData>(element.long_0);
+				element.Address = nodeBuffer.Value;
+				element.Data = GameWindowManager.Read<UiElementData>(element.Address);
 
-				if (element.Class75_0.Id == element.hashPath) {
+				if (element.Data.Id == element.hashPath) {
 					ApplyResolved(element);
 					return;
 				}
@@ -607,10 +607,10 @@ internal partial class UiElements
 	[MethodImpl(MethodImplOptions.AggressiveInlining)]
 	private void ApplyResolved(UiElement element)
 	{
-		element.bool_0 = true;
-		element.Visible = (element.Class75_0.Flags & 4) != 0;
+		element.IsResolved = true;
+		element.Visible = (element.Data.Flags & 4) != 0;
 
-		if (element.Visible && !TryBuildRectangle(element.Class75_0, ref element.rectangle, element.PaddingX, element.PaddingY)) {
+		if (element.Visible && !TryBuildRectangle(element.Data, ref element.rectangle, element.PaddingX, element.PaddingY)) {
 			element.Visible = false;
 		}
 	}
@@ -618,21 +618,21 @@ internal partial class UiElements
 	[MethodImpl(MethodImplOptions.AggressiveInlining)]
 	private static int ComputeBucket(int hash, int uiHash)
 	{
-		byte b0 = (byte)hash;
-		byte b1 = (byte)(hash >> 8);
-		byte b2 = (byte)(hash >> 16);
-		byte b3 = (byte)(hash >> 24);
+		byte hashByte0 = (byte)hash;
+		byte hashByte1 = (byte)(hash >> 8);
+		byte hashByte2 = (byte)(hash >> 16);
+		byte hashByte3 = (byte)(hash >> 24);
 
 		return (int)(uiHash &
 			(uint)(
 				16777619 *
-				(b3 ^
+				(hashByte3 ^
 				(16777619 *
-				(b2 ^
+				(hashByte2 ^
 				(16777619 *
-				(b1 ^
+				(hashByte1 ^
 				(16777619 *
-				(b0 ^ -2128831035)))))))));
+				(hashByte0 ^ -2128831035)))))))));
 	}
 
 	internal bool TryBuildRectangle(

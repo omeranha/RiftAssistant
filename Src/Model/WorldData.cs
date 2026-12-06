@@ -30,52 +30,52 @@ internal sealed class Areas
 		{
 			while (dataReader.Stream.Position < dataReader.Stream.Length)
 			{
-				uint uint_ = dataReader.ReadUInt32();
-				int num = dataReader.ReadPackedInt32();
-				int num2 = dataReader.ReadPackedInt32();
-				SnoAct snoAct = new SnoAct(uint_, num);
-				AllActs[num - 1] = snoAct;
-				for (int i = 0; i < num2; i++)
+				uint actSno = dataReader.ReadUInt32();
+				int actNumber = dataReader.ReadPackedInt32();
+				int waypointCount = dataReader.ReadPackedInt32();
+				SnoAct snoAct = new SnoAct(actSno, actNumber);
+				AllActs[actNumber - 1] = snoAct;
+				for (int i = 0; i < waypointCount; i++)
 				{
-					uint uint_2 = dataReader.ReadUInt32();
-					uint uint_3 = dataReader.ReadUInt32();
-					snoAct.Waypoints.Add(new SnoActWaypoint(uint_2, uint_3));
+					uint waypointWorldSno = dataReader.ReadUInt32();
+					uint waypointAreaSno = dataReader.ReadUInt32();
+					snoAct.Waypoints.Add(new SnoActWaypoint(waypointWorldSno, waypointAreaSno));
 				}
 			}
 		}
-		string[] array = SnoResourceHelper.GetLevelAreas().Split('\n');
-		foreach (string text in array)
+		string[] lines = SnoResourceHelper.GetLevelAreas().Split('\n');
+		foreach (string line in lines)
 		{
-			if (text.StartsWith("//", ignoreCase: false, CultureInfo.InvariantCulture) || string.IsNullOrEmpty(text))
+			if (line.StartsWith("//", ignoreCase: false, CultureInfo.InvariantCulture) || string.IsNullOrEmpty(line))
 			{
 				continue;
 			}
-			string[] array2 = text.Split('\t');
-			uint num3 = uint.Parse(array2[0], CultureInfo.InvariantCulture);
-			int int_ = int.Parse(array2[1]);
-			string text2 = array2[2];
-			string? text3 = SnoData.Strings.GetStringByCode(StringListSnoEnum._levelareanames, text2);
-			string? string_ = SnoData.Strings.GetStringByCodeEnglish(StringListSnoEnum._levelareanames, text2);
-			if (text3 != null)
+			string[] columns = line.Split('\t');
+			uint areaSno = uint.Parse(columns[0], CultureInfo.InvariantCulture);
+			int act = int.Parse(columns[1]);
+			string areaCode = columns[2];
+			string? nameLocalized = SnoData.Strings.GetStringByCode(StringListSnoEnum._levelareanames, areaCode);
+			string? nameEnglish = SnoData.Strings.GetStringByCodeEnglish(StringListSnoEnum._levelareanames, areaCode);
+			if (nameLocalized != null)
 			{
-				if (text2 == "A4_dun_Hell_Portal_01" || text2 == "A4_dun_Hell_Portal_02")
+				if (areaCode == "A4_dun_Hell_Portal_01" || areaCode == "A4_dun_Hell_Portal_02")
 				{
-					text3 = SnoData.Strings.GetStringByCode(text2 + "_OpenWorld");
-					string_ = SnoData.Strings.GetStringByCodeEnglish(text2 + "_OpenWorld");
+					nameLocalized = SnoData.Strings.GetStringByCode(areaCode + "_OpenWorld");
+					nameEnglish = SnoData.Strings.GetStringByCodeEnglish(areaCode + "_OpenWorld");
 				}
-				if (text2.StartsWith("X1_LR_Level_"))
+				if (areaCode.StartsWith("X1_LR_Level_"))
 				{
-					text3 = text2.Replace("X1_LR_Level_", "Rift Level ");
-					string_ = text2.Replace("X1_LR_Level_", "Rift Level ");
+					nameLocalized = areaCode.Replace("X1_LR_Level_", "Rift Level ");
+					nameEnglish = areaCode.Replace("X1_LR_Level_", "Rift Level ");
 				}
 			}
-			AreaType areaType_ = (AreaType)Enum.Parse(typeof(AreaType), array2[3], ignoreCase: true);
-			bool bool_ = array2[4] == "true";
-			string string_2 = array2[5];
-			bool bool_2 = array2[6] == "true";
-			uint uint_4 = uint.Parse(array2[7], CultureInfo.InvariantCulture);
-			SnoArea value = new SnoArea(num3, text2.ToLower(CultureInfo.InvariantCulture), int_, text3, string_, areaType_, bool_, string_2, bool_2, uint_4);
-			allAreas.Add(num3, value);
+			AreaType areaType = (AreaType)Enum.Parse(typeof(AreaType), columns[3], ignoreCase: true);
+			bool isRandom = columns[4] == "true";
+			string areaGroupInWorld = columns[5];
+			bool isTown = columns[6] == "true";
+			uint hostAreaSno = uint.Parse(columns[7], CultureInfo.InvariantCulture);
+			SnoArea value = new SnoArea(areaSno, areaCode.ToLower(CultureInfo.InvariantCulture), act, nameLocalized, nameEnglish, areaType, isRandom, areaGroupInWorld, isTown, hostAreaSno);
+			allAreas.Add(areaSno, value);
 		}
 	}
 }
@@ -103,10 +103,10 @@ internal static class Custom
 		uint areaSnoEncrypted = player.RawPlayerData.AreaSnoEncrypted;
 		if (areaSnoEncrypted == uint.MaxValue && player.IsMe)
 		{
-			long int64_ = CoreCollector.HeapScanner.LevelAreaAddress;
-			if (int64_ != 0L)
+			long levelAreaAddress = CoreCollector.HeapScanner.LevelAreaAddress;
+			if (levelAreaAddress != 0L)
 			{
-				areaSnoEncrypted = GameWindowManager.Read<uint>(int64_ + Constants.LevelArea_AreaSno_Offset);
+				areaSnoEncrypted = GameWindowManager.Read<uint>(levelAreaAddress + Constants.LevelArea_AreaSno_Offset);
 			}
 		}
 		return areaSnoEncrypted;
@@ -122,10 +122,10 @@ internal static class Custom
 		}
 		if (player.IsMe)
 		{
-			long int64_ = CoreCollector.HeapScanner.LevelAreaAddress;
-			if (int64_ != 0L)
+			long levelAreaAddress = CoreCollector.HeapScanner.LevelAreaAddress;
+			if (levelAreaAddress != 0L)
 			{
-				areaSnoEncrypted = GameWindowManager.Read<uint>(int64_ + Constants.LevelArea_AreaSno_Offset);
+				areaSnoEncrypted = GameWindowManager.Read<uint>(levelAreaAddress + Constants.LevelArea_AreaSno_Offset);
 			}
 			player.SnoArea = SnoData.Areas.GetSnoArea(areaSnoEncrypted);
 			return;
@@ -156,37 +156,37 @@ internal class Map
 {
 	public readonly int maxIndex;
 
-	private long long_1;
+	private long bucketsAddress;
 
-	internal long[] long_2;
+	internal long[] Buckets;
 
 	private int mask;
 
-	public bool bool_0;
+	public bool IsValid;
 
 	private r_Map[] maps = new r_Map[1];
 
 	public readonly Allocator allocator;
 
-	public long Int64_0 { get; private set; }
+	public long Address { get; private set; }
 
 	public int MaxIndex { get; private set; }
 
-	public Map(int int_3, bool bool_1 = true)
+	public Map(int maxEntries, bool hasEntryAllocator = true)
 	{
-		maxIndex = int_3;
-		if (bool_1)
+		maxIndex = maxEntries;
+		if (hasEntryAllocator)
 		{
-			allocator = new Allocator(int_3, "EntryAllocator");
+			allocator = new Allocator(maxEntries, "EntryAllocator");
 		}
 	}
 
 	public void SetAddress(long primaryAreaPtr)
 	{
-		Int64_0 = primaryAreaPtr;
-		bool_0 = primaryAreaPtr != 0;
-		long_1 = primaryAreaPtr + 28;
-		if (bool_0)
+		Address = primaryAreaPtr;
+		IsValid = primaryAreaPtr != 0;
+		bucketsAddress = primaryAreaPtr + 28;
+		if (IsValid)
 		{
 			maps[0] = GameWindowManager.Read<r_Map>(primaryAreaPtr);
 			MaxIndex = maps[0].MaxIndex;
@@ -205,25 +205,25 @@ internal class Map
 			allocator.Snapshot(maps[0].PtrBucketAllocator);
 			return;
 		}
-		if (long_2 == null || long_2.Length < MaxIndex + 1 || MaxIndex == 0)
+		if (Buckets == null || Buckets.Length < MaxIndex + 1 || MaxIndex == 0)
 		{
-			long_2 = new long[MaxIndex + 1];
+			Buckets = new long[MaxIndex + 1];
 		}
 		if (MaxIndex > -1)
 		{
-			long_2 = GameWindowManager.ReadArray<long>(long_1, MaxIndex + 1);
+			Buckets = GameWindowManager.ReadArray<long>(bucketsAddress, MaxIndex + 1);
 		}
 	}
 
-	public long GetBucketAddress(uint uint_0)
+	public long GetBucketAddress(uint id)
 	{
-		uint num = uint_0 ^ (uint_0 >> 12);
-		int num2 = (int)(mask & num);
-		if (long_2 != null && num2 > 0 && num2 <= MaxIndex)
+		uint hash = id ^ (id >> 12);
+		int bucket = (int)(mask & hash);
+		if (Buckets != null && bucket > 0 && bucket <= MaxIndex)
 		{
-			return long_2[num2];
+			return Buckets[bucket];
 		}
-		return GameWindowManager.Read<long>(long_1 + num2 * 8);
+		return GameWindowManager.Read<long>(bucketsAddress + bucket * 8);
 	}
 }
 
@@ -256,15 +256,15 @@ public class Quest(SnoQuest quest)
 
 	public bool IsFinished(uint stepId)
 	{
-		bool flag = false;
+		bool stepDone = false;
 		if (stepId != uint.MaxValue) {
 			if (QuestStep != null && QuestStep.Id != stepId) {
-				flag = true;
+				stepDone = true;
 			}
 		} else if (State == QuestState.completed) {
-			flag = true;
+			stepDone = true;
 		}
-		if (flag) {
+		if (stepDone) {
 			stopwatch.Start();
 			if (stopwatch.ElapsedMilliseconds > 2000) {
 				return true;
@@ -340,35 +340,35 @@ internal sealed class Scenes
 		{
 			while (dataReader.Stream.Position < dataReader.Stream.Length)
 			{
-				uint num = dataReader.ReadUInt32();
-				int int_ = (int)dataReader.ReadPackedInt64();
-				int int_2 = dataReader.ReadPackedInt32();
-				int int_3 = dataReader.ReadPackedInt32();
-				int int_4 = dataReader.ReadPackedInt32();
-				int int_5 = dataReader.ReadPackedInt32();
-				int int_6 = (int)dataReader.ReadPackedInt64();
-				string string_ = dataReader.ReadString();
-				SnoScene value = new SnoScene(num, int_, int_2, int_3, int_4, int_5, int_6, string_);
-				allScenes.Add(num, value);
+				uint sceneSno = dataReader.ReadUInt32();
+				int navCellBinPosition = (int)dataReader.ReadPackedInt64();
+				int navCellSavedCount = dataReader.ReadPackedInt32();
+				int navSquareW = dataReader.ReadPackedInt32();
+				int navSquareH = dataReader.ReadPackedInt32();
+				int navSquareSavedCount = dataReader.ReadPackedInt32();
+				int navSquareBinPosition = (int)dataReader.ReadPackedInt64();
+				string sceneCode = dataReader.ReadString();
+				SnoScene value = new SnoScene(sceneSno, navCellBinPosition, navCellSavedCount, navSquareW, navSquareH, navSquareSavedCount, navSquareBinPosition, sceneCode);
+				allScenes.Add(sceneSno, value);
 			}
 		}
-		string[] array = SnoResourceHelper.GetSceneHints().Split('\n');
-		for (int i = 0; i < array.Length; i++)
+		string[] lines = SnoResourceHelper.GetSceneHints().Split('\n');
+		for (int i = 0; i < lines.Length; i++)
 		{
-			string text = array[i];
-			if (!text.StartsWith("//", ignoreCase: false, CultureInfo.InvariantCulture) && !string.IsNullOrEmpty(text))
+			string line = lines[i];
+			if (!line.StartsWith("//", ignoreCase: false, CultureInfo.InvariantCulture) && !string.IsNullOrEmpty(line))
 			{
-				if (text.EndsWith("\r"))
+				if (line.EndsWith("\r"))
 				{
-					text = text.Substring(0, text.Length - 1);
+					line = line.Substring(0, line.Length - 1);
 				}
-				string[] array2 = text.Split('\t');
-				uint sno = uint.Parse(array2[0], CultureInfo.InvariantCulture);
-				string string_2 = array2[1];
+				string[] columns = line.Split('\t');
+				uint sno = uint.Parse(columns[0], CultureInfo.InvariantCulture);
+				string hintText = columns[1];
 				SnoScene? scene = GetScene(sno);
 				if (scene != null)
 				{
-					(scene as SnoScene).Hint = new SceneHint(string_2);
+					(scene as SnoScene).Hint = new SceneHint(hintText);
 				}
 			}
 		}
@@ -387,61 +387,61 @@ internal sealed class Worlds
 
 	internal Worlds()
 	{
-		string[] array = SnoResourceHelper.GetWorlds().Split('\n');
-		int num = 0;
-		while (num < array.Length)
+		string[] lines = SnoResourceHelper.GetWorlds().Split('\n');
+		int lineIndex = 0;
+		while (lineIndex < lines.Length)
 		{
-			string text = array[num];
-			num++;
-			if (text.StartsWith("//", ignoreCase: false, CultureInfo.InvariantCulture) || string.IsNullOrEmpty(text))
+			string line = lines[lineIndex];
+			lineIndex++;
+			if (line.StartsWith("//", ignoreCase: false, CultureInfo.InvariantCulture) || string.IsNullOrEmpty(line))
 			{
 				continue;
 			}
-			string[] array2 = text.Split('\t');
-			uint num2 = uint.Parse(array2[0], CultureInfo.InvariantCulture);
-			SnoWorld snoWorld = new SnoWorld(num2);
-			snoWorldsByKey.Add(num2, snoWorld);
-			for (int i = 1; i < array2.Length; i++)
+			string[] columns = line.Split('\t');
+			uint worldSno = uint.Parse(columns[0], CultureInfo.InvariantCulture);
+			SnoWorld snoWorld = new SnoWorld(worldSno);
+			snoWorldsByKey.Add(worldSno, snoWorld);
+			for (int i = 1; i < columns.Length; i++)
 			{
-				uint sno = uint.Parse(array2[i], CultureInfo.InvariantCulture);
+				uint sno = uint.Parse(columns[i], CultureInfo.InvariantCulture);
 				SnoArea? snoArea = SnoData.Areas.GetSnoArea(sno);
 				snoWorld.SnoAreas.Add(snoArea);
 				(snoArea as SnoArea).SnoWorld = snoWorld;
 			}
-			text = array[num];
-			num++;
-			int num3 = int.Parse(text, CultureInfo.InvariantCulture);
-			for (int j = 0; j < num3; j++)
+			line = lines[lineIndex];
+			lineIndex++;
+			int sceneInfoCount = int.Parse(line, CultureInfo.InvariantCulture);
+			for (int j = 0; j < sceneInfoCount; j++)
 			{
-				text = array[num];
-				num++;
-				if (text.StartsWith("//", ignoreCase: false, CultureInfo.InvariantCulture))
+				line = lines[lineIndex];
+				lineIndex++;
+				if (line.StartsWith("//", ignoreCase: false, CultureInfo.InvariantCulture))
 				{
-					text = array[num];
-					num++;
+					line = lines[lineIndex];
+					lineIndex++;
 				}
-				array2 = text.Split('\t');
-				float float_ = float.Parse(array2[0], CultureInfo.InvariantCulture);
-				float float_2 = float.Parse(array2[1], CultureInfo.InvariantCulture);
-				float float_3 = float.Parse(array2[2], CultureInfo.InvariantCulture);
-				float float_4 = float.Parse(array2[3], CultureInfo.InvariantCulture);
-				uint sno2 = uint.Parse(array2[4], CultureInfo.InvariantCulture);
-				SnoArea? snoArea2 = SnoData.Areas.GetSnoArea(sno2);
-				if (array2.Length == 6)
+				columns = line.Split('\t');
+				float posX = float.Parse(columns[0], CultureInfo.InvariantCulture);
+				float posY = float.Parse(columns[1], CultureInfo.InvariantCulture);
+				float maxX = float.Parse(columns[2], CultureInfo.InvariantCulture);
+				float maxY = float.Parse(columns[3], CultureInfo.InvariantCulture);
+				uint sceneAreaSno = uint.Parse(columns[4], CultureInfo.InvariantCulture);
+				SnoArea? sceneArea = SnoData.Areas.GetSnoArea(sceneAreaSno);
+				if (columns.Length == 6)
 				{
-					uint sno3 = uint.Parse(array2[5], CultureInfo.InvariantCulture);
-					SnoScene? scene = SnoData.Scenes.GetScene(sno3);
-					SnoWorldSceneInfoStatic item = new SnoWorldSceneInfoStatic(float_, float_2, float_3, float_4, snoArea2, scene);
-					snoWorld.SceneInfos.Add(item);
+					uint sceneSno = uint.Parse(columns[5], CultureInfo.InvariantCulture);
+					SnoScene? scene = SnoData.Scenes.GetScene(sceneSno);
+					SnoWorldSceneInfoStatic sceneInfo = new SnoWorldSceneInfoStatic(posX, posY, maxX, maxY, sceneArea, scene);
+					snoWorld.SceneInfos.Add(sceneInfo);
 					continue;
 				}
-				SnoWorldSceneInfoRandom snoWorldSceneInfoRandom = new SnoWorldSceneInfoRandom(float_, float_2, float_3, float_4, snoArea2);
+				SnoWorldSceneInfoRandom snoWorldSceneInfoRandom = new SnoWorldSceneInfoRandom(posX, posY, maxX, maxY, sceneArea);
 				snoWorld.SceneInfos.Add(snoWorldSceneInfoRandom);
-				for (int k = 5; k < array2.Length; k++)
+				for (int k = 5; k < columns.Length; k++)
 				{
-					uint sno4 = uint.Parse(array2[k], CultureInfo.InvariantCulture);
-					SnoScene? scene2 = SnoData.Scenes.GetScene(sno4);
-					snoWorldSceneInfoRandom.SnoScenes.Add(scene2);
+					uint candidateSceneSno = uint.Parse(columns[k], CultureInfo.InvariantCulture);
+					SnoScene? candidateScene = SnoData.Scenes.GetScene(candidateSceneSno);
+					snoWorldSceneInfoRandom.SnoScenes.Add(candidateScene);
 				}
 			}
 		}

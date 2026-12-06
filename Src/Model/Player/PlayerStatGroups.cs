@@ -4,13 +4,13 @@ using System.Linq;
 
 namespace RiftAssistant.Model;
 
-public class PlayerArmorySet(Player player, int int_1)
+public class PlayerArmorySet(Player player, int index)
 {
 	public r_ArmorySet ArmorySet { get; set; }
 
 	public Player Player { get; set; } = player;
 
-	public int Index { get; set; } = int_1;
+	public int Index { get; set; } = index;
 
 	public string Name { get; set; } = null!;
 
@@ -20,58 +20,58 @@ public class PlayerArmorySet(Player player, int int_1)
 
 	public SnoItem? PotionSno => SnoData.Items.GetBySno(ArmorySet.armoryPotion.sno);
 
-	public SnoItem? CubeSnoItem1 => SnoData.Items.GetBySno(ArmorySet.uint_4);
+	public SnoItem? CubeSnoItem1 => SnoData.Items.GetBySno(ArmorySet.CubeItemSno1);
 
-	public SnoItem? CubeSnoItem2 => SnoData.Items.GetBySno(ArmorySet.uint_5);
+	public SnoItem? CubeSnoItem2 => SnoData.Items.GetBySno(ArmorySet.CubeItemSno2);
 
-	public SnoItem? CubeSnoItem3 => SnoData.Items.GetBySno(ArmorySet.uint_6);
+	public SnoItem? CubeSnoItem3 => SnoData.Items.GetBySno(ArmorySet.CubeItemSno3);
 
-	public SnoItem? CubeSnoItem4 => SnoData.Items.GetBySno(ArmorySet.uint_7);
+	public SnoItem? CubeSnoItem4 => SnoData.Items.GetBySno(ArmorySet.CubeItemSno4);
 
-	public SnoPower? LeftSkillSnoPower => SnoData.Powers.GetBySno(ArmorySet.armorySkill.sno);
+	public SnoPower? LeftSkillSnoPower => SnoData.Powers.GetBySno(ArmorySet.LeftSkill.sno);
 
-	public byte LeftSkillRune => (byte)ArmorySet.armorySkill.uint_1;
+	public byte LeftSkillRune => (byte)ArmorySet.LeftSkill.Rune;
 
-	public SnoPower? RightSkillSnoPower => SnoData.Powers.GetBySno(ArmorySet.armorySkill1.sno);
+	public SnoPower? RightSkillSnoPower => SnoData.Powers.GetBySno(ArmorySet.RightSkill.sno);
 
-	public byte RightSkillRune => (byte)ArmorySet.armorySkill1.uint_1;
+	public byte RightSkillRune => (byte)ArmorySet.RightSkill.Rune;
 
-	public SnoPower? Skill1SnoPower => SnoData.Powers.GetBySno(ArmorySet.armorySkill2.sno);
+	public SnoPower? Skill1SnoPower => SnoData.Powers.GetBySno(ArmorySet.Skill1.sno);
 
-	public byte Skill1Rune => (byte)ArmorySet.armorySkill2.uint_1;
+	public byte Skill1Rune => (byte)ArmorySet.Skill1.Rune;
 
-	public SnoPower? Skill2SnoPower => SnoData.Powers.GetBySno(ArmorySet.armorySkill3.sno);
+	public SnoPower? Skill2SnoPower => SnoData.Powers.GetBySno(ArmorySet.Skill2.sno);
 
-	public byte Skill2Rune => (byte)ArmorySet.armorySkill3.uint_1;
+	public byte Skill2Rune => (byte)ArmorySet.Skill2.Rune;
 
-	public SnoPower? Skill3SnoPower => SnoData.Powers.GetBySno(ArmorySet.armorySkill4.sno);
+	public SnoPower? Skill3SnoPower => SnoData.Powers.GetBySno(ArmorySet.Skill3.sno);
 
-	public byte Skill3Rune => (byte)ArmorySet.armorySkill4.uint_1;
+	public byte Skill3Rune => (byte)ArmorySet.Skill3.Rune;
 
-	public SnoPower? Skill4SnoPower => SnoData.Powers.GetBySno(ArmorySet.armorySkill5.sno);
+	public SnoPower? Skill4SnoPower => SnoData.Powers.GetBySno(ArmorySet.Skill4.sno);
 
-	public byte Skill4Rune => (byte)ArmorySet.armorySkill5.uint_1;
+	public byte Skill4Rune => (byte)ArmorySet.Skill4.Rune;
 
 	public SnoPower? PassiveSnoPower1 => SnoData.Powers.GetBySno(ArmorySet.sno);
 
-	public SnoPower? PassiveSnoPower2 => SnoData.Powers.GetBySno(ArmorySet.uint_1);
+	public SnoPower? PassiveSnoPower2 => SnoData.Powers.GetBySno(ArmorySet.PassiveSno2);
 
-	public SnoPower? PassiveSnoPower3 => SnoData.Powers.GetBySno(ArmorySet.uint_2);
+	public SnoPower? PassiveSnoPower3 => SnoData.Powers.GetBySno(ArmorySet.PassiveSno3);
 
-	public SnoPower? PassiveSnoPower4 => SnoData.Powers.GetBySno(ArmorySet.uint_3);
+	public SnoPower? PassiveSnoPower4 => SnoData.Powers.GetBySno(ArmorySet.PassiveSno4);
 
 	public IEnumerable<uint> ItemAnnIds => itemAnnIds;
 
 	public bool ContainsItem(Item item)
 	{
-		return itemAnnIds.Any((uint uint_0) => item.AnnId == uint_0);
+		return itemAnnIds.Any((uint annId) => item.AnnId == annId);
 	}
 
-	public void AddItemAnnId(uint uint_0)
+	public void AddItemAnnId(uint annId)
 	{
-		if (uint_0 != uint.MaxValue)
+		if (annId != uint.MaxValue)
 		{
-			itemAnnIds.Add(uint_0);
+			itemAnnIds.Add(annId);
 		}
 	}
 }
@@ -162,9 +162,9 @@ public class PlayerDefense(Player player)
 	public double CurrentEffectiveHealingPercent
 	{
 		get {
-			double num = CurrentHealingPerSecond - CurrentDamageTakenPerSecond;
-			if (!(Math.Abs(num) < 1.0) && player.Defense.HealthMax != 0f) {
-				return Math.Max(-100.0, Math.Min(100.0, num * 100.0 / (double)player.Defense.HealthMax));
+			double netHealingPerSecond = CurrentHealingPerSecond - CurrentDamageTakenPerSecond;
+			if (!(Math.Abs(netHealingPerSecond) < 1.0) && player.Defense.HealthMax != 0f) {
+				return Math.Max(-100.0, Math.Min(100.0, netHealingPerSecond * 100.0 / (double)player.Defense.HealthMax));
 			}
 			return 0.0;
 		}

@@ -144,10 +144,10 @@ internal sealed class FollowerClass
 
 	public FollowerClassEnum ClassEnum { get; }
 
-	public FollowerClass(string code, string string_1, ActorSnoEnum actorSnoEnum, FollowerClassEnum followerClassEnum)
+	public FollowerClass(string code, string name, ActorSnoEnum actorSnoEnum, FollowerClassEnum followerClassEnum)
 	{
 		Code = code;
-		Name = string_1;
+		Name = name;
 		ActorSno = actorSnoEnum;
 		ClassEnum = followerClassEnum;
 	}
@@ -225,15 +225,15 @@ public sealed class HeroClassDefinition
 
 	public string? SecondaryResourceName { get; }
 
-	internal HeroClassDefinition(HeroClass heroClass2, string code, string fullCode, string? stringByCode, bool isRanged, ActorSnoEnum actorSnoEnum, ActorSnoEnum actorSnoEnum2, string primaryResourceName, string? secondaryResourceName)
+	internal HeroClassDefinition(HeroClass heroClass, string code, string fullCode, string? stringByCode, bool isRanged, ActorSnoEnum actorSnoEnum, ActorSnoEnum femaleActorSno, string primaryResourceName, string? secondaryResourceName)
 	{
-		HeroClass = heroClass2;
+		HeroClass = heroClass;
 		Code = code;
 		FullCode = fullCode;
 		Name = stringByCode;
 		IsRanged = isRanged;
 		MaleActorSno = actorSnoEnum;
-		FemaleActorSno = actorSnoEnum2;
+		FemaleActorSno = femaleActorSno;
 		PrimaryResourceName = primaryResourceName;
 		SecondaryResourceName = secondaryResourceName;
 	}
@@ -502,10 +502,10 @@ public class SnoAct
 
 	public List<SnoActWaypoint> Waypoints { get; } = new List<SnoActWaypoint>();
 
-	internal SnoAct(uint sno, int int_1)
+	internal SnoAct(uint sno, int index)
 	{
 		Sno = sno;
-		Index = int_1;
+		Index = index;
 	}
 }
 
@@ -680,27 +680,27 @@ public class SnoItemAffix
 
 	public bool Minor { get; set; }
 
-	internal SnoItemAffix(uint uint_2, string? stringByCode2, string? stringByCodeEnglish2, uint baseAffixId, SnoItemAffixGroup? snoItemAffixGroup, SnoItemAffixGroup? snoItemAffixGroup3, HeroClass heroClass2, bool minor)
+	internal SnoItemAffix(uint id, string? nameLocalized, string? nameEnglish, uint baseAffixId, SnoItemAffixGroup? snoItemAffixGroup, SnoItemAffixGroup? snoItemAffixGroup3, HeroClass heroClass, bool minor)
 	{
-		Id = uint_2;
-		NameLocalized = stringByCode2;
-		NameEnglish = stringByCodeEnglish2;
+		Id = id;
+		NameLocalized = nameLocalized;
+		NameEnglish = nameEnglish;
 		BaseAffixId = baseAffixId;
 		SnoAffixGroup1 = snoItemAffixGroup;
 		SnoAffixGroup2 = snoItemAffixGroup3;
-		HeroClass = heroClass2;
+		HeroClass = heroClass;
 		Minor = minor;
 	}
 
 	public override string ToString()
 	{
-		string? nameLocalized2 = NameLocalized;
+		string? text = NameLocalized;
 		SnoItemMod[] mods = Mods;
 		foreach (SnoItemMod snoItemMod in mods)
 		{
-			nameLocalized2 = nameLocalized2 + " & " + snoItemMod.ToString();
+			text = text + " & " + snoItemMod.ToString();
 		}
-		return nameLocalized2;
+		return text;
 	}
 }
 
@@ -713,9 +713,9 @@ public class SnoItemAffixGroup
 
 	public IEnumerable<SnoItemAffix> Affixes => affixes;
 
-	internal SnoItemAffixGroup(uint uint_1)
+	internal SnoItemAffixGroup(uint id)
 	{
-		Id = uint_1;
+		Id = id;
 	}
 
 	public override string ToString()
@@ -738,11 +738,11 @@ public class SnoItemAffixGroupLink
 
 	public int Flag { get; }
 
-	internal SnoItemAffixGroupLink(SnoItemAffixGroup? isnoItemAffixGroup_1, int level, int int_3)
+	internal SnoItemAffixGroupLink(SnoItemAffixGroup? group, int level, int flag)
 	{
-		Group = isnoItemAffixGroup_1;
+		Group = group;
 		Level = level;
-		Flag = int_3;
+		Flag = flag;
 	}
 
 	public override string ToString()
@@ -764,12 +764,12 @@ public class SnoItemMod
 
 	public SnoItemAffix? Affix { get; }
 
-	internal SnoItemMod(AcdAttribute? attribute, uint modifier, float float_2, float float_3, SnoItemAffix? affix)
+	internal SnoItemMod(AcdAttribute? attribute, uint modifier, float min, float max, SnoItemAffix? affix)
 	{
 		Attribute = attribute;
 		Modifier = modifier;
-		Min = float_2;
-		Max = float_3;
+		Min = min;
+		Max = max;
 		Affix = affix;
 	}
 
@@ -792,9 +792,9 @@ public sealed class SnoItemType
 
 	public SnoItemType? ParentSnoType { get; set; }
 
-	internal SnoItemType(uint uint_1, string code, string? stringByCode, string? stringByCodeEnglish, SnoItemType? snoItemType)
+	internal SnoItemType(uint id, string code, string? stringByCode, string? stringByCodeEnglish, SnoItemType? snoItemType)
 	{
-		Id = uint_1;
+		Id = id;
 		Code = code;
 		NameLocalized = stringByCode;
 		NameEnglish = stringByCodeEnglish;
@@ -826,9 +826,9 @@ public sealed class SnoMonster
 
 	public float RiftProgression { get; }
 
-	internal SnoMonster(SnoActor snoActor2, uint sno, string code, string? stringById, string? stringByIdEnglish, MonsterPriority monsterPriority, bool isUnique, float riftProgression)
+	internal SnoMonster(SnoActor snoActor, uint sno, string code, string? stringById, string? stringByIdEnglish, MonsterPriority monsterPriority, bool isUnique, float riftProgression)
 	{
-		SnoActor = snoActor2;
+		SnoActor = snoActor;
 		Sno = sno;
 		Code = code;
 		NameLocalized = stringById;
@@ -850,9 +850,9 @@ public sealed class SnoMonsterAffix
 
 	public string NameEnglish { get; }
 
-	internal SnoMonsterAffix(uint uint_1, MonsterAffix monsterAffix, string? stringByCode, string? stringByCodeEnglish)
+	internal SnoMonsterAffix(uint id, MonsterAffix monsterAffix, string? stringByCode, string? stringByCodeEnglish)
 	{
-		Id = uint_1;
+		Id = id;
 		Affix = monsterAffix;
 		NameLocalized = stringByCode ?? monsterAffix.ToString();
 		NameEnglish = stringByCodeEnglish ?? monsterAffix.ToString();
@@ -907,23 +907,23 @@ public sealed class SnoQuest
 		return value;
 	}
 
-	internal SnoQuest(string code, uint sno, SnoAct? snoAct, string? stringByCode, string? stringByCodeEnglish, string? stringByCode2, string? stringByCodeEnglish2, QuestType questType, QuestEventType questEventType, int unassignedStepId, string? stringByCode3, string? stringByCodeEnglish3, BountyAct bountyAct2, BountyType bountyType2, SnoArea? bountySnoArea)
+	internal SnoQuest(string code, uint sno, SnoAct? snoAct, string? stringByCode, string? stringByCodeEnglish, string? descriptionLocalized, string? descriptionEnglish, QuestType questType, QuestEventType questEventType, int unassignedStepId, string? unassignedStepBnetTitleLocalized, string? unassignedStepBnetTitleEnglish, BountyAct bountyAct, BountyType bountyType, SnoArea? bountySnoArea)
 	{
 		Code = code;
 		Sno = sno;
 		SnoAct = snoAct;
 		NameLocalized = stringByCode;
 		NameEnglish = stringByCodeEnglish;
-		DescriptionLocalized = stringByCode2;
-		DescriptionEnglish = stringByCodeEnglish2;
-		BountyAct = bountyAct2;
-		BountyType = bountyType2;
+		DescriptionLocalized = descriptionLocalized;
+		DescriptionEnglish = descriptionEnglish;
+		BountyAct = bountyAct;
+		BountyType = bountyType;
 		BountySnoArea = bountySnoArea;
 		Type = questType;
 		EventType = questEventType;
 		UnassignedStepId = unassignedStepId;
-		UnassignedStepBnetTitleLocalized = stringByCode3;
-		UnassignedStepBnetTitleEnglish = stringByCodeEnglish3;
+		UnassignedStepBnetTitleLocalized = unassignedStepBnetTitleLocalized;
+		UnassignedStepBnetTitleEnglish = unassignedStepBnetTitleEnglish;
 	}
 
 	internal void AddStep(SnoQuestStep snoQuestStep)
@@ -951,16 +951,16 @@ public class SnoQuestStep
 
 	public string? BnetTextEnglish { get; }
 
-	internal SnoQuestStep(SnoQuest snoQuest, uint uint_1, string? stringByCode4, string? stringByCodeEnglish4, string? stringByCode5, string? stringByCodeEnglish5, string? stringByCode6, string? stringByCodeEnglish6)
+	internal SnoQuestStep(SnoQuest snoQuest, uint id, string? splashLocalized, string? splashEnglish, string? bnetTitleLocalized, string? bnetTitleEnglish, string? bnetTextLocalized, string? bnetTextEnglish)
 	{
 		SnoQuest = snoQuest;
-		Id = uint_1;
-		SplashLocalized = stringByCode4;
-		SplashEnglish = stringByCodeEnglish4;
-		BnetTitleLocalized = stringByCode5;
-		BnetTitleEnglish = stringByCodeEnglish5;
-		BnetTextLocalized = stringByCode6;
-		BnetTextEnglish = stringByCodeEnglish6;
+		Id = id;
+		SplashLocalized = splashLocalized;
+		SplashEnglish = splashEnglish;
+		BnetTitleLocalized = bnetTitleLocalized;
+		BnetTitleEnglish = bnetTitleEnglish;
+		BnetTextLocalized = bnetTextLocalized;
+		BnetTextEnglish = bnetTextEnglish;
 	}
 }
 
@@ -1038,7 +1038,7 @@ public class SnoScene
 
 	private static Stream fileStream;
 
-	private static Stream fileStream2;
+	private static Stream squareFileStream;
 
 	public uint Sno { get; }
 
@@ -1046,9 +1046,9 @@ public class SnoScene
 
 	public SceneHint Hint { get; set; }
 
-	private static Stream Stream_0 => fileStream ?? (fileStream = new FileStream(GameDataCache.PathOf("scene_cell.bin"), FileMode.Open, FileAccess.Read, FileShare.Read));
+	private static Stream CellStream => fileStream ?? (fileStream = new FileStream(GameDataCache.PathOf("scene_cell.bin"), FileMode.Open, FileAccess.Read, FileShare.Read));
 
-	private static Stream Stream_1 => fileStream2 ?? (fileStream2 = new FileStream(GameDataCache.PathOf("scene_square.bin"), FileMode.Open, FileAccess.Read, FileShare.Read));
+	private static Stream SquareStream => squareFileStream ?? (squareFileStream = new FileStream(GameDataCache.PathOf("scene_square.bin"), FileMode.Open, FileAccess.Read, FileShare.Read));
 
 	internal SnoScene(uint sno, int navCellBinPosition, int navCellSavedCount, int navSquareW, int navSquareH, int navSquareSavedCount, int navSquareBinPosition, string code)
 	{
@@ -1067,18 +1067,18 @@ public class SnoScene
 		if (NavCells == null)
 		{
 			NavCells = new NavCell[NavCellSavedCount];
-			Stream_0.Position = NavCellBinPosition;
-			DataReader dataReader = new DataReader(Stream_0);
+			CellStream.Position = NavCellBinPosition;
+			DataReader dataReader = new DataReader(CellStream);
 			for (int i = 0; i < NavCellSavedCount; i++)
 			{
-				float float_ = dataReader.ReadSingle();
-				float single = dataReader.ReadSingle();
+				float minX = dataReader.ReadSingle();
+				float minY = dataReader.ReadSingle();
 				dataReader.ReadSingle();
-				float float_3 = dataReader.ReadSingle();
-				float float_4 = dataReader.ReadSingle();
+				float maxX = dataReader.ReadSingle();
+				float maxY = dataReader.ReadSingle();
 				dataReader.ReadSingle();
 				dataReader.ReadUInt32();
-				NavCells[i] = new NavCell(float_, single, float_3, float_4);
+				NavCells[i] = new NavCell(minX, minY, maxX, maxY);
 			}
 		}
 	}
@@ -1090,24 +1090,24 @@ public class SnoScene
 			return;
 		}
 		NavSquares = new float[NavSquareW, NavSquareH];
-		Stream_1.Position = NavSquareBinPosition;
-		DataReader dataReader = new DataReader(Stream_1);
-		int num = 0;
+		SquareStream.Position = NavSquareBinPosition;
+		DataReader dataReader = new DataReader(SquareStream);
+		int squareIndex = 0;
 		for (int i = 0; i < NavSquareSavedCount; i++)
 		{
-			int num2 = dataReader.ReadPackedInt32();
-			byte num3 = dataReader.ReadByte();
+			int runLength = dataReader.ReadPackedInt32();
+			byte hasValueFlag = dataReader.ReadByte();
 			float naN = float.NaN;
-			if (num3 == 1)
+			if (hasValueFlag == 1)
 			{
 				naN = dataReader.ReadSingle();
 			}
-			for (int j = 0; j < num2; j++)
+			for (int j = 0; j < runLength; j++)
 			{
-				int num5 = num % NavSquareW;
-				int num6 = num / NavSquareW;
-				NavSquares[num5, num6] = naN;
-				num++;
+				int column = squareIndex % NavSquareW;
+				int row = squareIndex / NavSquareW;
+				NavSquares[column, row] = naN;
+				squareIndex++;
 			}
 		}
 	}
@@ -1125,9 +1125,9 @@ public class SnoSocketedEffect
 
 	public SnoItemMod[] Mods { get; }
 
-	internal SnoSocketedEffect(SnoItemType? snoItemType2, SnoItemMod[] mods)
+	internal SnoSocketedEffect(SnoItemType? snoItemType, SnoItemMod[] mods)
 	{
-		SnoItemType = snoItemType2;
+		SnoItemType = snoItemType;
 		Mods = mods;
 	}
 }
@@ -1189,8 +1189,8 @@ public sealed class SnoWorldSceneInfoRandom : SnoWorldSceneInfo
 
 	public List<SnoScene> SnoScenes { get; } = new List<SnoScene>();
 
-	internal SnoWorldSceneInfoRandom(float float_6, float float_7, float float_8, float float_9, SnoArea? snoArea)
-		: base(float_6, float_7, float_8, float_9, snoArea)
+	internal SnoWorldSceneInfoRandom(float posX, float posY, float maxX, float maxY, SnoArea? snoArea)
+		: base(posX, posY, maxX, maxY, snoArea)
 	{
 	}
 }
@@ -1200,8 +1200,8 @@ public sealed class SnoWorldSceneInfoStatic : SnoWorldSceneInfo
 
 	public SnoScene? SnoScene { get; }
 
-	internal SnoWorldSceneInfoStatic(float float_6, float float_7, float float_8, float float_9, SnoArea? snoArea, SnoScene? snoScene)
-		: base(float_6, float_7, float_8, float_9, snoArea)
+	internal SnoWorldSceneInfoStatic(float posX, float posY, float maxX, float maxY, SnoArea? snoArea, SnoScene? snoScene)
+		: base(posX, posY, maxX, maxY, snoArea)
 	{
 		SnoScene = snoScene;
 	}

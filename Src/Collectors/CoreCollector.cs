@@ -20,9 +20,9 @@ internal static class CoreCollector
 
 	public static bool IsGameReady { get; private set; }
 
-	public static readonly Stopwatch stopwatch0 = new();
+	public static readonly Stopwatch sinceLastCollect = new();
 
-	public static Stopwatch stopwatch_1 { get; private set; } = new();
+	public static Stopwatch SinceLastGameCollect { get; private set; } = new();
 
 	public static long CurrentRealTimeTicks { get; private set; }
 
@@ -34,9 +34,9 @@ internal static class CoreCollector
 
 	public static string? BattleTag;
 
-	public static GameDifficulty Unknown { get; private set; }
+	public static GameDifficulty CurrentDifficulty { get; private set; }
 
-	private static int int_0;
+	private static int lastGameCounter;
 
 	private const long ScanRetryMilliseconds = 1000;
 
@@ -132,7 +132,7 @@ internal static class CoreCollector
 	static CoreCollector()
 	{
 		Magic_600DF00D = 1611526157u;
-		Unknown = GameDifficulty.unknown;
+		CurrentDifficulty = GameDifficulty.unknown;
 		UiElements = new UiElements();
 		FloatingNumberManager = new FloatingNumberManager();
 		QuestManager = new QuestManager();
@@ -158,29 +158,29 @@ internal static class CoreCollector
 	{
 		SceneCollector.Clear();
 		QuestManager.Clear();
-		MarkerCollector.ClearMarkers(bool_0: true);
+		MarkerCollector.ClearMarkers(clearCaches: true);
 		ActorCollector.ClearActors();
 		ItemCollector.ClearItems(forgetKnownItems: true);
-		ActorCollector.ResetCollections(bool_4: true);
+		ActorCollector.ResetCollections(clearPortals: true);
 		ActorCollector.ClearMonsters();
 		foreach (UiElement value in UiElements.All.Values) {
-			value.long_0 = 0L;
+			value.Address = 0L;
 		}
 	}
 
 	private static DateTime trackerDay;
 
-	private static void ResetStatTrackers(bool bool_7, bool bool_8)
+	private static void ResetStatTrackers(bool stopAndSave, bool createNew)
 	{
-		if (bool_7) {
-			foreach (StatTracker item in Trackers) {
-				item.Stop();
+		if (stopAndSave) {
+			foreach (StatTracker tracker in Trackers) {
+				tracker.Stop();
 			}
-			foreach (StatTracker item2 in Trackers) {
-				item2.Save();
+			foreach (StatTracker tracker in Trackers) {
+				tracker.Save();
 			}
 		}
-		if (bool_8) {
+		if (createNew) {
 			DateTime now = DateTime.Now;
 			trackerDay = now.Date;
 			AccountTotal = new StatTracker(BattleTag, startRunning: true, "ACCOUNT TOTAL", "total");
@@ -189,12 +189,12 @@ internal static class CoreCollector
 			CurrentHeroTotal = new StatTracker(LocalPlayer.HeroId.ToString("D", CultureInfo.InvariantCulture), startRunning: true, "HERO TOTAL", "total");
 			CurrentHeroYesterday = new StatTracker(LocalPlayer.HeroId.ToString("D", CultureInfo.InvariantCulture), startRunning: false, "yesterday", "total_" + now.AddDays(-1.0).ToString("yyyyMMdd", CultureInfo.InvariantCulture));
 			CurrentHeroToday = new StatTracker(LocalPlayer.HeroId.ToString("D", CultureInfo.InvariantCulture), startRunning: true, "today", "total_" + now.ToString("yyyyMMdd", CultureInfo.InvariantCulture));
-			CurrentAccountTotalOnCurrentDifficulty = new StatTracker(BattleTag, startRunning: true, "ACCOUNT TOTAL", "total_" + Unknown);
-			CurrentAccountYesterdayOnCurrentDifficulty = new StatTracker(BattleTag, startRunning: false, "yesterday", "total_" + Unknown.ToString() + "_" + now.AddDays(-1.0).ToString("yyyyMMdd", CultureInfo.InvariantCulture));
-			CurrentAccountTodayOnCurrentDifficulty = new StatTracker(BattleTag, startRunning: true, "today", "total_" + Unknown.ToString() + "_" + now.ToString("yyyyMMdd", CultureInfo.InvariantCulture));
-			CurrentHeroTotalOnCurrentDifficulty = new StatTracker(LocalPlayer.HeroId.ToString("D", CultureInfo.InvariantCulture), startRunning: true, "HERO TOTAL", "total_" + Unknown);
-			CurrentHeroYesterdayOnCurrentDifficulty = new StatTracker(LocalPlayer.HeroId.ToString("D", CultureInfo.InvariantCulture), startRunning: false, "yesterday", "total_" + Unknown.ToString() + "_" + now.AddDays(-1.0).ToString("yyyyMMdd", CultureInfo.InvariantCulture));
-			CurrentHeroTodayOnCurrentDifficulty = new StatTracker(LocalPlayer.HeroId.ToString("D", CultureInfo.InvariantCulture), startRunning: true, "today", "total_" + Unknown.ToString() + "_" + now.ToString("yyyyMMdd", CultureInfo.InvariantCulture));
+			CurrentAccountTotalOnCurrentDifficulty = new StatTracker(BattleTag, startRunning: true, "ACCOUNT TOTAL", "total_" + CurrentDifficulty);
+			CurrentAccountYesterdayOnCurrentDifficulty = new StatTracker(BattleTag, startRunning: false, "yesterday", "total_" + CurrentDifficulty.ToString() + "_" + now.AddDays(-1.0).ToString("yyyyMMdd", CultureInfo.InvariantCulture));
+			CurrentAccountTodayOnCurrentDifficulty = new StatTracker(BattleTag, startRunning: true, "today", "total_" + CurrentDifficulty.ToString() + "_" + now.ToString("yyyyMMdd", CultureInfo.InvariantCulture));
+			CurrentHeroTotalOnCurrentDifficulty = new StatTracker(LocalPlayer.HeroId.ToString("D", CultureInfo.InvariantCulture), startRunning: true, "HERO TOTAL", "total_" + CurrentDifficulty);
+			CurrentHeroYesterdayOnCurrentDifficulty = new StatTracker(LocalPlayer.HeroId.ToString("D", CultureInfo.InvariantCulture), startRunning: false, "yesterday", "total_" + CurrentDifficulty.ToString() + "_" + now.AddDays(-1.0).ToString("yyyyMMdd", CultureInfo.InvariantCulture));
+			CurrentHeroTodayOnCurrentDifficulty = new StatTracker(LocalPlayer.HeroId.ToString("D", CultureInfo.InvariantCulture), startRunning: true, "today", "total_" + CurrentDifficulty.ToString() + "_" + now.ToString("yyyyMMdd", CultureInfo.InvariantCulture));
 			SnoArea? currentSnoArea = LocalPlayer.SnoArea?.HostSnoArea ?? LocalPlayer.SnoArea;
 			if (RunTracker == null) {
 				RunTracker = new RunTracker(currentSnoArea);
@@ -256,21 +256,20 @@ internal static class CoreCollector
 
 	internal static void ClearGameServerContext()
 	{
-		Stopwatch stopwatch = stopwatch_1;
+		Stopwatch stopwatch = SinceLastGameCollect;
 		ClearGameServerContext(stopwatch != null && stopwatch.ElapsedMilliseconds >= 2000 && !D3Memory.ObjectManager_GameState_HasValue);
 	}
 
 	private static void ClearGameServerContext(bool leftGame)
 	{
 		IsGameReady = false;
-		int_0 = 0;
+		lastGameCounter = 0;
 		if (!D3Memory.ObjectManager_GameState_HasValue) {
 			ClearAllCaches();
 		}
-		bool bool_ = leftGame;
-		if (bool_) {
-			stopwatch_1 = new();
-			ResetStatTrackers(bool_7: true, bool_8: false);
+		if (leftGame) {
+			SinceLastGameCollect = new();
+			ResetStatTrackers(stopAndSave: true, createNew: false);
 			GameServerIP = null;
 			LastSnoArea = null;
 		}
@@ -279,13 +278,13 @@ internal static class CoreCollector
 		IsGameReady = false;
 		(LocalPlayer as Player).SnoArea = null;
 		IsInTown = false;
-		ActorCollector.ResetCollections(bool_);
+		ActorCollector.ResetCollections(leftGame);
 	}
 
 	public static void ResetGameState()
 	{
-		for (int i = 0; i < ActorCollector.Boolean_0.Length; i++) {
-			ActorCollector.Boolean_0[i] = false;
+		for (int i = 0; i < ActorCollector.KeywardenKilledInAct.Length; i++) {
+			ActorCollector.KeywardenKilledInAct[i] = false;
 		}
 		GameStateReset?.Invoke(null, EventArgs.Empty);
 		RunTracker = null;
@@ -367,9 +366,9 @@ internal static class CoreCollector
 				Core.Delay(500);
 				GameSettingsManager.Refresh();
 				if (GameSettingsManager.WindowMode == WindowMode.FullScreen) {
-					string text = "Unable to draw the overlay content if Diablo 3 is running in 'fullscreen' mode. Only 'fullscreen windowed' and 'windowed' modes are supported.\n\nTerminating...";
-					Logger.LogException(text);
-					MessageBox.Show(text, "Warning", MessageBoxButtons.OK, MessageBoxIcon.Hand);
+					string message = "Unable to draw the overlay content if Diablo 3 is running in 'fullscreen' mode. Only 'fullscreen windowed' and 'windowed' modes are supported.\n\nTerminating...";
+					Logger.LogException(message);
+					MessageBox.Show(message, "Warning", MessageBoxButtons.OK, MessageBoxIcon.Hand);
 					Core.Exit();
 					return;
 				}
@@ -386,7 +385,6 @@ internal static class CoreCollector
 				ClearGameServerContext();
 				return;
 			}
-			bool boolean_;
 			if (D3Memory.ActorContainer.MaxIndex != -1 && D3Memory.ActorContainer.MaxIndex <= 5000 && D3Memory.ACDContainer.MaxIndex != -1 && D3Memory.ACDContainer.MaxIndex <= 5000 && D3Memory.SceneContainer.MaxIndex != -1 && D3Memory.SceneContainer.MaxIndex <= 5000 && D3Memory.WorldContainer.MaxIndex != -1 && D3Memory.WorldContainer.MaxIndex <= 5000 && D3Memory.FastAttribGroupContainer.MaxIndex != -1 && D3Memory.AttribAllocator.RawAllocator.GoodFood == Magic_600DF00D) {
 				if (D3Memory.AttribAllocator.RawAllocator.ElementSize != 16) {
 					Logger.Info("[ERROR] force heap scan due to attrib struct size mismatch");
@@ -491,47 +489,47 @@ internal static class CoreCollector
 				SceneCollector.GenerateSceneHints();
 				CollectProfile.Stop(CollectStage.SceneHints, hintsMark);
 				SnoArea snoArea = LocalPlayer.SnoArea;
-				bool flag3 = !IsGameReady && stopwatch0.ElapsedMilliseconds >= 3000;
-				if (int_0 != HeroCollector.Int32_0) {
-					if (int_0 != 0) {
-						flag3 = true;
+				bool recreateTrackers = !IsGameReady && sinceLastCollect.ElapsedMilliseconds >= 3000;
+				if (lastGameCounter != HeroCollector.GameCounter) {
+					if (lastGameCounter != 0) {
+						recreateTrackers = true;
 						Logger.Info("[ERROR] force heap scan due to game jump without leaving to the menu");
 						HeapScanner.ClearObjectManagerAddr();
 						FloatingNumberManager.Clear(LocalPlayer as Player);
 						RunTracker = null;
 					}
-					int_0 = HeroCollector.Int32_0;
+					lastGameCounter = HeroCollector.GameCounter;
 				}
 				IsGameReady = true;
 				var laterMark = CollectProfile.Start();
 				try {
 					MarkerCollector.Collect();
-				} catch (Exception exception) {
-					Logger.LogException(exception.ToString());
+				} catch (Exception ex) {
+					Logger.LogException(ex.ToString());
 				}
 				CollectProfile.Stop(CollectStage.Markers, laterMark);
 				laterMark = CollectProfile.Start();
 				try {
 					FloatingNumberManager.Update(LocalPlayer as Player);
-				} catch (Exception exception2) {
-					Logger.LogException(exception2.ToString());
+				} catch (Exception ex) {
+					Logger.LogException(ex.ToString());
 				}
 				CollectProfile.Stop(CollectStage.FloatingNumbers, laterMark);
 				laterMark = CollectProfile.Start();
 				try {
 					WaypointManager.Update();
-				} catch (Exception exception3) {
-					Logger.LogException(exception3.ToString());
+				} catch (Exception ex) {
+					Logger.LogException(ex.ToString());
 				}
 				try {
 					QuestManager.Refresh();
-				} catch (Exception exception4) {
-					Logger.LogException(exception4.ToString());
+				} catch (Exception ex) {
+					Logger.LogException(ex.ToString());
 				}
 				CollectProfile.Stop(CollectStage.Quests, laterMark);
 				IsInTown = snoArea?.IsTown ?? false;
-				if (flag3 || Unknown == GameDifficulty.unknown || RunTracker == null) {
-					Unknown = D3Memory.GameDifficulty;
+				if (recreateTrackers || CurrentDifficulty == GameDifficulty.unknown || RunTracker == null) {
+					CurrentDifficulty = D3Memory.GameDifficulty;
 				}
 				string? gameServerIP = GameServerIP;
 				if (gameServerIP == null || !gameServerIP.Contains(".")) {
@@ -542,105 +540,97 @@ internal static class CoreCollector
 					SceneCollector.Clear();
 					try {
 						SceneCollector.Collect();
-					} catch (Exception exception5) {
-						Logger.LogException(exception5.ToString());
+					} catch (Exception ex) {
+						Logger.LogException(ex.ToString());
 					}
-					ActorCollector.Act = 0;
+					ActorCollector.LastKilledKeywardenAct = 0;
 					try {
 						OnNewArea?.Invoke(null, EventArgs.Empty);
-					} catch (Exception exception6) {
-						Logger.LogException(exception6.ToString());
+					} catch (Exception ex) {
+						Logger.LogException(ex.ToString());
 					}
-					Player[] iPlayer_ = PlayerCollector.PlayerSlots;
-					for (int i = 0; i < iPlayer_.Length; i++) {
-						Player player2 = (Player)iPlayer_[i];
-						player2.ParagonTotalExp2 = 0L;
-						player2.ParagonTotalExp = 0L;
-						player2.class362_0.ForceSet(0L);
-						player2.Gold = 0L;
+					Player[] players = PlayerCollector.PlayerSlots;
+					for (int i = 0; i < players.Length; i++) {
+						Player player = (Player)players[i];
+						player.ParagonTotalExpPrevious = 0L;
+						player.ParagonTotalExp = 0L;
+						player.ParagonTotalExpDebounced.ForceSet(0L);
+						player.Gold = 0L;
 					}
-					ResetStatTrackers(bool_7: false, bool_8: true);
+					ResetStatTrackers(stopAndSave: false, createNew: true);
 				}
 				if (!IsLoading && snoArea != null && (LastSnoArea == null || (LastSnoArea != snoArea && LastSnoArea.NameLocalized != snoArea.NameLocalized))) {
 					LastSnoArea = snoArea;
 					OnFalseNewArea?.Invoke(null, LastSnoArea);
-					ResetStatTrackers(bool_7: true, bool_8: true);
+					ResetStatTrackers(stopAndSave: true, createNew: true);
 				}
 				// The today trackers are named after the day they were created, so a session running past midnight must start new ones.
 				if (!IsLoading && snoArea != null && RunTracker != null && DateTime.Now.Date != trackerDay) {
-					ResetStatTrackers(bool_7: true, bool_8: true);
+					ResetStatTrackers(stopAndSave: true, createNew: true);
 				}
 				UpdateSpecialArea();
-				Player gameLocalPlayer = LocalPlayer;
-				if (!IsGameReady) {
-					boolean_ = false;
-				} else if (D3Memory.GameDifficulty < GameDifficulty.t1 && CurrentSpecialArea == SpecialArea.None && (gameLocalPlayer == null || gameLocalPlayer.SnoArea?.Sno != 288482)) {
-					boolean_ = gameLocalPlayer != null && gameLocalPlayer.SnoArea?.HostAreaSno == 288482;
-				} else {
-					boolean_ = true;
-				}
 			} else {
 				Logger.Info("[ERROR] force heap scan due to invalid containers [" + D3Memory.ActorContainer.MaxIndex + ", " + D3Memory.ACDContainer.MaxIndex + ", " + D3Memory.SceneContainer.MaxIndex + ", " + D3Memory.WorldContainer.MaxIndex + ", " + D3Memory.FastAttribGroupContainer.MaxIndex + ", " + (D3Memory.AttribAllocator.RawAllocator.GoodFood == Magic_600DF00D) + "]");
 				HeapScanner.ClearObjectManagerAddr();
 				ClearGameServerContext();
 				return;
 			}
-			stopwatch0.Restart();
-			stopwatch_1.Restart();
+			sinceLastCollect.Restart();
+			SinceLastGameCollect.Restart();
 			var itemsMark = CollectProfile.Start();
 			try {
 				ItemCollector.Collect();
-			} catch (Exception exception7) {
-				Logger.LogException(exception7.ToString());
+			} catch (Exception ex) {
+				Logger.LogException(ex.ToString());
 			}
 			CollectProfile.Stop(CollectStage.Items, itemsMark);
 			Player[] playerSlots = PlayerCollector.PlayerSlots;
 			for (int j = 0; j < playerSlots.Length; j++) {
-				Player player3 = (Player)playerSlots[j];
-				if (player3.IsDeadSafeCheck && player3.CoordinateKnown) {
-					HeadStone? headStone = ActorCollector.HeadStones.Find((HeadStone headStone0) => headStone0.PlayerActorAnnId == player3.AnnId) as HeadStone;
+				Player player = (Player)playerSlots[j];
+				if (player.IsDeadSafeCheck && player.CoordinateKnown) {
+					HeadStone? headStone = ActorCollector.HeadStones.Find((HeadStone candidate) => candidate.PlayerActorAnnId == player.AnnId) as HeadStone;
 					if (headStone != null) {
-						player3.HeadStone = headStone;
+						player.HeadStone = headStone;
 					}
 					if (headStone != null) {
 						continue;
 					}
-					if (player3.HeadStone == null) {
-						headStone = new HeadStone(0u, 0u, SnoData.Actors.GetActor(ActorSnoEnum._playerheadstone), player3.AnnId, player3);
-						headStone.SetPosition(player3.FloorCoordinate.X, player3.FloorCoordinate.Y, player3.FloorCoordinate.Z);
-						player3.HeadStone = headStone;
+					if (player.HeadStone == null) {
+						headStone = new HeadStone(0u, 0u, SnoData.Actors.GetActor(ActorSnoEnum._playerheadstone), player.AnnId, player);
+						headStone.SetPosition(player.FloorCoordinate.X, player.FloorCoordinate.Y, player.FloorCoordinate.Z);
+						player.HeadStone = headStone;
 						continue;
 					}
-					headStone = player3.HeadStone as HeadStone;
+					headStone = player.HeadStone as HeadStone;
 					ActorCollector.HeadStones.Add(headStone);
 					if (headStone.PlayerActorAnnId == 0) {
-						headStone.PlayerActorAnnId = player3.AnnId;
-						headStone.Player = player3;
+						headStone.PlayerActorAnnId = player.AnnId;
+						headStone.Player = player;
 					}
 				} else {
-					player3.HeadStone = null;
+					player.HeadStone = null;
 				}
 			}
 			if (!UiElements.GamemenuBkgrnd.Visible && !UiElements.BattleNetProfileMainLayoutRootOverlayContainer.Visible && !UiElements.BattleNetAchievementsMainLayoutRootOverlayContainer.Visible && !UiElements.GuildFinderMainLayoutRootOverlayContainer.Visible) {
-				SnoArea snoArea2 = LocalPlayer.SnoArea;
-				if (snoArea2 != null && snoArea2.Type == AreaType.Normal && LocalPlayer.SnoArea.Sno != 405915) {
-					foreach (StatTracker item in Trackers) {
-						item.StartIfStopped();
+				SnoArea area = LocalPlayer.SnoArea;
+				if (area != null && area.Type == AreaType.Normal && LocalPlayer.SnoArea.Sno != 405915) {
+					foreach (StatTracker tracker in Trackers) {
+						tracker.StartIfStopped();
 					}
 					{
-						foreach (StatTracker item2 in Trackers) {
-							item2.UpdateTownState(IsInTown);
+						foreach (StatTracker tracker in Trackers) {
+							tracker.UpdateTownState(IsInTown);
 						}
 						return;
 					}
 				}
 			}
 
-			foreach (StatTracker item3 in Trackers) {
-				item3.Stop();
+			foreach (StatTracker tracker in Trackers) {
+				tracker.Stop();
 			}
-		} catch (Exception exception8) {
-			Logger.LogException(exception8.ToString());
+		} catch (Exception ex) {
+			Logger.LogException(ex.ToString());
 		}
 	}
 
@@ -679,26 +669,26 @@ internal static class CoreCollector
 		}
 	}
 
-	public unsafe static PointF EvaluatePowerFormula(byte[] formulaData, int int_1, int int_2, SnoPower? snoPower = null, Player? player = null)
+	public unsafe static PointF EvaluatePowerFormula(byte[] formulaData, int offset, int length, SnoPower? snoPower = null, Player? player = null)
 	{
-		if (int_2 == 0) {
+		if (length == 0) {
 			return new PointF(0f, 0f);
 		}
-		int num = int_1 + int_2;
+		int end = offset + length;
 		fixed (byte* ptr = formulaData) {
 			Stack<PointF> stack = new Stack<PointF>();
-			while (int_1 < num) {
-				byte b = ptr[int_1];
-				switch (b) {
+			while (offset < end) {
+				byte opcode = ptr[offset];
+				switch (opcode) {
 					case 0:
-						int_1 = num;
+						offset = end;
 						break;
 					case 1:
-						int_1 += 4;
-						b = ptr[int_1];
-						switch (b) {
+						offset += 4;
+						opcode = ptr[offset];
+						switch (opcode) {
 							default:
-								Trace.WriteLine("unknown d = 1 operator: " + b);
+								Trace.WriteLine("unknown d = 1 operator: " + opcode);
 								break;
 							case 0:
 								Trace.WriteLine("NotImplemented: minimum operator 2 values");
@@ -710,14 +700,14 @@ internal static class CoreCollector
 								Trace.WriteLine("NotImplemented: pin operator 2 values");
 								break;
 							case 3: {
-									PointF pointF4 = stack.Pop();
-									PointF pointF5 = stack.Pop();
-									stack.Push(new PointF(pointF5.X, pointF5.X + pointF4.X));
+									PointF right = stack.Pop();
+									PointF left = stack.Pop();
+									stack.Push(new PointF(left.X, left.X + right.X));
 									break;
 								}
 							case 4: {
-									PointF pointF3 = stack.Pop();
-									stack.Push(new PointF(stack.Pop().X, pointF3.X));
+									PointF right = stack.Pop();
+									stack.Push(new PointF(stack.Pop().X, right.X));
 									break;
 								}
 							case 5:
@@ -739,48 +729,48 @@ internal static class CoreCollector
 								Trace.WriteLine("NotImplemented: in theory the same as operator#4");
 								break;
 							case 11: {
-									int num2 = Convert.ToInt32(stack.Pop().X);
-									int num3 = Convert.ToInt32(stack.Pop().X);
-									int index = ((num3 < 102) ? (num3 - 87) : (num3 - 88));
-									float num4 = SnoData.Powers.GetFormulaTable(index)[num2 + 1];
-									stack.Push(new PointF(num4, num4));
+									int column = Convert.ToInt32(stack.Pop().X);
+									int tableId = Convert.ToInt32(stack.Pop().X);
+									int tableIndex = ((tableId < 102) ? (tableId - 87) : (tableId - 88));
+									float tableValue = SnoData.Powers.GetFormulaTable(tableIndex)[column + 1];
+									stack.Push(new PointF(tableValue, tableValue));
 									break;
 								}
 						}
 						break;
 					case 5: {
-							int_1 += 4;
-							int num5 = *(int*)(ptr + int_1);
-							int_1 += 4;
-							int index2 = *(int*)(ptr + int_1);
-							int_1 += 4;
-							int num6 = *(int*)(ptr + int_1);
-							int_1 += 4;
-							switch (num5) {
+							offset += 4;
+							int operandType = *(int*)(ptr + offset);
+							offset += 4;
+							int operandId = *(int*)(ptr + offset);
+							offset += 4;
+							int formulaIndex = *(int*)(ptr + offset);
+							offset += 4;
+							switch (operandType) {
 								case 0: {
-										float num7 = 0f;
-										AcdAttribute acdAttribute = SnoData.Attributes.ByIndex[index2];
+										float attributeValue = 0f;
+										AcdAttribute acdAttribute = SnoData.Attributes.ByIndex[operandId];
 										if (acdAttribute != null && player != null) {
 											ACDCollector.SetIndexFromAcdId(player.AcdId);
-											uint uint_ = 1048575u;
+											uint modifier = 1048575u;
 											if (acdAttribute.Code.StartsWith("Rune_")) {
-												uint_ = snoPower.Sno;
+												modifier = snoPower.Sno;
 											}
 											if (acdAttribute.Code.StartsWith("Buff_Icon_")) {
-												uint_ = snoPower.Sno;
+												modifier = snoPower.Sno;
 											}
-											num7 = ACDCollector.ReadFloatAttribute(acdAttribute, uint_);
+											attributeValue = ACDCollector.ReadFloatAttribute(acdAttribute, modifier);
 										} else {
 											Trace.WriteLine("can't evaluate this");
 										}
-										stack.Push(new PointF(num7, num7));
+										stack.Push(new PointF(attributeValue, attributeValue));
 										break;
 									}
 								case 2:
 									stack.Push(new PointF(70f, 70f));
 									break;
 								case 22:
-									Trace.WriteLine("NotImplemented: evaluate Power #" + index2 + "'s formula #" + num6);
+									Trace.WriteLine("NotImplemented: evaluate Power #" + operandId + "'s formula #" + formulaIndex);
 									break;
 								case 23:
 								case 24:
@@ -849,8 +839,8 @@ internal static class CoreCollector
 									stack.Push(new PointF(0f, 0f));
 									break;
 								default:
-									if (num5 >= 88) {
-										stack.Push(new PointF(num5, num5));
+									if (operandType >= 88) {
+										stack.Push(new PointF(operandType, operandType));
 									} else {
 										Trace.WriteLine("fuck");
 									}
@@ -859,61 +849,61 @@ internal static class CoreCollector
 							break;
 						}
 					case 6: {
-							int_1 += 4;
-							float num8 = *(float*)(ptr + int_1);
-							stack.Push(new PointF(num8, num8));
+							offset += 4;
+							float constant = *(float*)(ptr + offset);
+							stack.Push(new PointF(constant, constant));
 							break;
 						}
 					case 8: {
-							PointF pointF14 = stack.Pop();
-							PointF pointF15 = stack.Pop();
-							PointF item5 = new PointF((pointF15.X > pointF14.X) ? 1 : 0, (pointF15.X > pointF14.X) ? 1 : 0);
-							stack.Push(item5);
+							PointF right = stack.Pop();
+							PointF left = stack.Pop();
+							PointF combined = new PointF((left.X > right.X) ? 1 : 0, (left.X > right.X) ? 1 : 0);
+							stack.Push(combined);
 							break;
 						}
 					case 11: {
-							PointF pointF12 = stack.Pop();
-							PointF pointF13 = stack.Pop();
-							PointF item4 = new PointF(pointF13.X + pointF12.X, pointF13.Y + pointF12.Y);
-							stack.Push(item4);
+							PointF right = stack.Pop();
+							PointF left = stack.Pop();
+							PointF combined = new PointF(left.X + right.X, left.Y + right.Y);
+							stack.Push(combined);
 							break;
 						}
 					case 12: {
-							PointF pointF10 = stack.Pop();
-							PointF pointF11 = stack.Pop();
-							PointF item3 = new PointF(pointF11.X - pointF10.X, pointF11.Y - pointF10.Y);
-							stack.Push(item3);
+							PointF right = stack.Pop();
+							PointF left = stack.Pop();
+							PointF combined = new PointF(left.X - right.X, left.Y - right.Y);
+							stack.Push(combined);
 							break;
 						}
 					case 13: {
-							PointF pointF8 = stack.Pop();
-							PointF pointF9 = stack.Pop();
-							PointF item2 = new PointF(pointF9.X * pointF8.X, pointF9.Y * pointF8.Y);
-							stack.Push(item2);
+							PointF right = stack.Pop();
+							PointF left = stack.Pop();
+							PointF combined = new PointF(left.X * right.X, left.Y * right.Y);
+							stack.Push(combined);
 							break;
 						}
 					case 14: {
-							PointF pointF6 = stack.Pop();
-							PointF pointF7 = stack.Pop();
-							PointF item = new PointF(pointF7.X / pointF6.X, pointF7.Y / pointF6.Y);
-							stack.Push(item);
+							PointF right = stack.Pop();
+							PointF left = stack.Pop();
+							PointF combined = new PointF(left.X / right.X, left.Y / right.Y);
+							stack.Push(combined);
 							break;
 						}
 					case 17: {
-							PointF pointF = stack.Pop();
-							PointF pointF2 = stack.Pop();
+							PointF whenFalse = stack.Pop();
+							PointF whenTrue = stack.Pop();
 							if (stack.Pop().X == 1f) {
-								stack.Push(new PointF(pointF2.X, pointF2.Y));
+								stack.Push(new PointF(whenTrue.X, whenTrue.Y));
 							} else {
-								stack.Push(new PointF(pointF.X, pointF.Y));
+								stack.Push(new PointF(whenFalse.X, whenFalse.Y));
 							}
 							break;
 						}
 					default:
-						Trace.WriteLine("unknown op: " + b);
+						Trace.WriteLine("unknown op: " + opcode);
 						return PointF.Empty;
 				}
-				int_1 += 4;
+				offset += 4;
 			}
 			PointF result = stack.Pop();
 			if (stack.Count > 0) {

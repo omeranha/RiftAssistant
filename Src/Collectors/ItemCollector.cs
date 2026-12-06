@@ -149,7 +149,7 @@ internal class ItemCollector
 				if (item.AcdId != acdId) {
 					item.SetAcdId(acdId);
 				}
-				if (refreshStats && ((item.Location >= ItemLocation.Inventory && item.Location <= ItemLocation.Neck) || (CoreCollector.ActorCollector.IActor_1 != null && item.SnoItem.MainGroupCode == "gems_unique"))) {
+				if (refreshStats && ((item.Location >= ItemLocation.Inventory && item.Location <= ItemLocation.Neck) || (CoreCollector.ActorCollector.IdleUrshi != null && item.SnoItem.MainGroupCode == "gems_unique"))) {
 					if (!CoreCollector.ACDCollector.EnsureAttributeMap() || !ReadItem(acd, item, snoItem, reread: true)) {
 						continue;
 					}
@@ -380,7 +380,7 @@ internal class ItemCollector
 		if (item == null) {
 			return false;
 		}
-		item.StatList2.Clear();
+		item.StatsByCode.Clear();
 		item.AddStat(new ItemStat("name", snoItem.NameLocalized));
 		item.AddStat(new ItemStat("ilvl", snoItem.Level, snoItem.Level));
 		double damageLow = -1.0;
@@ -400,7 +400,7 @@ internal class ItemCollector
 		}
 		for (int i = 0; i < attributeEntries.Count; i++) {
 			r_AttributeEntry entry = attributeEntries[i];
-			int attributeIndex = (int)(entry.uint_0 & 0xFFF);
+			int attributeIndex = (int)(entry.Id & 0xFFF);
 			if (attributeIndex <= 0 || attributeIndex >= SnoData.Attributes.ByIndex.Count) {
 				continue;
 			}
@@ -409,11 +409,11 @@ internal class ItemCollector
 				Logger.LogException("itemstats read error, unknown attribute id: " + attributeIndex);
 				continue;
 			}
-			uint modifier = entry.uint_0 >> 12;
+			uint modifier = entry.Id >> 12;
 			bool processed = false;
 			foreach (AttributeProcessor processor in acdAttribute.Processors.Where((AttributeProcessor attributeProcessor) => attributeProcessor.Modifier == uint.MaxValue || attributeProcessor.Modifier == modifier)) {
 				processed = true;
-				double value = ((acdAttribute.ValueType == AttributeValueType._int) ? ((double)entry.quantity) : ((double)entry.float_0));
+				double value = ((acdAttribute.ValueType == AttributeValueType._int) ? ((double)entry.quantity) : ((double)entry.FloatValue));
 				double clamped = Math.Min(2147483647.0, Math.Max(-2147483648.0, value));
 				item.AddStat(new ItemStat(acdAttribute, modifier, clamped, entry.quantity));
 				if (acdAttribute.ValueType == AttributeValueType._int) {
@@ -421,7 +421,7 @@ internal class ItemCollector
 					value = Math.Min(int.MaxValue, Math.Max(int.MinValue, processedInt));
 					item.AddStat(new ItemStat(processor, value, processedInt));
 				} else {
-					double processedDouble = processor.ProcessDouble(entry.float_0);
+					double processedDouble = processor.ProcessDouble(entry.FloatValue);
 					value = Math.Min(2147483647.0, Math.Max(-2147483648.0, processedDouble));
 					item.AddStat(new ItemStat(processor, value, 0));
 				}
@@ -470,7 +470,7 @@ internal class ItemCollector
 				if (acdAttribute.ValueType == AttributeValueType._int) {
 					item.AddStat(new ItemStat(acdAttribute, modifier, entry.quantity, entry.quantity));
 				} else {
-					float clampedFloat = Math.Min(2.1474836E+09f, Math.Max(-2.1474836E+09f, entry.float_0));
+					float clampedFloat = Math.Min(2.1474836E+09f, Math.Max(-2.1474836E+09f, entry.FloatValue));
 					item.AddStat(new ItemStat(acdAttribute, modifier, clampedFloat));
 				}
 				switch (acdAttribute.Code) {

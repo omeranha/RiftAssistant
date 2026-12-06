@@ -27,13 +27,13 @@ internal class QuestManager
 		if (quests == null || quests.Length != totalElementCount) {
 			quests = new r_Quest[totalElementCount];
 		}
-		int num = 0;
+		int writeIndex = 0;
 		for (int i = 0; i < allocator.RawBlocks.Count; i++) {
-			r_Block r_Block2 = allocator.RawBlocks[i];
-			if (r_Block2.ElementCount > 0) {
-				GameWindowManager.ReadIntoArray(r_Block2.ArrayStart, quests, num, r_Block2.ElementCount);
+			r_Block rawBlock = allocator.RawBlocks[i];
+			if (rawBlock.ElementCount > 0) {
+				GameWindowManager.ReadIntoArray(rawBlock.ArrayStart, quests, writeIndex, rawBlock.ElementCount);
 			}
-			num += r_Block2.ElementCount;
+			writeIndex += rawBlock.ElementCount;
 		}
 		for (int j = 0; j < totalElementCount; j++) {
 			ReadQuest(ref quests[j]);
@@ -47,44 +47,44 @@ internal class QuestManager
 		questsByKey.Clear();
 	}
 
-	private void ReadQuest(ref r_Quest quest2)
+	private void ReadQuest(ref r_Quest rawQuest)
 	{
-		uint uint_ = quest2.uint_0;
-		if (uint_ == uint.MaxValue) {
+		uint questSno = rawQuest.Sno;
+		if (questSno == uint.MaxValue) {
 			return;
 		}
-		SnoQuest? quest = SnoData.Quests.GetQuest(uint_);
+		SnoQuest? quest = SnoData.Quests.GetQuest(questSno);
 		if (quest == null) {
 			return;
 		}
 		try {
-			Quest? quest3 = questsByKey.GetValueOrDefault(uint_);
-			if (quest3 == null) {
-				quest3 = new Quest(quest);
-				questsByKey[uint_] = quest3;
+			Quest? trackedQuest = questsByKey.GetValueOrDefault(questSno);
+			if (trackedQuest == null) {
+				trackedQuest = new Quest(quest);
+				questsByKey[questSno] = trackedQuest;
 			}
-			quest3.CreatedOn = quest2.createdOn;
-			quest3.QuestStepId = quest2.questStepId;
-			quest3.QuestStep = quest.GetStep(quest2.questStepId);
-			quest3.State = (QuestState)quest2.int_1;
-			quest3.Progress = quest2.progress;
-			quest3.Counter = quest2.counter;
-			switch (quest3.State) {
+			trackedQuest.CreatedOn = rawQuest.createdOn;
+			trackedQuest.QuestStepId = rawQuest.questStepId;
+			trackedQuest.QuestStep = quest.GetStep(rawQuest.questStepId);
+			trackedQuest.State = (QuestState)rawQuest.State;
+			trackedQuest.Progress = rawQuest.progress;
+			trackedQuest.Counter = rawQuest.counter;
+			switch (trackedQuest.State) {
 				case QuestState.none:
-					quest3.CompletedOn.Reset();
-					quest3.StartedOn.Reset();
+					trackedQuest.CompletedOn.Reset();
+					trackedQuest.StartedOn.Reset();
 					break;
 				case QuestState.started:
-					quest3.CompletedOn.Reset();
-					quest3.StartedOn.Start();
+					trackedQuest.CompletedOn.Reset();
+					trackedQuest.StartedOn.Start();
 					break;
 				case QuestState.completed:
-					quest3.CompletedOn.Start();
+					trackedQuest.CompletedOn.Start();
 					break;
 			}
-			Quests[uint_] = quest3;
+			Quests[questSno] = trackedQuest;
 			if (quest.Type == QuestType.Bounty) {
-				Bounties[uint_] = quest3;
+				Bounties[questSno] = trackedQuest;
 			}
 		} catch (Exception) {
 		}

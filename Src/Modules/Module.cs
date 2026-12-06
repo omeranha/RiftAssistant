@@ -12,15 +12,15 @@ internal abstract class Module : IDisposable
 
 	public ITransparent[] transparents = null!;
 
-	public bool bool_1 = true;
+	public bool fadeOutEnabled = true;
 
 	public bool bool_2 = true;
 
-	public long long_0;
+	public long fadeEndTicks;
 
-	public int int_0 = 130;
+	public int fadeInMs = 130;
 
-	public int int_1 = 130;
+	public int fadeOutMs = 130;
 
 
 	public bool bool_3 = true;
@@ -39,24 +39,24 @@ internal abstract class Module : IDisposable
 
 	protected void SetTransparentComponents(params ITransparent[] backgroundBrush)
 	{
-		int num = 0;
+		int count = 0;
 		for (int i = 0; i < backgroundBrush.Length; i++) {
 			if (backgroundBrush[i] != null) {
-				num++;
+				count++;
 			}
 		}
-		transparents = new ITransparent[num];
-		num = 0;
+		transparents = new ITransparent[count];
+		count = 0;
 		for (int j = 0; j < backgroundBrush.Length; j++) {
 			if (backgroundBrush[j] != null) {
-				transparents[num] = backgroundBrush[j];
-				num++;
+				transparents[count] = backgroundBrush[j];
+				count++;
 			}
 		}
 	}
 
-	public virtual bool vmethod_0(bool bool_4)
+	public virtual bool UpdateVisibility(bool isParentVisible)
 	{
-		return moduleConditionEvaluator.UpdateVisibilityAndOpacity(this, bool_4);
+		return moduleConditionEvaluator.UpdateVisibilityAndOpacity(this, isParentVisible);
 	}
 }

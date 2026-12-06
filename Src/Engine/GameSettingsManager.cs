@@ -23,9 +23,9 @@ internal class GameSettingsManager
 		var hotkeys = new int[300];
 		hotkeys = GameWindowManager.ReadArray<int>(AddressList.HotkeysAddress, hotkeys.Length, true);
 		for (int i = 0; i < hotkeys.Length - 3; i += 4) {
-			var key1 = new InputBind((KeyBinding)hotkeys[i], (Modifier)hotkeys[i + 1]);
-			var key2 = new InputBind((KeyBinding)hotkeys[i + 2], (Modifier)hotkeys[i + 3]);
-			Keybinds[i / 4] = (key1, key2);
+			var primaryBind = new InputBind((KeyBinding)hotkeys[i], (Modifier)hotkeys[i + 1]);
+			var secondaryBind = new InputBind((KeyBinding)hotkeys[i + 2], (Modifier)hotkeys[i + 3]);
+			Keybinds[i / 4] = (primaryBind, secondaryBind);
 		}
 		frameRateSettings = GameWindowManager.Read<FrameRateSettings>(AddressList.ScreenSettingsAddress, true);
 		IsForegroundFpsEnabled = frameRateSettings.ForegroundLimitEnabled;

@@ -10,37 +10,37 @@ internal class ModulePortraits : Module
 
 	public void Update()
 	{
-		bool bool_ = Core.Controller.Game.LocalPlayer.SnoArea != null && Overlay.Instance.ActiveMapMode != MapMode.Map && CoreCollector.D3Memory.IsUiHidden;
-		if (!vmethod_0(bool_)) {
+		bool isVisible = Core.Controller.Game.LocalPlayer.SnoArea != null && Overlay.Instance.ActiveMapMode != MapMode.Map && CoreCollector.D3Memory.IsUiHidden;
+		if (!UpdateVisibility(isVisible)) {
 			return;
 		}
-		int num = 0;
-		foreach (Player item in CoreCollector.PlayerCollector.PlayersInGame) {
-			if (!item.IsMe) {
-				num++;
+		int otherPlayerCount = 0;
+		foreach (Player player in CoreCollector.PlayerCollector.PlayersInGame) {
+			if (!player.IsMe) {
+				otherPlayerCount++;
 			}
-			int num2 = ((!item.IsMe) ? num : 0);
-			UiElement uiElement = CoreCollector.UiElements.uiElements145[num2];
-			Texture? itexture_ = TextureManager.GetTextureById(uiElement.TextureSno);
-			UiElement uiElement2 = CoreCollector.UiElements.uiElements146[num2];
-			Texture? textureById = TextureManager.GetTextureById(uiElement2.TextureSno);
-			UiElement uiElement3 = CoreCollector.UiElements.uiElements147[num2];
-			Texture? texture3 = TextureManager.GetTextureById(uiElement3.TextureSno);
-			float num3 = (float)GameWindowManager.Window.Size.Height * 0.0085f;
-			DrawPortrait(num3 * 1.85f + (float)GameWindowManager.Window.Size.Height * 0.12f * (float)num2, num3, itexture_, textureById, texture3);
+			int portraitIndex = ((!player.IsMe) ? otherPlayerCount : 0);
+			UiElement uiElement = CoreCollector.UiElements.PartyPortraitFrames[portraitIndex];
+			Texture? texture = TextureManager.GetTextureById(uiElement.TextureSno);
+			UiElement uiElement2 = CoreCollector.UiElements.PartyPortraitIcons[portraitIndex];
+			Texture? texture1 = TextureManager.GetTextureById(uiElement2.TextureSno);
+			UiElement uiElement3 = CoreCollector.UiElements.PartyPortraitBackgrounds[portraitIndex];
+			Texture? texture2 = TextureManager.GetTextureById(uiElement3.TextureSno);
+			float portraitY = (float)GameWindowManager.Window.Size.Height * 0.0085f;
+			DrawPortrait(portraitY * 1.85f + (float)GameWindowManager.Window.Size.Height * 0.12f * (float)portraitIndex, portraitY, texture, texture1, texture2);
 		}
 	}
 
-	private void DrawPortrait(float float_1, float float_2, Texture? texture, Texture? texture1, Texture? texture2)
+	private void DrawPortrait(float x, float y, Texture? texture, Texture? texture1, Texture? texture2)
 	{
-		float num = (float)GameWindowManager.Window.Size.Height * 0.143f;
-		float num2 = texture.Width / texture.Height * num;
-		float num3 = num * 0.75f;
-		float num4 = texture2.Width / texture2.Height * num3;
-		texture2.Draw(float_1 + (num2 - num4) * 0.5f, float_2 + (num - num3) * 0.9f, num4, num3);
-		float num5 = num * 0.3f;
-		float num6 = texture1.Width / texture1.Height * num5;
-		texture1.Draw(float_1 + (num2 - num6) * 0.52f, float_2 + (num - num5) * 0.49f, num6, num5);
-		texture.Draw(float_1, float_2, num2, num);
+		float portraitHeight = (float)GameWindowManager.Window.Size.Height * 0.143f;
+		float portraitWidth = texture.Width / texture.Height * portraitHeight;
+		float texture2Height = portraitHeight * 0.75f;
+		float texture2Width = texture2.Width / texture2.Height * texture2Height;
+		texture2.Draw(x + (portraitWidth - texture2Width) * 0.5f, y + (portraitHeight - texture2Height) * 0.9f, texture2Width, texture2Height);
+		float texture1Height = portraitHeight * 0.3f;
+		float texture1Width = texture1.Width / texture1.Height * texture1Height;
+		texture1.Draw(x + (portraitWidth - texture1Width) * 0.52f, y + (portraitHeight - texture1Height) * 0.49f, texture1Width, texture1Height);
+		texture.Draw(x, y, portraitWidth, portraitHeight);
 	}
 }

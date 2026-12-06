@@ -251,7 +251,7 @@ internal struct UiElementData
 	public int Index;
 
 	[FieldOffset(2656)]
-	public long UnknownPtr1;
+	public long TextAddress;
 
 	[FieldOffset(2688)]
 	public long UnknownPtr2;

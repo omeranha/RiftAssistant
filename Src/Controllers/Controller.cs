@@ -72,17 +72,17 @@ public class Controller
 
 	public void RunOnPlugin<T>(Action<T> action) where T : class, IPlugin
 	{
-		T val = Core.PluginHandler.GetPlugin<T>();
-		if (val != null) {
-			action(val);
+		T plugin = Core.PluginHandler.GetPlugin<T>();
+		if (plugin != null) {
+			action(plugin);
 		}
 	}
 
 	public void TogglePlugin<T>(bool enabled) where T : class, IPlugin
 	{
-		T val = Core.PluginHandler.GetPlugin<T>();
-		if (val != null) {
-			val.Enabled = enabled;
+		T plugin = Core.PluginHandler.GetPlugin<T>();
+		if (plugin != null) {
+			plugin.Enabled = enabled;
 		}
 	}
 }

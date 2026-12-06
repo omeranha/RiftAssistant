@@ -51,7 +51,7 @@ internal partial class UiElements
 	{
 		if (candidates.Count == 0) return false;
 
-		return Depends(element.uiElement0, candidates) || Depends(element.uiElement1, candidates);
+		return Depends(element.RequiredVisible, candidates) || Depends(element.uiElement1, candidates);
 	}
 
 	private static bool Depends(UiElement? dependency, HashSet<UiElement> candidates)
@@ -63,7 +63,7 @@ internal partial class UiElements
 	{
 		var eligible = new List<UiElement>(wave.Count);
 		foreach (var element in wave) {
-			if (!IsVisible(element.uiElement0) || !IsVisible(element.uiElement1)) {
+			if (!IsVisible(element.RequiredVisible) || !IsVisible(element.uiElement1)) {
 				Hide(element);
 			} else {
 				eligible.Add(element);
@@ -115,7 +115,7 @@ internal partial class UiElements
 				var element = elements[active[k]];
 				if (nodes[k].Key != element.hashPath) continue;
 
-				element.long_0 = nodes[k].Value;
+				element.Address = nodes[k].Value;
 				matches.Add(k);
 			}
 
@@ -123,7 +123,7 @@ internal partial class UiElements
 			if (matches.Count > 0) {
 				var dataAddresses = new long[matches.Count];
 				for (int m = 0; m < matches.Count; m++) {
-					dataAddresses[m] = elements[active[matches[m]]].long_0;
+					dataAddresses[m] = elements[active[matches[m]]].Address;
 				}
 
 				if (batchData.Length < matches.Count) batchData = new UiElementData[Math.Max(matches.Count, batchData.Length * 2)];
@@ -131,8 +131,8 @@ internal partial class UiElements
 				GameWindowManager.ReadMany(dataAddresses, data);
 				for (int m = 0; m < matches.Count; m++) {
 					var element = elements[active[matches[m]]];
-					element.Class75_0 = data[m];
-					if (element.Class75_0.Id != element.hashPath) continue;
+					element.Data = data[m];
+					if (element.Data.Id != element.hashPath) continue;
 
 					ApplyResolved(element);
 					resolved.Add(active[matches[m]]);
@@ -152,9 +152,9 @@ internal partial class UiElements
 	private void VerifyAgainstSequential(List<UiElement> elements)
 	{
 		foreach (var element in elements) {
-			var batched = (element.long_0, element.Visible, element.bool_0, element.rectangle, element.Bucket);
+			var batched = (element.Address, element.Visible, element.IsResolved, element.rectangle, element.Bucket);
 			Resolve(element);
-			var sequential = (element.long_0, element.Visible, element.bool_0, element.rectangle, element.Bucket);
+			var sequential = (element.Address, element.Visible, element.IsResolved, element.rectangle, element.Bucket);
 			if (!batched.Equals(sequential)) Logger.Info($"batched UI read mismatch for {element.Path}: batched {batched}, sequential {sequential}");
 		}
 	}

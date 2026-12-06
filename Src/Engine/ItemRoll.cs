@@ -32,7 +32,7 @@ internal static class ItemRoll
 		double min = 0;
 		double max = 0;
 		bool matched = false;
-		foreach (var stat in item.StatList2.Values) {
+		foreach (var stat in item.StatsByCode.Values) {
 			if (stat.Processor != null || stat.Attribute == null || stat.Attribute.Code != processor.Attribute.Code) continue;
 			if (processor.Modifier != uint.MaxValue && stat.Modifier != processor.Modifier) continue;
 

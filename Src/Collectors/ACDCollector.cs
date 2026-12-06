@@ -13,7 +13,7 @@ internal class ACDCollector
 
 	private bool attributeMapUpdated;
 
-	internal Map AttributeMap { get; } = new Map(2048, bool_1: false);
+	internal Map AttributeMap { get; } = new Map(2048, hasEntryAllocator: false);
 
 	internal int AttributeMapFlags { get; private set; }
 
@@ -86,23 +86,23 @@ internal class ACDCollector
 			short fastAttribGroupID = Buffer_ACDs[AcdIndexCur].FastAttribGroupID;
 			if (CoreCollector.D3Memory.FastAttribGroupContainer.BlockCount > 0 && CoreCollector.D3Memory.FastAttribGroupContainer.BlockCount > fastAttribGroupID / CoreCollector.D3Memory.FastAttribGroupContainer.BlocksItemCapacity)
 			{
-				long num = CoreCollector.D3Memory.FastAttribGroupContainer.ElementAt(fastAttribGroupID);
-				AttributeMapFlags = GameWindowManager.Read<int>(num + 4);
-				long long_ = (((AttributeMapFlags & 4) != 0) ? GameWindowManager.Read<long>(num + 16) : (num + 24));
-				AttributeMap.SetAddress(long_);
-				if (AttributeMap.bool_0)
+				long groupAddress = CoreCollector.D3Memory.FastAttribGroupContainer.ElementAt(fastAttribGroupID);
+				AttributeMapFlags = GameWindowManager.Read<int>(groupAddress + 4);
+				long mapAddress = (((AttributeMapFlags & 4) != 0) ? GameWindowManager.Read<long>(groupAddress + 16) : (groupAddress + 24));
+				AttributeMap.SetAddress(mapAddress);
+				if (AttributeMap.IsValid)
 				{
 					attributeMapUpdated = true;
 				}
-				return AttributeMap.bool_0;
+				return AttributeMap.IsValid;
 			}
-			AttributeMap.bool_0 = false;
+			AttributeMap.IsValid = false;
 			return false;
 		}
 		return false;
 	}
 
-	public float ReadFloatAttribute(AcdAttribute acdAttribute, uint modifier, float float_0 = -1f)
+	public float ReadFloatAttribute(AcdAttribute acdAttribute, uint modifier, float defaultValue = -1f)
 	{
 		if (!attributeMapUpdated)
 		{
@@ -110,61 +110,30 @@ internal class ACDCollector
 		}
 		uint id = acdAttribute.GetId(modifier);
 		long bucketAddress = AttributeMap.GetBucketAddress(id);
-		int num2 = 0;
-		while (bucketAddress != 0L && num2 < 20)
+		int hops = 0;
+		while (bucketAddress != 0L && hops < 20)
 		{
-			r_AttributeEntry? r_AttributeEntry2 = AttributeAllocationCache.FindElement(bucketAddress);
-			if (!r_AttributeEntry2.HasValue)
+			r_AttributeEntry? entry = AttributeAllocationCache.FindElement(bucketAddress);
+			if (!entry.HasValue)
 			{
 				break;
 			}
-			if (r_AttributeEntry2.Value.uint_0 != id)
+			if (entry.Value.Id != id)
 			{
-				bucketAddress = r_AttributeEntry2.Value.long_0;
-				num2++;
+				bucketAddress = entry.Value.Next;
+				hops++;
 				continue;
 			}
 			if (acdAttribute.ValueType == AttributeValueType._int)
 			{
-				return r_AttributeEntry2.Value.quantity;
+				return entry.Value.quantity;
 			}
-			return r_AttributeEntry2.Value.float_0;
+			return entry.Value.FloatValue;
 		}
-		return float_0;
+		return defaultValue;
 	}
 
-	public double ReadDoubleAttribute(AcdAttribute? frozen, uint sno, double double_0 = -1.0)
-	{
-		if (!attributeMapUpdated)
-		{
-			UpdateAttributeMap();
-		}
-		uint id = frozen.GetId(sno);
-		long bucketAddress = AttributeMap.GetBucketAddress(id);
-		int num2 = 0;
-		while (bucketAddress != 0L && num2 < 20)
-		{
-			r_AttributeEntry? r_AttributeEntry2 = AttributeAllocationCache.FindElement(bucketAddress);
-			if (!r_AttributeEntry2.HasValue)
-			{
-				break;
-			}
-			if (r_AttributeEntry2.Value.uint_0 != id)
-			{
-				bucketAddress = r_AttributeEntry2.Value.long_0;
-				num2++;
-				continue;
-			}
-			if (frozen.ValueType == AttributeValueType._int)
-			{
-				return r_AttributeEntry2.Value.quantity;
-			}
-			return r_AttributeEntry2.Value.float_0;
-		}
-		return double_0;
-	}
-
-	public int ReadIntAttribute(AcdAttribute? acdAttribute, uint modifier, int int_2 = -1)
+	public double ReadDoubleAttribute(AcdAttribute? acdAttribute, uint modifier, double defaultValue = -1.0)
 	{
 		if (!attributeMapUpdated)
 		{
@@ -172,26 +141,57 @@ internal class ACDCollector
 		}
 		uint id = acdAttribute.GetId(modifier);
 		long bucketAddress = AttributeMap.GetBucketAddress(id);
-		int num2 = 0;
-		while (bucketAddress != 0L && num2 < 20)
+		int hops = 0;
+		while (bucketAddress != 0L && hops < 20)
 		{
-			r_AttributeEntry? r_AttributeEntry2 = AttributeAllocationCache.FindElement(bucketAddress);
-			if (!r_AttributeEntry2.HasValue)
+			r_AttributeEntry? entry = AttributeAllocationCache.FindElement(bucketAddress);
+			if (!entry.HasValue)
 			{
 				break;
 			}
-			if (r_AttributeEntry2.Value.uint_0 != id)
+			if (entry.Value.Id != id)
 			{
-				bucketAddress = r_AttributeEntry2.Value.long_0;
-				num2++;
+				bucketAddress = entry.Value.Next;
+				hops++;
 				continue;
 			}
-			return r_AttributeEntry2.Value.quantity;
+			if (acdAttribute.ValueType == AttributeValueType._int)
+			{
+				return entry.Value.quantity;
+			}
+			return entry.Value.FloatValue;
 		}
-		return int_2;
+		return defaultValue;
 	}
 
-	public uint ReadUIntAttribute(AcdAttribute? acdAttribute, uint modifier, uint uint_1 = uint.MaxValue)
+	public int ReadIntAttribute(AcdAttribute? acdAttribute, uint modifier, int defaultValue = -1)
+	{
+		if (!attributeMapUpdated)
+		{
+			UpdateAttributeMap();
+		}
+		uint id = acdAttribute.GetId(modifier);
+		long bucketAddress = AttributeMap.GetBucketAddress(id);
+		int hops = 0;
+		while (bucketAddress != 0L && hops < 20)
+		{
+			r_AttributeEntry? entry = AttributeAllocationCache.FindElement(bucketAddress);
+			if (!entry.HasValue)
+			{
+				break;
+			}
+			if (entry.Value.Id != id)
+			{
+				bucketAddress = entry.Value.Next;
+				hops++;
+				continue;
+			}
+			return entry.Value.quantity;
+		}
+		return defaultValue;
+	}
+
+	public uint ReadUIntAttribute(AcdAttribute? acdAttribute, uint modifier, uint defaultValue = uint.MaxValue)
 	{
 		if (acdAttribute == null && modifier == 97)
 		{
@@ -203,23 +203,23 @@ internal class ACDCollector
 		}
 		uint id = acdAttribute.GetId(modifier);
 		long bucketAddress = AttributeMap.GetBucketAddress(id);
-		int num2 = 0;
-		while (bucketAddress != 0L && num2 < 20)
+		int hops = 0;
+		while (bucketAddress != 0L && hops < 20)
 		{
-			r_AttributeEntry? r_AttributeEntry2 = AttributeAllocationCache.FindElement(bucketAddress);
-			if (!r_AttributeEntry2.HasValue)
+			r_AttributeEntry? entry = AttributeAllocationCache.FindElement(bucketAddress);
+			if (!entry.HasValue)
 			{
 				break;
 			}
-			if (r_AttributeEntry2.Value.uint_0 != id)
+			if (entry.Value.Id != id)
 			{
-				bucketAddress = r_AttributeEntry2.Value.long_0;
-				num2++;
+				bucketAddress = entry.Value.Next;
+				hops++;
 				continue;
 			}
-			return (uint)r_AttributeEntry2.Value.quantity;
+			return (uint)entry.Value.quantity;
 		}
-		return uint_1;
+		return defaultValue;
 	}
 
 	public bool ReadAttributeEntries(List<r_AttributeEntry> attributeEntries)
@@ -228,7 +228,7 @@ internal class ACDCollector
 		{
 			return false;
 		}
-		if (!AttributeMap.bool_0)
+		if (!AttributeMap.IsValid)
 		{
 			return false;
 		}
@@ -236,41 +236,41 @@ internal class ACDCollector
 		{
 			return false;
 		}
-		AllocatedBlock<r_AttributeEntry>? @class = null;
-		int int32_ = AttributeMap.MaxIndex;
-		for (int i = 0; i <= int32_; i++)
+		AllocatedBlock<r_AttributeEntry>? block = null;
+		int maxIndex = AttributeMap.MaxIndex;
+		for (int i = 0; i <= maxIndex; i++)
 		{
-			long num = AttributeMap.long_2[i];
-			int num2 = 0;
-			while (num != 0L && num - 1 != uint.MaxValue && num2 < 20)
+			long address = AttributeMap.Buckets[i];
+			int hops = 0;
+			while (address != 0L && address - 1 != uint.MaxValue && hops < 20)
 			{
-				bool flag = true;
-				if (@class == null || num < @class.StartAddress || num > @class.LastElementAddress)
+				bool inBlock = true;
+				if (block == null || address < block.StartAddress || address > block.LastElementAddress)
 				{
-					flag = false;
-					for (int j = 0; j < AttributeAllocationCache.int_1; j++)
+					inBlock = false;
+					for (int j = 0; j < AttributeAllocationCache.BlockCount; j++)
 					{
-						@class = AttributeAllocationCache.class354_0[j];
-						if (num >= @class.StartAddress && num <= @class.LastElementAddress)
+						block = AttributeAllocationCache.Blocks[j];
+						if (address >= block.StartAddress && address <= block.LastElementAddress)
 						{
-							flag = true;
+							inBlock = true;
 							break;
 						}
 					}
 				}
-				if (!flag)
+				if (!inBlock)
 				{
 					break;
 				}
-				long num3 = (num - @class.StartAddress) / 16;
-				if (@class.IsAllocated((int)num3))
+				long elementIndex = (address - block.StartAddress) / 16;
+				if (block.IsAllocated((int)elementIndex))
 				{
 					break;
 				}
-				r_AttributeEntry item = @class.Elements[num3];
-				attributeEntries.Add(item);
-				num = item.long_0;
-				num2++;
+				r_AttributeEntry entry = block.Elements[elementIndex];
+				attributeEntries.Add(entry);
+				address = entry.Next;
+				hops++;
 			}
 		}
 		return true;

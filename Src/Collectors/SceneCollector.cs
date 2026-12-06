@@ -7,15 +7,15 @@ namespace RiftAssistant.Collectors;
 
 internal class SceneCollector
 {
-	private readonly Dictionary<uint, Dictionary<uint, Scene>> scenesByKeysByKey = new Dictionary<uint, Dictionary<uint, Scene>>();
+	private readonly Dictionary<uint, Dictionary<uint, Scene>> scenesByWorld = new Dictionary<uint, Dictionary<uint, Scene>>();
 
-	private readonly Dictionary<uint, uint> dictionary_1 = new Dictionary<uint, uint>();
+	private readonly Dictionary<uint, uint> worldSnoByWorldId = new Dictionary<uint, uint>();
 
 	public List<SceneHint> SceneHints = new List<SceneHint>();
 
 	private readonly Allocator allocator = new Allocator(8192, "SceneRevealInfoAllocator");
 
-	private readonly AllocationCache<r_SceneRevealInfo> class352_0 = new AllocationCache<r_SceneRevealInfo>(88);
+	private readonly AllocationCache<r_SceneRevealInfo> revealInfoCache = new AllocationCache<r_SceneRevealInfo>(88);
 
 	internal r_Scene[] Buffer_Scenes { get; private set; } = null!;
 
@@ -23,106 +23,106 @@ internal class SceneCollector
 
 	public IEnumerable<Scene> GetScenes(uint worldId)
 	{
-		if (scenesByKeysByKey.TryGetValue(worldId, out var value))
+		if (scenesByWorld.TryGetValue(worldId, out var worldScenes))
 		{
-			return value.Values;
+			return worldScenes.Values;
 		}
 		return Enumerable.Empty<Scene>();
 	}
 
-	public Scene? GetScene(uint worldId, uint sSceneIDEncrypted)
+	public Scene? GetScene(uint worldId, uint sceneId)
 	{
-		if (scenesByKeysByKey.TryGetValue(worldId, out var value) && value.TryGetValue(sSceneIDEncrypted, out var value2))
+		if (scenesByWorld.TryGetValue(worldId, out var worldScenes) && worldScenes.TryGetValue(sceneId, out var scene))
 		{
-			return value2;
+			return scene;
 		}
 		return null;
 	}
 
 	public uint GetWorldSno(uint worldId)
 	{
-		if (dictionary_1.TryGetValue(worldId, out var value))
+		if (worldSnoByWorldId.TryGetValue(worldId, out var worldSno))
 		{
-			return value;
+			return worldSno;
 		}
 		return 0u;
 	}
 
 	internal bool Collect()
 	{
-		int num = CoreCollector.D3Memory.SceneContainer.MaxIndex + 1;
-		if (Buffer_Scenes == null || Buffer_Scenes.Length != num)
+		int count = CoreCollector.D3Memory.SceneContainer.MaxIndex + 1;
+		if (Buffer_Scenes == null || Buffer_Scenes.Length != count)
 		{
-			Buffer_Scenes = new r_Scene[num];
+			Buffer_Scenes = new r_Scene[count];
 		}
-		if (num > 0)
+		if (count > 0)
 		{
-			GameWindowManager.ReadIntoArray(CoreCollector.D3Memory.SceneContainer.DataAddress, Buffer_Scenes, 0, num);
+			GameWindowManager.ReadIntoArray(CoreCollector.D3Memory.SceneContainer.DataAddress, Buffer_Scenes, 0, count);
 
 		}
-		num = CoreCollector.D3Memory.WorldContainer.MaxIndex + 1;
-		if (Buffer_Worlds == null || Buffer_Worlds.Length != num)
+		count = CoreCollector.D3Memory.WorldContainer.MaxIndex + 1;
+		if (Buffer_Worlds == null || Buffer_Worlds.Length != count)
 		{
-			Buffer_Worlds = new r_World[num];
+			Buffer_Worlds = new r_World[count];
 		}
-		if (num > 0)
+		if (count > 0)
 		{
-			GameWindowManager.ReadIntoArray(CoreCollector.D3Memory.WorldContainer.DataAddress, Buffer_Worlds, 0, num);
+			GameWindowManager.ReadIntoArray(CoreCollector.D3Memory.WorldContainer.DataAddress, Buffer_Worlds, 0, count);
 		}
 		for (int i = 0; i < Buffer_Worlds.Length; i++)
 		{
 			uint sWorldID = Buffer_Worlds[i].SWorldID;
 			if (sWorldID != uint.MaxValue)
 			{
-				dictionary_1[sWorldID] = Buffer_Worlds[i].WorldSno;
+				worldSnoByWorldId[sWorldID] = Buffer_Worlds[i].WorldSno;
 			}
 		}
 		for (int j = 0; j < Buffer_Scenes.Length; j++)
 		{
-			r_Scene r_Scene2 = Buffer_Scenes[j];
-			if (r_Scene2.Id == uint.MaxValue || r_Scene2.LevelAreaSNO == uint.MaxValue)
+			r_Scene raw = Buffer_Scenes[j];
+			if (raw.Id == uint.MaxValue || raw.LevelAreaSNO == uint.MaxValue)
 			{
 				continue;
 			}
-			SnoArea? snoArea = SnoData.Areas.GetSnoArea(r_Scene2.LevelAreaSNO);
+			SnoArea? snoArea = SnoData.Areas.GetSnoArea(raw.LevelAreaSNO);
 			if (snoArea == null)
 			{
 				continue;
 			}
-			if (scenesByKeysByKey.TryGetValue(r_Scene2.SWorldID, out var value) && value != null)
+			if (scenesByWorld.TryGetValue(raw.SWorldID, out var worldScenes) && worldScenes != null)
 			{
-				if (value.TryGetValue(r_Scene2.SSceneID, out var value2) && value2 != null)
+				if (worldScenes.TryGetValue(raw.SSceneID, out var existing) && existing != null)
 				{
-					if (value2.PosX == r_Scene2.mesh_min_x && value2.PosY == r_Scene2.mesh_min_y && value2.SnoScene.Sno == r_Scene2.SceneSno && value2.Z == r_Scene2.mesh_max_z)
+					if (existing.PosX == raw.mesh_min_x && existing.PosY == raw.mesh_min_y && existing.SnoScene.Sno == raw.SceneSno && existing.Z == raw.mesh_max_z)
 					{
-						if (value2.SnoArea == null)
+						if (existing.SnoArea == null)
 						{
-							value.Remove(r_Scene2.SSceneID);
-							value2 = null;
+							worldScenes.Remove(raw.SSceneID);
+							existing = null;
 						}
 					}
 					else
 					{
-						value.Remove(r_Scene2.SSceneID);
-						value2 = null;
+						worldScenes.Remove(raw.SSceneID);
+						existing = null;
 					}
 				}
-				if (value2 != null)
+				if (existing != null)
 				{
 					continue;
 				}
 			}
 			else
 			{
-				value = new Dictionary<uint, Scene>();
-				scenesByKeysByKey.Add(r_Scene2.SWorldID, value);
+				worldScenes = new Dictionary<uint, Scene>();
+				scenesByWorld.Add(raw.SWorldID, worldScenes);
 			}
-			SnoScene? scene = SnoData.Scenes.GetScene(r_Scene2.SceneSno);
-			if (scene != null)
+			SnoScene? snoScene = SnoData.Scenes.GetScene(raw.SceneSno);
+			if (snoScene != null)
 			{
-				uint uint_ = GetWorldSno(r_Scene2.SWorldID);
-				Scene value3 = new Scene(scene, snoArea, uint_, r_Scene2.SSceneID, r_Scene2.Id, r_Scene2.mesh_min_x, r_Scene2.mesh_min_y, r_Scene2.mesh_max_x, r_Scene2.mesh_max_y, r_Scene2.mesh_max_z);
-				value.Add(r_Scene2.SSceneID, value3);
+				uint sceneWorldSno = GetWorldSno(raw.SWorldID);
+				Scene created = new Scene(snoScene, snoArea, sceneWorldSno, raw.SSceneID, raw.Id, raw.mesh_min_x, raw.mesh_min_y, raw.mesh_max_x, raw.mesh_max_y, raw.mesh_max_z);
+				worldScenes.Add(raw.SSceneID, created);
 			}
 		}
 		if (CoreCollector.HeapScanner.LevelAreaAddress != 0L)
@@ -131,36 +131,36 @@ internal class SceneCollector
 			allocator.Snapshot(address);
 			if (allocator.RawAllocator.ElementSize == 88)
 			{
-				class352_0.Snapshot(allocator);
-				foreach (r_SceneRevealInfo item in class352_0.GetItems())
+				revealInfoCache.Snapshot(allocator);
+				foreach (r_SceneRevealInfo revealInfo in revealInfoCache.GetItems())
 				{
-					if (item.sSceneID == uint.MaxValue || item.uint_3 == uint.MaxValue)
+					if (revealInfo.sSceneID == uint.MaxValue || revealInfo.uint_3 == uint.MaxValue)
 					{
 						continue;
 					}
-					if (scenesByKeysByKey.TryGetValue(item.uint_2, out var value4) && value4 != null)
+					if (scenesByWorld.TryGetValue(revealInfo.WorldId, out var revealWorldScenes) && revealWorldScenes != null)
 					{
-						if (value4.TryGetValue(item.sSceneID, out var value5) && value5 != null && (value5.PosX != item.meshMinX || value5.PosY != item.meshMinY || value5.SnoScene.Sno != item.sno))
+						if (revealWorldScenes.TryGetValue(revealInfo.sSceneID, out var revealedScene) && revealedScene != null && (revealedScene.PosX != revealInfo.meshMinX || revealedScene.PosY != revealInfo.meshMinY || revealedScene.SnoScene.Sno != revealInfo.sno))
 						{
-							value4.Remove(item.sSceneID);
-							value5 = null;
+							revealWorldScenes.Remove(revealInfo.sSceneID);
+							revealedScene = null;
 						}
-						if (value5 != null)
+						if (revealedScene != null)
 						{
 							continue;
 						}
 					}
 					else
 					{
-						value4 = new Dictionary<uint, Scene>();
-						scenesByKeysByKey.Add(item.uint_2, value4);
+						revealWorldScenes = new Dictionary<uint, Scene>();
+						scenesByWorld.Add(revealInfo.WorldId, revealWorldScenes);
 					}
-					SnoScene? scene2 = SnoData.Scenes.GetScene(item.sno);
-					if (scene2 != null)
+					SnoScene? revealSnoScene = SnoData.Scenes.GetScene(revealInfo.sno);
+					if (revealSnoScene != null)
 					{
-						uint worldSno = GetWorldSno(item.uint_2);
-						Scene value6 = new Scene(scene2, null, worldSno, item.sSceneID, 0u, item.meshMinX, item.meshMinY, item.meshMaxX, item.meshMaxY, 0f);
-						value4.Add(item.sSceneID, value6);
+						uint worldSno = GetWorldSno(revealInfo.WorldId);
+						Scene revealCreated = new Scene(revealSnoScene, null, worldSno, revealInfo.sSceneID, 0u, revealInfo.meshMinX, revealInfo.meshMinY, revealInfo.meshMaxX, revealInfo.meshMaxY, 0f);
+						revealWorldScenes.Add(revealInfo.sSceneID, revealCreated);
 					}
 				}
 			}
@@ -170,8 +170,8 @@ internal class SceneCollector
 
 	public void Clear()
 	{
-		scenesByKeysByKey.Clear();
-		dictionary_1.Clear();
+		scenesByWorld.Clear();
+		worldSnoByWorldId.Clear();
 	}
 
 	internal void GenerateSceneHints()
@@ -181,34 +181,34 @@ internal class SceneCollector
 		{
 			return;
 		}
-		foreach (Scene item in GetScenes(CoreCollector.LocalPlayer.WorldId))
+		foreach (Scene scene in GetScenes(CoreCollector.LocalPlayer.WorldId))
 		{
-			if (item.SnoScene.Hint == null)
+			if (scene.SnoScene.Hint == null)
 			{
 				continue;
 			}
-			bool flag = false;
-			foreach (Portal item2 in CoreCollector.ActorCollector.PortalsByAnnId.Values)
+			bool coveredByPortal = false;
+			foreach (Portal portal in CoreCollector.ActorCollector.PortalsByAnnId.Values)
 			{
-				if (item2.Scene != null && (item2.Scene.SnoScene == item.SnoScene || (item2.Scene.PosX <= item.PosX && item2.Scene.PosY <= item.PosY && item2.Scene.W >= item.W && item2.Scene.H >= item.H)))
+				if (portal.Scene != null && (portal.Scene.SnoScene == scene.SnoScene || (portal.Scene.PosX <= scene.PosX && portal.Scene.PosY <= scene.PosY && portal.Scene.W >= scene.W && portal.Scene.H >= scene.H)))
 				{
-					flag = true;
+					coveredByPortal = true;
 					break;
 				}
 			}
-			if (!flag)
+			if (!coveredByPortal)
 			{
-				float num = item.PosX + item.W / 2f;
-				float num2 = item.PosY + item.H / 2f;
-				if (item.SnoScene.Hint.FloorCoordinate == null)
+				float centerX = scene.PosX + scene.W / 2f;
+				float centerY = scene.PosY + scene.H / 2f;
+				if (scene.SnoScene.Hint.FloorCoordinate == null)
 				{
-					(item.SnoScene.Hint as SceneHint).FloorCoordinate = Window.CreateWorldCoordinate(num, num2, 0f);
+					(scene.SnoScene.Hint as SceneHint).FloorCoordinate = Window.CreateWorldCoordinate(centerX, centerY, 0f);
 				}
 				else
 				{
-					item.SnoScene.Hint.FloorCoordinate.Set(num, num2, 0f);
+					scene.SnoScene.Hint.FloorCoordinate.Set(centerX, centerY, 0f);
 				}
-				SceneHints.Add(item.SnoScene.Hint);
+				SceneHints.Add(scene.SnoScene.Hint);
 			}
 		}
 	}

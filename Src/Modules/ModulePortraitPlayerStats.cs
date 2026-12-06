@@ -16,13 +16,13 @@ internal class ModulePortraitPlayerStats : Module
 
 	private readonly RenderFont renderFont = new(255, 255, 255, 255, "Arial", false, false, 7f, Alignment.Center, true, false);
 
-	private readonly RenderBrush renderBrush;
+	private readonly RenderBrush infoTextBackgroundBrush;
 
-	private readonly RenderBrush renderBrush1;
+	private readonly RenderBrush ehpFillBrush;
 
-	private readonly RenderBrush renderBrush2;
+	private readonly RenderBrush ehpBarBackgroundBrush;
 
-	private readonly RenderBrush renderBrush3 = new RenderBrush(192, 0, 0, 0, 0f);
+	private readonly RenderBrush statsTableBackgroundBrush = new RenderBrush(192, 0, 0, 0, 0f);
 
 	public ModulePortraitPlayerStats(Settings settings) : base(true)
 	{
@@ -31,198 +31,198 @@ internal class ModulePortraitPlayerStats : Module
 		showRunDPS = settings.Overlay.PortraitPlayerStats.ShowRunDPS;
 		showTotalDPS = settings.Overlay.PortraitPlayerStats.ShowTotalDPS;
 		showInfo = settings.Overlay.PortraitPlayerStats.ShowInfo;
-		renderBrush = new RenderBrush(255, 0, 0, 0, 0f);
+		infoTextBackgroundBrush = new RenderBrush(255, 0, 0, 0, 0f);
 		ehp = settings.Overlay.PortraitPlayerStats.EHP;
-		renderBrush1 = new RenderBrush(160, 0, 170, 0, 0f);
-		renderBrush2 = new RenderBrush(160, 100, 100, 100, 0f);
-		SetTransparentComponents(renderBrush, renderBrush3, renderBrush2, renderBrush1, renderFont);
+		ehpFillBrush = new RenderBrush(160, 0, 170, 0, 0f);
+		ehpBarBackgroundBrush = new RenderBrush(160, 100, 100, 100, 0f);
+		SetTransparentComponents(infoTextBackgroundBrush, statsTableBackgroundBrush, ehpBarBackgroundBrush, ehpFillBrush, renderFont);
 	}
 
 	public void Update()
 	{
-		bool flag = Core.Controller.Game.LocalPlayer.SnoArea != null && Overlay.Instance.ActiveMapMode != MapMode.Map && !CoreCollector.D3Memory.IsUiHidden;
+		bool isVisible = Core.Controller.Game.LocalPlayer.SnoArea != null && Overlay.Instance.ActiveMapMode != MapMode.Map && !CoreCollector.D3Memory.IsUiHidden;
 		if (Overlay.Instance.ActiveMapMode == MapMode.WaypointMap || Overlay.Instance.ActiveMapMode == MapMode.ActMap) {
-			flag = false;
+			isVisible = false;
 		}
-		if (!vmethod_0(flag)) {
+		if (!UpdateVisibility(isVisible)) {
 			return;
 		}
-		int num = 0;
-		UiElement uiElement = CoreCollector.UiElements.uiElements145[0];
+		int otherPlayerCount = 0;
+		UiElement uiElement = CoreCollector.UiElements.PartyPortraitFrames[0];
 		if ((float)GameWindowManager.Window.CursorX >= uiElement.rectangle.Left && (float)GameWindowManager.Window.CursorX <= uiElement.rectangle.Right && (float)GameWindowManager.Window.CursorY >= uiElement.rectangle.Top && (float)GameWindowManager.Window.CursorY <= uiElement.rectangle.Bottom) {
 			DrawStats();
 		}
 		float ehpMax = 0f;
-		foreach (Player item in CoreCollector.PlayerCollector.PlayersInGame) {
-			_ = item.Damage.CurrentDps;
-			if (item.HasValidActor && item.Defense.EhpMax > ehpMax) {
-				ehpMax = item.Defense.EhpMax;
+		foreach (Player player in CoreCollector.PlayerCollector.PlayersInGame) {
+			_ = player.Damage.CurrentDps;
+			if (player.HasValidActor && player.Defense.EhpMax > ehpMax) {
+				ehpMax = player.Defense.EhpMax;
 			}
 		}
 		_ = GameWindowManager.Window.Size.Height / 400;
-		foreach (Player item2 in CoreCollector.PlayerCollector.PlayersInGame) {
-			if (!item2.IsMe) {
-				num++;
+		foreach (Player portraitPlayer in CoreCollector.PlayerCollector.PlayersInGame) {
+			if (!portraitPlayer.IsMe) {
+				otherPlayerCount++;
 			}
-			int num3 = ((!item2.IsMe) ? num : 0);
-			UiElement uiElement2 = CoreCollector.UiElements.uiElements145[num3];
+			int portraitIndex = ((!portraitPlayer.IsMe) ? otherPlayerCount : 0);
+			UiElement portraitElement = CoreCollector.UiElements.PartyPortraitFrames[portraitIndex];
 			if (ehp && CoreCollector.PlayerCollector.NumberOfPlayersInGame > 1) {
-				float num4 = uiElement2.rectangle.Width * 0.05f;
-				float num5 = uiElement2.rectangle.Height * 0.73f;
-				float left = uiElement2.rectangle.Left;
-				float num6 = uiElement2.rectangle.Top + uiElement2.rectangle.Height * 0.1f;
-				left -= num4 + 2f;
-				left -= num4 + 2f;
-				if (ehp && item2.HasValidActor) {
-					renderBrush2.DrawRectangle(left, num6, num4, num5);
-					float num7 = num5 / ehpMax * item2.Defense.EhpMax;
-					renderBrush1.DrawRectangle(left, num6 + num5 - num7, num4, num7);
+				float ehpBarWidth = portraitElement.rectangle.Width * 0.05f;
+				float ehpBarHeight = portraitElement.rectangle.Height * 0.73f;
+				float left = portraitElement.rectangle.Left;
+				float ehpBarTop = portraitElement.rectangle.Top + portraitElement.rectangle.Height * 0.1f;
+				left -= ehpBarWidth + 2f;
+				left -= ehpBarWidth + 2f;
+				if (ehp && portraitPlayer.HasValidActor) {
+					ehpBarBackgroundBrush.DrawRectangle(left, ehpBarTop, ehpBarWidth, ehpBarHeight);
+					float ehpFillHeight = ehpBarHeight / ehpMax * portraitPlayer.Defense.EhpMax;
+					ehpFillBrush.DrawRectangle(left, ehpBarTop + ehpBarHeight - ehpFillHeight, ehpBarWidth, ehpFillHeight);
 				}
 			}
-			if ((showTotalDPS || showRunDPS || showRealDPS) && item2.IsMe) {
-				float num8 = uiElement2.rectangle.Right - uiElement2.rectangle.Width * 0.18f;
-				float num9 = uiElement2.rectangle.Top + uiElement2.rectangle.Height * 0.72f;
-				double currentDps = item2.Damage.CurrentDps;
-				double runDps = item2.Damage.RunDps;
-				TextLayout textLayout = renderFont.GetTextLayout(Formatting.ValueToString(item2.Damage.TotalDamage, ValueFormat.LongNumber));
-				num9 -= textLayout.Metrics.Height;
+			if ((showTotalDPS || showRunDPS || showRealDPS) && portraitPlayer.IsMe) {
+				float dpsRight = portraitElement.rectangle.Right - portraitElement.rectangle.Width * 0.18f;
+				float dpsY = portraitElement.rectangle.Top + portraitElement.rectangle.Height * 0.72f;
+				double currentDps = portraitPlayer.Damage.CurrentDps;
+				double runDps = portraitPlayer.Damage.RunDps;
+				TextLayout textLayout = renderFont.GetTextLayout(Formatting.ValueToString(portraitPlayer.Damage.TotalDamage, ValueFormat.LongNumber));
+				dpsY -= textLayout.Metrics.Height;
 				if (showTotalDPS) {
-					renderFont.DrawText(textLayout, num8 - (float)Math.Floor(textLayout.Metrics.Width), num9);
+					renderFont.DrawText(textLayout, dpsRight - (float)Math.Floor(textLayout.Metrics.Width), dpsY);
 				}
 				textLayout = renderFont.GetTextLayout(Formatting.ValueToString(runDps, ValueFormat.LongNumber));
-				num9 -= textLayout.Metrics.Height;
+				dpsY -= textLayout.Metrics.Height;
 				if (showRunDPS) {
-					renderFont.DrawText(textLayout, num8 - (float)Math.Floor(textLayout.Metrics.Width), num9);
+					renderFont.DrawText(textLayout, dpsRight - (float)Math.Floor(textLayout.Metrics.Width), dpsY);
 				}
 				textLayout = renderFont.GetTextLayout(Formatting.ValueToString(currentDps, ValueFormat.LongNumber));
-				num9 -= textLayout.Metrics.Height;
+				dpsY -= textLayout.Metrics.Height;
 				if (showRealDPS) {
-					renderFont.DrawText(textLayout, num8 - (float)Math.Floor(textLayout.Metrics.Width), num9);
+					renderFont.DrawText(textLayout, dpsRight - (float)Math.Floor(textLayout.Metrics.Width), dpsY);
 				}
 			}
-			if (num3 == 0 && (float)GameWindowManager.Window.CursorX >= uiElement2.rectangle.Left && (float)GameWindowManager.Window.CursorX <= uiElement2.rectangle.Right && (float)GameWindowManager.Window.CursorY >= uiElement2.rectangle.Top && (float)GameWindowManager.Window.CursorY <= uiElement2.rectangle.Bottom) {
+			if (portraitIndex == 0 && (float)GameWindowManager.Window.CursorX >= portraitElement.rectangle.Left && (float)GameWindowManager.Window.CursorX <= portraitElement.rectangle.Right && (float)GameWindowManager.Window.CursorY >= portraitElement.rectangle.Top && (float)GameWindowManager.Window.CursorY <= portraitElement.rectangle.Bottom) {
 				DrawStats();
 			}
 			if (!showInfo) {
 				continue;
 			}
-			string? text = null;
-			if (!item2.HasValidActor) {
-				if (item2.SnoArea != Core.Controller.Game.LocalPlayer.SnoArea) {
-					if (item2.SnoArea != null) {
-						text = "[" + item2.SnoArea.NameLocalized + "]";
+			string? infoText = null;
+			if (!portraitPlayer.HasValidActor) {
+				if (portraitPlayer.SnoArea != Core.Controller.Game.LocalPlayer.SnoArea) {
+					if (portraitPlayer.SnoArea != null) {
+						infoText = "[" + portraitPlayer.SnoArea.NameLocalized + "]";
 					}
-				} else if (!item2.CoordinateKnown) {
-					text = "too far";
+				} else if (!portraitPlayer.CoordinateKnown) {
+					infoText = "too far";
 				}
 			} else {
-				if (item2.Powers.BuffIsActive(191590u)) {
-					text = "returning to town";
-				} else if (item2.Powers.BuffIsActive(293981u)) {
-					text = "using Book of Cain";
+				if (portraitPlayer.Powers.BuffIsActive(191590u)) {
+					infoText = "returning to town";
+				} else if (portraitPlayer.Powers.BuffIsActive(293981u)) {
+					infoText = "using Book of Cain";
 				}
 			}
-			if (item2.IsDeadSafeCheck) {
-				text = "dead";
-				if (item2.SnoArea != null && item2.SnoArea != Core.Controller.Game.LocalPlayer.SnoArea) {
-					text = text + " [" + item2.SnoArea.NameLocalized + "]";
+			if (portraitPlayer.IsDeadSafeCheck) {
+				infoText = "dead";
+				if (portraitPlayer.SnoArea != null && portraitPlayer.SnoArea != Core.Controller.Game.LocalPlayer.SnoArea) {
+					infoText = infoText + " [" + portraitPlayer.SnoArea.NameLocalized + "]";
 				}
 			}
-			if (text != null) {
-				TextLayout textLayout2 = renderFont.GetTextLayout(text);
-				float num10 = uiElement2.rectangle.Right + 2f + 1f;
-				float num11 = uiElement2.rectangle.Top + uiElement2.rectangle.Height * 0.71f;
-				renderBrush.DrawRectangle(num10 - 3f, num11 - 2f, textLayout2.Metrics.Width + 6f, textLayout2.Metrics.Height + 5f);
-				renderFont.DrawText(textLayout2, num10, num11);
+			if (infoText != null) {
+				TextLayout infoLayout = renderFont.GetTextLayout(infoText);
+				float infoX = portraitElement.rectangle.Right + 2f + 1f;
+				float infoY = portraitElement.rectangle.Top + portraitElement.rectangle.Height * 0.71f;
+				infoTextBackgroundBrush.DrawRectangle(infoX - 3f, infoY - 2f, infoLayout.Metrics.Width + 6f, infoLayout.Metrics.Height + 5f);
+				renderFont.DrawText(infoLayout, infoX, infoY);
 			}
 		}
 	}
 
 	private void DrawStats()
 	{
-		TextLayout[,] array = new TextLayout[CoreCollector.PlayerCollector.NumberOfPlayersInGame + 1, 11];
-		array[0, 0] = renderFont.GetTextLayout("player");
-		array[0, 1] = renderFont.GetTextLayout("EHP");
-		array[0, 2] = renderFont.GetTextLayout("sheet DPS");
-		array[0, 3] = renderFont.GetTextLayout("elem. DPS");
-		array[0, 4] = renderFont.GetTextLayout("elite DPS");
-		array[0, 5] = renderFont.GetTextLayout("max DPS");
-		array[0, 6] = renderFont.GetTextLayout("run DPS");
-		array[0, 7] = renderFont.GetTextLayout("total DMG");
-		array[0, 8] = renderFont.GetTextLayout("CDR");
-		array[0, 9] = renderFont.GetTextLayout("RCR");
-		array[0, 10] = renderFont.GetTextLayout("Area");
-		int num = 0;
-		foreach (Player item in CoreCollector.PlayerCollector.PlayersInGame) {
-			if (!item.IsMe) {
-				num++;
+		TextLayout[,] cellLayouts = new TextLayout[CoreCollector.PlayerCollector.NumberOfPlayersInGame + 1, 11];
+		cellLayouts[0, 0] = renderFont.GetTextLayout("player");
+		cellLayouts[0, 1] = renderFont.GetTextLayout("EHP");
+		cellLayouts[0, 2] = renderFont.GetTextLayout("sheet DPS");
+		cellLayouts[0, 3] = renderFont.GetTextLayout("elem. DPS");
+		cellLayouts[0, 4] = renderFont.GetTextLayout("elite DPS");
+		cellLayouts[0, 5] = renderFont.GetTextLayout("max DPS");
+		cellLayouts[0, 6] = renderFont.GetTextLayout("run DPS");
+		cellLayouts[0, 7] = renderFont.GetTextLayout("total DMG");
+		cellLayouts[0, 8] = renderFont.GetTextLayout("CDR");
+		cellLayouts[0, 9] = renderFont.GetTextLayout("RCR");
+		cellLayouts[0, 10] = renderFont.GetTextLayout("Area");
+		int otherPlayerCount = 0;
+		foreach (Player player in CoreCollector.PlayerCollector.PlayersInGame) {
+			if (!player.IsMe) {
+				otherPlayerCount++;
 			}
-			int num2 = ((!item.IsMe) ? num : 0);
-			double runDps = item.Damage.RunDps;
-			double maximumDps = item.Damage.MaximumDps;
-			array[num2 + 1, 0] = renderFont.GetTextLayout(item.BattleTagAbovePortrait);
-			array[num2 + 1, 1] = renderFont.GetTextLayout(item.HasValidActor ? Formatting.ValueToString(item.Defense.EhpMax, ValueFormat.LongNumber) : "?");
-			array[num2 + 1, 2] = renderFont.GetTextLayout(item.HasValidActor ? Formatting.ValueToString(item.Offense.SheetDps, ValueFormat.LongNumber) : "?");
-			array[num2 + 1, 3] = renderFont.GetTextLayout(item.HasValidActor ? Formatting.ValueToString(item.Offense.SheetDps * (1f + item.Offense.HighestElementalDamageBonus), ValueFormat.LongNumber) : "?");
-			array[num2 + 1, 4] = renderFont.GetTextLayout(item.HasValidActor ? Formatting.ValueToString(item.Offense.SheetDps * (1f + item.Offense.HighestElementalDamageBonus) * (1f + item.Offense.BonusToElitesBase), ValueFormat.LongNumber) : "?");
-			array[num2 + 1, 5] = renderFont.GetTextLayout(item.IsMe ? Formatting.ValueToString(maximumDps, ValueFormat.LongNumber) : "n/a");
-			array[num2 + 1, 6] = renderFont.GetTextLayout(item.IsMe ? Formatting.ValueToString(runDps, ValueFormat.LongNumber) : "n/a");
-			array[num2 + 1, 7] = renderFont.GetTextLayout(item.IsMe ? Formatting.ValueToString(item.Damage.TotalDamage, ValueFormat.LongNumber) : "n/a");
-			array[num2 + 1, 8] = renderFont.GetTextLayout(Formatting.ValueToString(item.Stats.CooldownReduction * 100f, ValueFormat.NormalNumberNoDecimal) + "%");
-			array[num2 + 1, 9] = renderFont.GetTextLayout(Formatting.ValueToString(item.Stats.ResourceCostReduction * 100f, ValueFormat.NormalNumberNoDecimal) + "%");
-			array[num2 + 1, 10] = renderFont.GetTextLayout(Formatting.ValueToString(item.Offense.AreaDamageBonus, ValueFormat.NormalNumberNoDecimal) + "%");
+			int rowIndex = ((!player.IsMe) ? otherPlayerCount : 0);
+			double runDps = player.Damage.RunDps;
+			double maximumDps = player.Damage.MaximumDps;
+			cellLayouts[rowIndex + 1, 0] = renderFont.GetTextLayout(player.BattleTagAbovePortrait);
+			cellLayouts[rowIndex + 1, 1] = renderFont.GetTextLayout(player.HasValidActor ? Formatting.ValueToString(player.Defense.EhpMax, ValueFormat.LongNumber) : "?");
+			cellLayouts[rowIndex + 1, 2] = renderFont.GetTextLayout(player.HasValidActor ? Formatting.ValueToString(player.Offense.SheetDps, ValueFormat.LongNumber) : "?");
+			cellLayouts[rowIndex + 1, 3] = renderFont.GetTextLayout(player.HasValidActor ? Formatting.ValueToString(player.Offense.SheetDps * (1f + player.Offense.HighestElementalDamageBonus), ValueFormat.LongNumber) : "?");
+			cellLayouts[rowIndex + 1, 4] = renderFont.GetTextLayout(player.HasValidActor ? Formatting.ValueToString(player.Offense.SheetDps * (1f + player.Offense.HighestElementalDamageBonus) * (1f + player.Offense.BonusToElitesBase), ValueFormat.LongNumber) : "?");
+			cellLayouts[rowIndex + 1, 5] = renderFont.GetTextLayout(player.IsMe ? Formatting.ValueToString(maximumDps, ValueFormat.LongNumber) : "n/a");
+			cellLayouts[rowIndex + 1, 6] = renderFont.GetTextLayout(player.IsMe ? Formatting.ValueToString(runDps, ValueFormat.LongNumber) : "n/a");
+			cellLayouts[rowIndex + 1, 7] = renderFont.GetTextLayout(player.IsMe ? Formatting.ValueToString(player.Damage.TotalDamage, ValueFormat.LongNumber) : "n/a");
+			cellLayouts[rowIndex + 1, 8] = renderFont.GetTextLayout(Formatting.ValueToString(player.Stats.CooldownReduction * 100f, ValueFormat.NormalNumberNoDecimal) + "%");
+			cellLayouts[rowIndex + 1, 9] = renderFont.GetTextLayout(Formatting.ValueToString(player.Stats.ResourceCostReduction * 100f, ValueFormat.NormalNumberNoDecimal) + "%");
+			cellLayouts[rowIndex + 1, 10] = renderFont.GetTextLayout(Formatting.ValueToString(player.Offense.AreaDamageBonus, ValueFormat.NormalNumberNoDecimal) + "%");
 		}
-		float num3 = (float)GameWindowManager.Window.Size.Height * 0.01f;
-		float num4 = (float)GameWindowManager.Window.Size.Height * 0.01f;
-		float num5 = renderFont.GetTextLayout("Q").Metrics.Height + num4;
-		float num6 = num3;
-		float num7 = num5 * (float)array.GetLength(0);
-		for (int i = 0; i < array.GetLength(1); i++) {
-			float num8 = 0f;
-			for (int j = 0; j < array.GetLength(0); j++) {
-				TextLayout textLayout = array[j, i];
-				if (textLayout != null) {
-					float num9 = textLayout.Metrics.Width + num3;
-					if (num9 > num8) {
-						num8 = num9;
+		float padding = (float)GameWindowManager.Window.Size.Height * 0.01f;
+		float rowPadding = (float)GameWindowManager.Window.Size.Height * 0.01f;
+		float rowHeight = renderFont.GetTextLayout("Q").Metrics.Height + rowPadding;
+		float tableWidth = padding;
+		float tableHeight = rowHeight * (float)cellLayouts.GetLength(0);
+		for (int i = 0; i < cellLayouts.GetLength(1); i++) {
+			float measuredColumnWidth = 0f;
+			for (int j = 0; j < cellLayouts.GetLength(0); j++) {
+				TextLayout measuredLayout = cellLayouts[j, i];
+				if (measuredLayout != null) {
+					float measuredCellWidth = measuredLayout.Metrics.Width + padding;
+					if (measuredCellWidth > measuredColumnWidth) {
+						measuredColumnWidth = measuredCellWidth;
 					}
 				}
 			}
-			num6 += num8;
+			tableWidth += measuredColumnWidth;
 		}
-		float num10 = ((float)GameWindowManager.Window.Size.Width - num6) / 2f;
-		float num11 = (float)GameWindowManager.Window.Size.Height * 0.03f;
-		float num12 = num10;
-		float y = num11;
-		renderBrush3.DrawRectangle(num12, y, num6, num7);
-		num12 += num3;
-		for (int k = 0; k < array.GetLength(1); k++) {
-			float num13 = 0f;
-			for (int l = 0; l < array.GetLength(0); l++) {
-				TextLayout textLayout2 = array[l, k];
-				if (textLayout2 != null) {
-					float num14 = textLayout2.Metrics.Width + num3;
-					if (num14 > num13) {
-						num13 = num14;
+		float tableX = ((float)GameWindowManager.Window.Size.Width - tableWidth) / 2f;
+		float tableY = (float)GameWindowManager.Window.Size.Height * 0.03f;
+		float columnX = tableX;
+		float y = tableY;
+		statsTableBackgroundBrush.DrawRectangle(columnX, y, tableWidth, tableHeight);
+		columnX += padding;
+		for (int k = 0; k < cellLayouts.GetLength(1); k++) {
+			float columnWidth = 0f;
+			for (int l = 0; l < cellLayouts.GetLength(0); l++) {
+				TextLayout columnCellLayout = cellLayouts[l, k];
+				if (columnCellLayout != null) {
+					float columnCellWidth = columnCellLayout.Metrics.Width + padding;
+					if (columnCellWidth > columnWidth) {
+						columnWidth = columnCellWidth;
 					}
 				}
 			}
-			y = num11;
-			for (int m = 0; m < array.GetLength(0); m++) {
-				TextLayout textLayout3 = array[m, k];
-				if (textLayout3 != null) {
-					float num15 = textLayout3.Metrics.Width + num3;
-					renderFont.DrawText(textLayout3, num12 + num13 - num15, y + (num5 - textLayout3.Metrics.Height) / 2f);
-					y += num5;
+			y = tableY;
+			for (int m = 0; m < cellLayouts.GetLength(0); m++) {
+				TextLayout cellLayout = cellLayouts[m, k];
+				if (cellLayout != null) {
+					float cellWidth = cellLayout.Metrics.Width + padding;
+					renderFont.DrawText(cellLayout, columnX + columnWidth - cellWidth, y + (rowHeight - cellLayout.Metrics.Height) / 2f);
+					y += rowHeight;
 				}
 			}
-			num12 += num13;
+			columnX += columnWidth;
 		}
 	}
 
 	public new virtual void Dispose()
 	{
-		Overlay.Instance.DisposeRenders(renderFont, renderBrush, renderBrush3, renderFont, renderBrush2, renderBrush1);
+		Overlay.Instance.DisposeRenders(renderFont, infoTextBackgroundBrush, statsTableBackgroundBrush, renderFont, ehpBarBackgroundBrush, ehpFillBrush);
 		base.Dispose();
 	}
 }

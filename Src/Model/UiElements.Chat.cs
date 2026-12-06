@@ -25,7 +25,7 @@ internal partial class UiElements
 
 	private bool hasLastChatLine;
 
-	private static readonly long ChatTextPointerOffset = (long)Marshal.OffsetOf<UiElementData>(nameof(UiElementData.UnknownPtr1));
+	private static readonly long ChatTextPointerOffset = (long)Marshal.OffsetOf<UiElementData>(nameof(UiElementData.TextAddress));
 
 	public EventHandler<ChatChanged> ChatChanged = null!;
 

@@ -19,7 +19,7 @@ internal class RunTracker
 
 	public readonly GameDifficulty GameDifficulty;
 
-	public readonly int HeroCollectorValue;
+	public readonly int GameCounter;
 
 	public readonly string? GameServerIp;
 
@@ -45,14 +45,14 @@ internal class RunTracker
 	{
 		StartTime = DateTime.Now;
 		StartGameTick = CoreCollector.D3Memory.GameTick;
-		HeroCollectorValue = CoreCollector.HeroCollector.Int32_0;
+		GameCounter = CoreCollector.HeroCollector.GameCounter;
 		GameServerIp = CoreCollector.GameServerIP;
 		RunStatTracker = new StatTracker(CoreCollector.LocalPlayer.HeroId.ToString("D", CultureInfo.InvariantCulture), true, "RUN");
 		IsHardcore = CoreCollector.LocalPlayer.HeroIsHardcore;
 		HeroId = CoreCollector.LocalPlayer.HeroId;
 		PlayerValue = ((CoreCollector.LocalPlayer as Player).Seasonal ? (CoreCollector.LocalPlayer as Player).Season : 0);
 		HeroClass = CoreCollector.LocalPlayer.HeroClassDefinition.HeroClass;
-		GameDifficulty = CoreCollector.Unknown;
+		GameDifficulty = CoreCollector.CurrentDifficulty;
 		IsChallengeRift = CoreCollector.D3Memory.GameState_Value_IsChallengeRiftGame;
 		UpdateCurrentArea(initialArea);
 	}

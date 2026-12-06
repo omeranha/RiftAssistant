@@ -154,7 +154,7 @@ public static double Perfection(Item item)
 
 		foreach (var mod in affix.Mods) {
 			if (mod.Attribute == null || mod.Max <= mod.Min) continue;
-			if (!item.StatList2.TryGetValue(mod.Attribute.Code + "#" + mod.Modifier, out var stat)) continue;
+			if (!item.StatsByCode.TryGetValue(mod.Attribute.Code + "#" + mod.Modifier, out var stat)) continue;
 
 			var percent = stat.DoubleValue < mod.Max ? (stat.DoubleValue - mod.Min) / (mod.Max - mod.Min) * 100.0 : 100.0;
 			total += Math.Max(percent, 0.0);

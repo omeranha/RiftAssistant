@@ -44,12 +44,12 @@ internal partial class ActorCollector
 			(affixSnoList ?? (affixSnoList = new List<SnoMonsterAffix>())).Add(monsterAffix);
 		}
 		if (affixSnoList != null) {
-			affixSnoList.Sort((SnoMonsterAffix snoMonsterAffix, SnoMonsterAffix snoMonsterAffix2) => snoMonsterAffix.NameLocalized.CompareTo(snoMonsterAffix2.NameLocalized));
+			affixSnoList.Sort((SnoMonsterAffix snoMonsterAffix, SnoMonsterAffix right) => snoMonsterAffix.NameLocalized.CompareTo(right.NameLocalized));
 			monster.AffixSnoList = affixSnoList;
 		}
 	}
 
-	private Actor? CreateActor(uint acdid, uint annId, SnoActor snoActor, GizmoType gizmoType, uint uint_2)
+	private Actor? CreateActor(uint acdid, uint annId, SnoActor snoActor, GizmoType gizmoType, uint summonerAcdId)
 	{
 		if (snoActor.Sno != ActorSnoEnum._a3dun_keep_bridge_switch && snoActor.Sno != ActorSnoEnum._x1_westm_bridge && snoActor.Sno != ActorSnoEnum._a3dun_keep_bridge_switch_b) {
 			if (snoActor.Sno == ActorSnoEnum._a3dun_keep_bridge) {
@@ -63,26 +63,26 @@ internal partial class ActorCollector
 			}
 			SkillEffectRule? skillEffectRule = SnoData.Actors.GetSkillEffectRule(snoActor.Sno);
 			if (skillEffectRule != null) {
-				if ((skillEffectRule.Type == SkillEffectType.fetish || skillEffectRule.Type == SkillEffectType.zombiedog || skillEffectRule.Type == SkillEffectType.gargantuan || skillEffectRule.Type == SkillEffectType.sentry || skillEffectRule.Type == SkillEffectType.hydra) && uint_2 != CoreCollector.LocalPlayer.SummonerId) {
+				if ((skillEffectRule.Type == SkillEffectType.fetish || skillEffectRule.Type == SkillEffectType.zombiedog || skillEffectRule.Type == SkillEffectType.gargantuan || skillEffectRule.Type == SkillEffectType.sentry || skillEffectRule.Type == SkillEffectType.hydra) && summonerAcdId != CoreCollector.LocalPlayer.SummonerId) {
 					return null;
 				}
 				if (skillEffectRule.Type == SkillEffectType.blizzard) {
-					int num = CoreCollector.ACDCollector.ReadIntAttribute(SnoData.Attributes.Map.Attribute__rune_a, 30680u);
-					int num2 = CoreCollector.ACDCollector.ReadIntAttribute(SnoData.Attributes.Map.Attribute__rune_b, 30680u);
-					int num3 = CoreCollector.ACDCollector.ReadIntAttribute(SnoData.Attributes.Map.Attribute__rune_c, 30680u);
-					int num4 = CoreCollector.ACDCollector.ReadIntAttribute(SnoData.Attributes.Map.Attribute__rune_d, 30680u);
-					int num5 = CoreCollector.ACDCollector.ReadIntAttribute(SnoData.Attributes.Map.Attribute__rune_e, 30680u);
-					if (num == -1 && num2 == -1 && num3 == -1 && num4 == -1 && num5 == -1) {
+					int runeA = CoreCollector.ACDCollector.ReadIntAttribute(SnoData.Attributes.Map.Attribute__rune_a, 30680u);
+					int runeB = CoreCollector.ACDCollector.ReadIntAttribute(SnoData.Attributes.Map.Attribute__rune_b, 30680u);
+					int runeC = CoreCollector.ACDCollector.ReadIntAttribute(SnoData.Attributes.Map.Attribute__rune_c, 30680u);
+					int runeD = CoreCollector.ACDCollector.ReadIntAttribute(SnoData.Attributes.Map.Attribute__rune_d, 30680u);
+					int runeE = CoreCollector.ACDCollector.ReadIntAttribute(SnoData.Attributes.Map.Attribute__rune_e, 30680u);
+					if (runeA == -1 && runeB == -1 && runeC == -1 && runeD == -1 && runeE == -1) {
 						return null;
 					}
 				}
 				if (skillEffectRule.Type == SkillEffectType.meteor) {
-					int num6 = CoreCollector.ACDCollector.ReadIntAttribute(SnoData.Attributes.Map.Attribute__rune_a, 69190u);
-					int num7 = CoreCollector.ACDCollector.ReadIntAttribute(SnoData.Attributes.Map.Attribute__rune_b, 69190u);
-					int num8 = CoreCollector.ACDCollector.ReadIntAttribute(SnoData.Attributes.Map.Attribute__rune_c, 69190u);
-					int num9 = CoreCollector.ACDCollector.ReadIntAttribute(SnoData.Attributes.Map.Attribute__rune_d, 69190u);
-					int num10 = CoreCollector.ACDCollector.ReadIntAttribute(SnoData.Attributes.Map.Attribute__rune_e, 69190u);
-					if (num6 == -1 && num7 == -1 && num8 == -1 && num9 == -1 && num10 == -1) {
+					int runeA = CoreCollector.ACDCollector.ReadIntAttribute(SnoData.Attributes.Map.Attribute__rune_a, 69190u);
+					int runeB = CoreCollector.ACDCollector.ReadIntAttribute(SnoData.Attributes.Map.Attribute__rune_b, 69190u);
+					int runeC = CoreCollector.ACDCollector.ReadIntAttribute(SnoData.Attributes.Map.Attribute__rune_c, 69190u);
+					int runeD = CoreCollector.ACDCollector.ReadIntAttribute(SnoData.Attributes.Map.Attribute__rune_d, 69190u);
+					int runeE = CoreCollector.ACDCollector.ReadIntAttribute(SnoData.Attributes.Map.Attribute__rune_e, 69190u);
+					if (runeA == -1 && runeB == -1 && runeC == -1 && runeD == -1 && runeE == -1) {
 						return null;
 					}
 				}
@@ -93,9 +93,9 @@ internal partial class ActorCollector
 				return new Shrine(acdid, annId, actorShrineTypeInfo);
 			}
 			if (snoActor.Kind == ActorKind.Gold) {
-				uint value = Convert.ToUInt32(CoreCollector.ACDCollector.ReadDoubleAttribute(SnoData.Attributes.Map.Attribute__Gold, 1048575u, 0.0));
+				uint goldAmount = Convert.ToUInt32(CoreCollector.ACDCollector.ReadDoubleAttribute(SnoData.Attributes.Map.Attribute__Gold, 1048575u, 0.0));
 				return new Actor(acdid, annId, snoActor) {
-					Amount = value
+					Amount = goldAmount
 				};
 			}
 			if (snoActor.Kind == ActorKind.QuestActivate) {
@@ -145,9 +145,9 @@ internal partial class ActorCollector
 						case GizmoType.Door:
 							return new Door(acdid, annId, snoActor);
 						case GizmoType.Headstone: {
-								uint uIntAttribute = CoreCollector.ACDCollector.ReadUIntAttribute(SnoData.Attributes.Map.Attribute__headstone_player_ann, 1048575u, 0u);
-								Player? iplayer_ = Array.Find(CoreCollector.PlayerCollector.PlayerSlots, (Player player) => player.IsInGame && player.AnnId == uIntAttribute);
-								return new HeadStone(acdid, annId, snoActor, uIntAttribute, iplayer_);
+								uint playerAnnId = CoreCollector.ACDCollector.ReadUIntAttribute(SnoData.Attributes.Map.Attribute__headstone_player_ann, 1048575u, 0u);
+								Player? owner = Array.Find(CoreCollector.PlayerCollector.PlayerSlots, (Player player) => player.IsInGame && player.AnnId == playerAnnId);
+								return new HeadStone(acdid, annId, snoActor, playerAnnId, owner);
 							}
 						default:
 							if (snoActor.Kind == ActorKind.DeadBody) {
@@ -170,18 +170,18 @@ internal partial class ActorCollector
 			}
 			SnoArea? snoArea = null;
 			long ptr_portal_info = CoreCollector.ACDCollector.Buffer_ACDs[CoreCollector.ACDCollector.AcdIndexCur].ptr_portal_info;
-			uint uint_4 = 0u;
+			uint targetWorldId = 0u;
 			if (ptr_portal_info != 0L) {
-				uint_4 = GameWindowManager.Read<uint>(ptr_portal_info);
+				targetWorldId = GameWindowManager.Read<uint>(ptr_portal_info);
 				uint sno = GameWindowManager.Read<uint>(ptr_portal_info + 8);
 				snoArea = SnoData.Areas.GetSnoArea(sno);
 			}
-			Portal portal = new(acdid, annId, snoActor, snoArea, uint_4);
+			Portal portal = new(acdid, annId, snoActor, snoArea, targetWorldId);
 			if (snoArea != null) {
 				try {
 					OnPortalFound?.Invoke(this, portal);
-				} catch (Exception exception_) {
-					Logger.LogException(exception_.ToString());
+				} catch (Exception ex) {
+					Logger.LogException(ex.ToString());
 				}
 			}
 			return portal;
@@ -192,27 +192,27 @@ internal partial class ActorCollector
 	private bool TrackSpecialActor(Actor actor)
 	{
 		if (actor.SnoActor.Sno == ActorSnoEnum._p1_lr_tieredrift_nephalem) {
-			CoreCollector.ACDCollector.ReadAnimation(out var animSnoEnum_, out var _);
-			if (animSnoEnum_ == AnimSnoEnum._p1_omninpc_female_lr_tieredrift_nephalem_idle_01) {
-				IActor_1 = actor;
+			CoreCollector.ACDCollector.ReadAnimation(out var animation, out var _);
+			if (animation == AnimSnoEnum._p1_omninpc_female_lr_tieredrift_nephalem_idle_01) {
+				IdleUrshi = actor;
 			}
 		}
 		if (actor.SnoActor.Sno == ActorSnoEnum._tyrael_heaven) {
-			IActor_2 = actor;
+			Tyrael = actor;
 		}
 		if (actor.SnoActor.Sno == ActorSnoEnum._x1_openworld_lootrunobelisk_b) {
-			IActor_3 = actor;
+			RiftObelisk = actor;
 		}
 		if ((actor.SnoActor.Sno == ActorSnoEnum._monsteraffix_arcaneenchanted_petsweep || actor.SnoActor.Sno == ActorSnoEnum._monsteraffix_arcaneenchanted_petsweep_reverse) && CoreCollector.ACDCollector.ReadAnimSno() == AnimSnoEnum._arcaneenchanteddummy_death) {
 			return false;
 		}
 		if (actor is SkillEffect skillEffect) {
-			List<SkillEffect>? list = SkillEffectsByType.GetValueOrDefault(skillEffect.SkillEffectRule.Type);
-			if (list == null) {
-				list = new List<SkillEffect>();
-				SkillEffectsByType[skillEffect.SkillEffectRule.Type] = list;
+			List<SkillEffect>? effects = SkillEffectsByType.GetValueOrDefault(skillEffect.SkillEffectRule.Type);
+			if (effects == null) {
+				effects = new List<SkillEffect>();
+				SkillEffectsByType[skillEffect.SkillEffectRule.Type] = effects;
 			}
-			list.Add(skillEffect);
+			effects.Add(skillEffect);
 			return true;
 		}
 		if (actor is Portal portal) {
@@ -222,7 +222,7 @@ internal partial class ActorCollector
 			return true;
 		}
 		if (actor is Shrine shrine) {
-			shrine.IsDisabled = CoreCollector.ACDCollector.ReadDoubleAttribute(SnoData.Attributes.Map.Attribute__Deleted_On_Server, 1048575u, 0.0) == 1.0 || actor.Boolean_0;
+			shrine.IsDisabled = CoreCollector.ACDCollector.ReadDoubleAttribute(SnoData.Attributes.Map.Attribute__Deleted_On_Server, 1048575u, 0.0) == 1.0 || actor.IsDisabledByScript;
 			shrine.IsOperated = CoreCollector.ACDCollector.ReadDoubleAttribute(SnoData.Attributes.Map.Attribute__Gizmo_State, 1048575u, 0.0) == 1.0;
 			CoreCollector.MarkerCollector.UpdateShrineMarker(shrine);
 			Shrines.Add(shrine);
@@ -248,7 +248,7 @@ internal partial class ActorCollector
 			return false;
 		}
 		if (actor is Door) {
-			actor.IsDisabled = CoreCollector.ACDCollector.ReadDoubleAttribute(SnoData.Attributes.Map.Attribute__Deleted_On_Server, 1048575u, 0.0) == 1.0 || actor.Boolean_0 || actor.Untargetable;
+			actor.IsDisabled = CoreCollector.ACDCollector.ReadDoubleAttribute(SnoData.Attributes.Map.Attribute__Deleted_On_Server, 1048575u, 0.0) == 1.0 || actor.IsDisabledByScript || actor.Untargetable;
 			actor.IsOperated = CoreCollector.ACDCollector.ReadIntAttribute(SnoData.Attributes.Map.Attribute__Gizmo_State, 1048575u, 0) == 1;
 			if (actor.SnoActor.Sno == ActorSnoEnum._a1dunleor_interactive_door_locked_a || actor.SnoActor.Sno == ActorSnoEnum._a1dunleor_interactive_door_locked_b || actor.SnoActor.Sno == ActorSnoEnum._caout_stingingwinds_arena_bridge || actor.SnoActor.Sno == ActorSnoEnum._a4dun_spire_sigil_door_fate || actor.SnoActor.Sno == ActorSnoEnum._a1dun_leor_spike_trapdoor || actor.SnoActor.Sno == ActorSnoEnum._catapult_a3dunkeep_warmachines_snow_firing) {
 				actor.IsDisabled = true;
@@ -264,17 +264,17 @@ internal partial class ActorCollector
 			townBanner.Usable = CoreCollector.ACDCollector.ReadDoubleAttribute(SnoData.Attributes.Map.Attribute__Banner_Usable, 1048575u, 0.0) == 1.0;
 		}
 		if (actor is HeadStone) {
-			HeadStone? item = actor as HeadStone;
-			HeadStones.Add(item);
+			HeadStone? headStone = actor as HeadStone;
+			HeadStones.Add(headStone);
 			return true;
 		}
 		if (actor.SnoActor.Kind == ActorKind.QuestActivate) {
-			actor.IsDisabled = CoreCollector.ACDCollector.ReadDoubleAttribute(SnoData.Attributes.Map.Attribute__Deleted_On_Server, 1048575u, 0.0) == 1.0 || actor.Boolean_0 || actor.Untargetable;
+			actor.IsDisabled = CoreCollector.ACDCollector.ReadDoubleAttribute(SnoData.Attributes.Map.Attribute__Deleted_On_Server, 1048575u, 0.0) == 1.0 || actor.IsDisabledByScript || actor.Untargetable;
 			actor.IsOperated = CoreCollector.ACDCollector.ReadDoubleAttribute(SnoData.Attributes.Map.Attribute__Gizmo_Has_Been_Operated, 1048575u, 0.0) == 1.0 || CoreCollector.ACDCollector.ReadDoubleAttribute(SnoData.Attributes.Map.Attribute__Chest_Open, 1048575u, 0.0) == 1.0;
 			return true;
 		}
 		if (actor.IsClickable) {
-			actor.IsDisabled = CoreCollector.ACDCollector.ReadDoubleAttribute(SnoData.Attributes.Map.Attribute__Deleted_On_Server, 1048575u, 0.0) == 1.0 || actor.Boolean_0;
+			actor.IsDisabled = CoreCollector.ACDCollector.ReadDoubleAttribute(SnoData.Attributes.Map.Attribute__Deleted_On_Server, 1048575u, 0.0) == 1.0 || actor.IsDisabledByScript;
 			actor.IsOperated = CoreCollector.ACDCollector.ReadDoubleAttribute(SnoData.Attributes.Map.Attribute__Gizmo_Has_Been_Operated, 1048575u, 0.0) == 1.0 || CoreCollector.ACDCollector.ReadDoubleAttribute(SnoData.Attributes.Map.Attribute__Chest_Open, 1048575u, 0.0) == 1.0;
 		}
 		return true;

@@ -109,13 +109,13 @@ public static class Core
 	{
 		if (e.item.SnoItem.Kind == ItemKind.goldcoin) {
 			uint amount = e.item.Amount;
-			string item = e.item.FloorCoordinate.ToStringCompactPrecise() + "/" + amount.ToString("D", CultureInfo.InvariantCulture);
-			if (!CoreCollector.RunTracker.TrackedStrings.Contains(item)) {
-				foreach (StatTracker item2 in CoreCollector.Trackers) {
-					item2.DropGold += amount;
+			string goldKey = e.item.FloorCoordinate.ToStringCompactPrecise() + "/" + amount.ToString("D", CultureInfo.InvariantCulture);
+			if (!CoreCollector.RunTracker.TrackedStrings.Contains(goldKey)) {
+				foreach (StatTracker tracker in CoreCollector.Trackers) {
+					tracker.DropGold += amount;
 				}
 
-				CoreCollector.RunTracker.TrackedStrings.Add(item);
+				CoreCollector.RunTracker.TrackedStrings.Add(goldKey);
 			}
 		}
 
@@ -123,48 +123,48 @@ public static class Core
 			return;
 		}
 
-		foreach (StatTracker item3 in CoreCollector.Trackers) {
-			item3.DropAll++;
+		foreach (StatTracker tracker in CoreCollector.Trackers) {
+			tracker.DropAll++;
 		}
 
 		if ((int)e.item.Quality >= 0 && (int)e.item.Quality <= 2) {
-			foreach (StatTracker item4 in CoreCollector.Trackers) {
-				item4.DropWhite++;
+			foreach (StatTracker tracker in CoreCollector.Trackers) {
+				tracker.DropWhite++;
 			}
 		}
 		else if ((int)e.item.Quality >= 3 && (int)e.item.Quality <= 5) {
-			foreach (StatTracker item5 in CoreCollector.Trackers) {
-				item5.DropMagic++;
+			foreach (StatTracker tracker in CoreCollector.Trackers) {
+				tracker.DropMagic++;
 			}
 		}
 		else if ((int)e.item.Quality >= 6 && (int)e.item.Quality <= 8) {
-			foreach (StatTracker item6 in CoreCollector.Trackers) {
-				item6.DropRare++;
+			foreach (StatTracker tracker in CoreCollector.Trackers) {
+				tracker.DropRare++;
 			}
 		}
 
 		if (e.item.Unidentified && e.item.Quality == ItemQuality.Legendary) {
-			foreach (StatTracker item7 in CoreCollector.Trackers) {
-				item7.DropLegendary++;
+			foreach (StatTracker tracker in CoreCollector.Trackers) {
+				tracker.DropLegendary++;
 			}
 
 			int ancientRank = e.item.AncientRank;
 			if (ancientRank > 0) {
-				foreach (StatTracker item8 in CoreCollector.Trackers) {
-					item8.DropAncient++;
+				foreach (StatTracker tracker in CoreCollector.Trackers) {
+					tracker.DropAncient++;
 				}
 
 				if (ancientRank > 1) {
-					foreach (StatTracker item9 in CoreCollector.Trackers) {
-						item9.DropPrimalAncient++;
+					foreach (StatTracker tracker in CoreCollector.Trackers) {
+						tracker.DropPrimalAncient++;
 					}
 				}
 			}
 		}
 
 		if (e.item.SnoItem.Sno == 2603730171u) {
-			foreach (StatTracker item10 in CoreCollector.Trackers) {
-				item10.DropBloodShard += (uint)Math.Max(0L, e.item.Quantity);
+			foreach (StatTracker tracker in CoreCollector.Trackers) {
+				tracker.DropBloodShard += (uint)Math.Max(0L, e.item.Quantity);
 			}
 		}
 
@@ -286,8 +286,8 @@ public static class Core
 	internal static void Clear()
 	{
 		GameWindowManager.Window.Handle = IntPtr.Zero;
-		foreach (StatTracker item in CoreCollector.Trackers) {
-			item.Save();
+		foreach (StatTracker tracker in CoreCollector.Trackers) {
+			tracker.Save();
 		}
 
 		StatTrackerStorage.Flush();

@@ -41,16 +41,16 @@ public class Hero
 
 	public SnoQuestStep? QuestStep { get; set; }
 
-	public Hero(uint uint_1, string string_2, string battleTag, uint uint_2, long long_1, bool hardcore, bool isMale, int season2, bool seasonal, ulong accountIdHi, ulong accountIdLo)
+	public Hero(uint id, string name, string battleTag, uint heroClass, long createdMicroseconds, bool hardcore, bool isMale, int season, bool seasonal, ulong accountIdHi, ulong accountIdLo)
 	{
-		Id = uint_1;
-		Name = string_2;
+		Id = id;
+		Name = name;
 		BattleTag = battleTag;
-		ClassDefinition = SnoData.Classes.GetHeroClassByInternalIndex(uint_2);
-		CreatedDT = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddMilliseconds(long_1 / 1000).ToLocalTime();
+		ClassDefinition = SnoData.Classes.GetHeroClassByInternalIndex(heroClass);
+		CreatedDT = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddMilliseconds(createdMicroseconds / 1000).ToLocalTime();
 		Hardcore = hardcore;
 		IsMale = isMale;
-		Season = season2;
+		Season = season;
 		Seasonal = seasonal;
 		AccountIdHi = accountIdHi;
 		AccountIdLo = accountIdLo;

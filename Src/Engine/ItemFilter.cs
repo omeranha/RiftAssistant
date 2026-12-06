@@ -45,7 +45,7 @@ internal static class ItemFilter
 			if (ItemFilterStats.UsesRoll(stat, info)) {
 				if (!ItemRoll.TryGetPercent(item, info.Code, out double percent) || percent + 1e-9 < stat.Min) return false;
 			} else {
-				var value = item.StatList2.GetValueOrDefault(info.Code);
+				var value = item.StatsByCode.GetValueOrDefault(info.Code);
 				if (value == null || value.DoubleValue + 1e-9 < stat.Min) return false;
 			}
 		}

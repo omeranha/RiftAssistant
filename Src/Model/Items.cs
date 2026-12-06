@@ -16,7 +16,7 @@ internal sealed class Items
 
 	private readonly Dictionary<uint, SnoItemType> snoItemTypesByKey = new Dictionary<uint, SnoItemType>(200);
 
-	private readonly Dictionary<string, SnoItemType> snoItemTypesByKey2 = new Dictionary<string, SnoItemType>(200);
+	private readonly Dictionary<string, SnoItemType> snoItemTypesByCode = new Dictionary<string, SnoItemType>(200);
 
 	private readonly Dictionary<uint, SnoItemAffix> snoItemAffixesByKey = new Dictionary<uint, SnoItemAffix>(6000);
 
@@ -59,242 +59,242 @@ internal sealed class Items
 		{
 			while (dataReader.Stream.Position < dataReader.Stream.Length)
 			{
-				uint num = dataReader.ReadUInt32();
-				string text = dataReader.ReadString();
-				string? stringByCode = SnoData.Strings.GetStringByCode(StringListSnoEnum._itemtypenames, text);
-				string? stringByCodeEnglish = SnoData.Strings.GetStringByCodeEnglish(StringListSnoEnum._itemtypenames, text);
-				uint num2 = dataReader.ReadUInt32();
-				SnoItemType? SnoItemType_ = ((num2 == 0) ? null : GetSnoItemType(num2));
-				SnoItemType value = new SnoItemType(num, text, stringByCode, stringByCodeEnglish, SnoItemType_);
-				snoItemTypesByKey.Add(num, value);
-				snoItemTypesByKey2.Add(text, value);
+				uint typeId = dataReader.ReadUInt32();
+				string typeCode = dataReader.ReadString();
+				string? stringByCode = SnoData.Strings.GetStringByCode(StringListSnoEnum._itemtypenames, typeCode);
+				string? stringByCodeEnglish = SnoData.Strings.GetStringByCodeEnglish(StringListSnoEnum._itemtypenames, typeCode);
+				uint parentTypeId = dataReader.ReadUInt32();
+				SnoItemType? parentType = ((parentTypeId == 0) ? null : GetSnoItemType(parentTypeId));
+				SnoItemType value = new SnoItemType(typeId, typeCode, stringByCode, stringByCodeEnglish, parentType);
+				snoItemTypesByKey.Add(typeId, value);
+				snoItemTypesByCode.Add(typeCode, value);
 			}
 		}
-		using (DataReader dataReader2 = new DataReader(File.ReadAllBytes(GameDataCache.PathOf("gamebalance_item_affixes.bin"))))
+		using (DataReader affixReader = new DataReader(File.ReadAllBytes(GameDataCache.PathOf("gamebalance_item_affixes.bin"))))
 		{
-			while (dataReader2.Stream.Position < dataReader2.Stream.Length)
+			while (affixReader.Stream.Position < affixReader.Stream.Length)
 			{
-				uint num3 = dataReader2.ReadUInt32();
-				string code = string.Intern(dataReader2.ReadString());
-				string? stringByCode2 = SnoData.Strings.GetStringByCode(StringListSnoEnum._affixes, code);
-				string? stringByCodeEnglish2 = SnoData.Strings.GetStringByCodeEnglish(StringListSnoEnum._affixes, code);
-				uint uint_ = dataReader2.ReadUInt32();
-				uint num4 = dataReader2.ReadUInt32();
-				uint num5 = dataReader2.ReadUInt32();
-				SnoItemAffixGroup? snoItemAffixGroup = null;
-				SnoItemAffixGroup? snoItemAffixGroup2 = null;
-				if (num4 != 0)
+				uint affixId = affixReader.ReadUInt32();
+				string code = string.Intern(affixReader.ReadString());
+				string? affixNameLocalized = SnoData.Strings.GetStringByCode(StringListSnoEnum._affixes, code);
+				string? affixNameEnglish = SnoData.Strings.GetStringByCodeEnglish(StringListSnoEnum._affixes, code);
+				uint baseAffixId = affixReader.ReadUInt32();
+				uint affixGroup1Sno = affixReader.ReadUInt32();
+				uint affixGroup2Sno = affixReader.ReadUInt32();
+				SnoItemAffixGroup? firstAffixGroup = null;
+				SnoItemAffixGroup? secondAffixGroup = null;
+				if (affixGroup1Sno != 0)
 				{
-					snoItemAffixGroup = GetSnoItemAffixGroup(num4);
-					if (snoItemAffixGroup == null)
+					firstAffixGroup = GetSnoItemAffixGroup(affixGroup1Sno);
+					if (firstAffixGroup == null)
 					{
-						snoItemAffixGroup = new SnoItemAffixGroup(num4);
-						snoItemAffixGroupsByKey.Add(num4, snoItemAffixGroup);
+						firstAffixGroup = new SnoItemAffixGroup(affixGroup1Sno);
+						snoItemAffixGroupsByKey.Add(affixGroup1Sno, firstAffixGroup);
 					}
 				}
-				if (num5 != 0)
+				if (affixGroup2Sno != 0)
 				{
-					snoItemAffixGroup2 = GetSnoItemAffixGroup(num5);
-					if (snoItemAffixGroup2 == null)
+					secondAffixGroup = GetSnoItemAffixGroup(affixGroup2Sno);
+					if (secondAffixGroup == null)
 					{
-						snoItemAffixGroup2 = new SnoItemAffixGroup(num5);
-						snoItemAffixGroupsByKey.Add(num5, snoItemAffixGroup2);
+						secondAffixGroup = new SnoItemAffixGroup(affixGroup2Sno);
+						snoItemAffixGroupsByKey.Add(affixGroup2Sno, secondAffixGroup);
 					}
 				}
-				HeroClass heroClass_ = (HeroClass)dataReader2.ReadUInt32();
-				bool bool_ = dataReader2.ReadBoolean();
-				SnoItemAffix snoItemAffix = new SnoItemAffix(num3, stringByCode2, stringByCodeEnglish2, uint_, snoItemAffixGroup, snoItemAffixGroup2, heroClass_, bool_);
-				snoItemAffixesByKey.Add(num3, snoItemAffix);
-				snoItemAffixGroup?.AddAffix(snoItemAffix);
-				snoItemAffixGroup2?.AddAffix(snoItemAffix);
-				byte b = dataReader2.ReadByte();
-				SnoItemMod[] array = new SnoItemMod[b];
-				for (int i = 0; i < b; i++)
+				HeroClass heroClass = (HeroClass)affixReader.ReadUInt32();
+				bool isMinor = affixReader.ReadBoolean();
+				SnoItemAffix snoItemAffix = new SnoItemAffix(affixId, affixNameLocalized, affixNameEnglish, baseAffixId, firstAffixGroup, secondAffixGroup, heroClass, isMinor);
+				snoItemAffixesByKey.Add(affixId, snoItemAffix);
+				firstAffixGroup?.AddAffix(snoItemAffix);
+				secondAffixGroup?.AddAffix(snoItemAffix);
+				byte affixModCount = affixReader.ReadByte();
+				SnoItemMod[] affixMods = new SnoItemMod[affixModCount];
+				for (int i = 0; i < affixModCount; i++)
 				{
-					AcdAttribute iattribute_ = SnoData.Attributes.ByIndex[dataReader2.ReadPackedInt32()];
-					uint uint_2 = dataReader2.ReadUInt32();
-					float float_ = dataReader2.ReadSingle();
-					float single = dataReader2.ReadSingle();
-					array[i] = new SnoItemMod(iattribute_, uint_2, float_, single, snoItemAffix);
+					AcdAttribute attribute = SnoData.Attributes.ByIndex[affixReader.ReadPackedInt32()];
+					uint modifier = affixReader.ReadUInt32();
+					float minValue = affixReader.ReadSingle();
+					float maxValue = affixReader.ReadSingle();
+					affixMods[i] = new SnoItemMod(attribute, modifier, minValue, maxValue, snoItemAffix);
 				}
-				SnoItemMod[] mods = array;
+				SnoItemMod[] mods = affixMods;
 				snoItemAffix.Mods = mods;
 			}
 		}
-		string[] array2 = SnoResourceHelper.GetItems().Split('\n');
-		int num6 = 0;
-		while (num6 < array2.Length)
+		string[] lines = SnoResourceHelper.GetItems().Split('\n');
+		int lineIndex = 0;
+		while (lineIndex < lines.Length)
 		{
-			string text2 = array2[num6];
-			num6++;
-			if (text2.StartsWith(" //", ignoreCase: false, CultureInfo.InvariantCulture))
+			string line = lines[lineIndex];
+			lineIndex++;
+			if (line.StartsWith(" //", ignoreCase: false, CultureInfo.InvariantCulture))
 			{
-				text2 = text2.Replace(" // ", "");
+				line = line.Replace(" // ", "");
 			}
-			int num7 = text2.IndexOf(";");
-			if (num7 >= 0)
+			int commentIndex = line.IndexOf(";");
+			if (commentIndex >= 0)
 			{
-				if (num7 == 0)
+				if (commentIndex == 0)
 				{
 					continue;
 				}
-				text2 = text2.Substring(0, num7);
+				line = line.Substring(0, commentIndex);
 			}
-			if (string.IsNullOrEmpty(text2))
+			if (string.IsNullOrEmpty(line))
 			{
 				continue;
 			}
-			if (text2.EndsWith("\r"))
+			if (line.EndsWith("\r"))
 			{
-				text2 = text2.Substring(0, text2.Length - 1);
+				line = line.Substring(0, line.Length - 1);
 			}
-			string[] array3 = text2.Split('\t');
-			uint uint_3 = uint.Parse(array3[0], CultureInfo.InvariantCulture);
-			ActorSnoEnum actorSnoEnum = (ActorSnoEnum)uint.Parse(array3[1], CultureInfo.InvariantCulture);
-			int int_ = int.Parse(array3[2], CultureInfo.InvariantCulture);
-			snoItemTypesByKey2.TryGetValue(array3[3], out var value2);
-			uint uint_4 = uint.Parse(array3[4], CultureInfo.InvariantCulture);
-			uint uint_5 = uint.Parse(array3[5], CultureInfo.InvariantCulture);
-			uint uint_6 = uint.Parse(array3[6], CultureInfo.InvariantCulture);
-			uint uint_7 = uint.Parse(array3[7], CultureInfo.InvariantCulture);
-			int int_2 = int.Parse(array3[8], CultureInfo.InvariantCulture);
-			int int_3 = int.Parse(array3[9], CultureInfo.InvariantCulture);
-			int int_4 = int.Parse(array3[10], CultureInfo.InvariantCulture);
-			int int_5 = int.Parse(array3[11], CultureInfo.InvariantCulture);
-			int int_6 = int.Parse(array3[13], CultureInfo.InvariantCulture);
-			int int_7 = int.Parse(array3[14], CultureInfo.InvariantCulture);
-			string text3 = array3[15];
-			string text4 = SnoData.Strings.GetStringByCode(StringListSnoEnum._items, text3) ?? text3;
-			if (text4.Contains("’"))
+			string[] columns = line.Split('\t');
+			uint itemSno = uint.Parse(columns[0], CultureInfo.InvariantCulture);
+			ActorSnoEnum actorSnoEnum = (ActorSnoEnum)uint.Parse(columns[1], CultureInfo.InvariantCulture);
+			int itemLevel = int.Parse(columns[2], CultureInfo.InvariantCulture);
+			snoItemTypesByCode.TryGetValue(columns[3], out var snoItemType);
+			uint baseItemSno = uint.Parse(columns[4], CultureInfo.InvariantCulture);
+			uint setItemBonusesSno = uint.Parse(columns[5], CultureInfo.InvariantCulture);
+			uint prefixStringSno = uint.Parse(columns[6], CultureInfo.InvariantCulture);
+			uint suffixStringSno = uint.Parse(columns[7], CultureInfo.InvariantCulture);
+			int stackSize = int.Parse(columns[8], CultureInfo.InvariantCulture);
+			int goldPrice = int.Parse(columns[9], CultureInfo.InvariantCulture);
+			int unsocketPrice = int.Parse(columns[10], CultureInfo.InvariantCulture);
+			int requiredLevel = int.Parse(columns[11], CultureInfo.InvariantCulture);
+			int itemWidth = int.Parse(columns[13], CultureInfo.InvariantCulture);
+			int itemHeight = int.Parse(columns[14], CultureInfo.InvariantCulture);
+			string itemCode = columns[15];
+			string nameLocalized = SnoData.Strings.GetStringByCode(StringListSnoEnum._items, itemCode) ?? itemCode;
+			if (nameLocalized.Contains("’"))
 			{
-				text4 = text4.Replace("’", "'");
+				nameLocalized = nameLocalized.Replace("’", "'");
 			}
-			string string_ = SnoData.Strings.GetStringByCodeEnglish(StringListSnoEnum._items, text3) ?? text3;
-			string toLower = array3[17].ToLower(CultureInfo.InvariantCulture);
-			ItemLocation itemLocation_ = ((array3[18] != "-" && array3[18] != "") ? ((ItemLocation)Enum.Parse(typeof(ItemLocation), array3[18], ignoreCase: true)) : ItemLocation.Floor);
-			ItemLocation itemLocation = ((array3[19] != "-" && array3[19] != "") ? ((ItemLocation)Enum.Parse(typeof(ItemLocation), array3[19], ignoreCase: true)) : ItemLocation.Floor);
-			string[] array4 = array3[20].ToLower(CultureInfo.InvariantCulture).Split('|');
-			if (array4 != null && array4.Length > 1)
+			string nameEnglish = SnoData.Strings.GetStringByCodeEnglish(StringListSnoEnum._items, itemCode) ?? itemCode;
+			string mainGroupCode = columns[17].ToLower(CultureInfo.InvariantCulture);
+			ItemLocation usedLocation1 = ((columns[18] != "-" && columns[18] != "") ? ((ItemLocation)Enum.Parse(typeof(ItemLocation), columns[18], ignoreCase: true)) : ItemLocation.Floor);
+			ItemLocation usedLocation2 = ((columns[19] != "-" && columns[19] != "") ? ((ItemLocation)Enum.Parse(typeof(ItemLocation), columns[19], ignoreCase: true)) : ItemLocation.Floor);
+			string[] groupCodes = columns[20].ToLower(CultureInfo.InvariantCulture).Split('|');
+			if (groupCodes != null && groupCodes.Length > 1)
 			{
-				Array.Sort(array4);
+				Array.Sort(groupCodes);
 			}
-			int num8 = int.Parse(array3[21], CultureInfo.InvariantCulture);
-			int num9 = int.Parse(array3[22], CultureInfo.InvariantCulture);
-			int int_8 = int.Parse(array3[23], CultureInfo.InvariantCulture);
-			int int_9 = int.Parse(array3[24], CultureInfo.InvariantCulture);
-			int int_10 = int.Parse(array3[25], CultureInfo.InvariantCulture);
-			int int_11 = int.Parse(array3[26], CultureInfo.InvariantCulture);
-			int int_12 = int.Parse(array3[27], CultureInfo.InvariantCulture);
-			int int_13 = int.Parse(array3[28], CultureInfo.InvariantCulture);
-			int int_14 = int.Parse(array3[29], CultureInfo.InvariantCulture);
-			ItemCraftQuality itemCraftQuality_ = (ItemCraftQuality)Enum.Parse(typeof(ItemCraftQuality), array3[30], ignoreCase: true);
+			int affixGroupCount = int.Parse(columns[21], CultureInfo.InvariantCulture);
+			int modCount = int.Parse(columns[22], CultureInfo.InvariantCulture);
+			int dropWeight = int.Parse(columns[23], CultureInfo.InvariantCulture);
+			int dropSmartDemonHunter = int.Parse(columns[24], CultureInfo.InvariantCulture);
+			int dropSmartBarbarian = int.Parse(columns[25], CultureInfo.InvariantCulture);
+			int dropSmartWizard = int.Parse(columns[26], CultureInfo.InvariantCulture);
+			int dropSmartWitchDoctor = int.Parse(columns[27], CultureInfo.InvariantCulture);
+			int dropSmartMonk = int.Parse(columns[28], CultureInfo.InvariantCulture);
+			int dropSmartCrusader = int.Parse(columns[29], CultureInfo.InvariantCulture);
+			ItemCraftQuality craftQuality = (ItemCraftQuality)Enum.Parse(typeof(ItemCraftQuality), columns[30], ignoreCase: true);
 			SnoActor? snoActor = SnoData.Actors.GetActor(actorSnoEnum);
 			if (snoActor == null)
 			{
-				snoActor = new SnoActor(actorSnoEnum, ActorType.Invalid, ActorKind.None, isStatic: false, "dummyactor-" + text3, "dummyactor-" + text3, "dummyactor-" + text3);
+				snoActor = new SnoActor(actorSnoEnum, ActorType.Invalid, ActorKind.None, isStatic: false, "dummyactor-" + itemCode, "dummyactor-" + itemCode, "dummyactor-" + itemCode);
 				SnoData.Actors.snoActorsByActorSnoEnum.Add(actorSnoEnum, snoActor);
 			}
-			SnoItem snoItem = new SnoItem(uint_3, uint_4, uint_5, snoActor, uint_6, uint_7, int_, value2, int_2, int_3, int_4, int_5, int_6, int_7, text3, text4, string_, toLower, array4, itemLocation_, itemLocation, int_8, int_9, int_10, int_11, int_12, int_13, int_14, itemCraftQuality_);
+			SnoItem snoItem = new SnoItem(itemSno, baseItemSno, setItemBonusesSno, snoActor, prefixStringSno, suffixStringSno, itemLevel, snoItemType, stackSize, goldPrice, unsocketPrice, requiredLevel, itemWidth, itemHeight, itemCode, nameLocalized, nameEnglish, mainGroupCode, groupCodes, usedLocation1, usedLocation2, dropWeight, dropSmartDemonHunter, dropSmartBarbarian, dropSmartWizard, dropSmartWitchDoctor, dropSmartMonk, dropSmartCrusader, craftQuality);
 			all.Add(snoItem.Sno, snoItem);
-			if (num8 > 0)
+			if (affixGroupCount > 0)
 			{
-				SnoItemAffixGroupLink[] affixGroups = new SnoItemAffixGroupLink[num8];
+				SnoItemAffixGroupLink[] affixGroups = new SnoItemAffixGroupLink[affixGroupCount];
 				snoItem.AffixGroups = affixGroups;
-				for (int j = 0; j < num8; j++)
+				for (int j = 0; j < affixGroupCount; j++)
 				{
-					text2 = array2[num6];
-					num6++;
-					if (text2.EndsWith("\r"))
+					line = lines[lineIndex];
+					lineIndex++;
+					if (line.EndsWith("\r"))
 					{
-						text2 = text2.Substring(0, text2.Length - 1);
+						line = line.Substring(0, line.Length - 1);
 					}
-					array3 = text2.Split('\t');
-					uint sno = uint.Parse(array3[1], CultureInfo.InvariantCulture);
-					SnoItemAffixGroup? snoItemAffixGroup3 = GetSnoItemAffixGroup(sno);
-					int int_15 = int.Parse(array3[2], CultureInfo.InvariantCulture);
-					int int_16 = int.Parse(array3[3], CultureInfo.InvariantCulture);
-					snoItem.AffixGroups[j] = new SnoItemAffixGroupLink(snoItemAffixGroup3, int_15, int_16);
+					columns = line.Split('\t');
+					uint sno = uint.Parse(columns[1], CultureInfo.InvariantCulture);
+					SnoItemAffixGroup? linkedAffixGroup = GetSnoItemAffixGroup(sno);
+					int groupLevel = int.Parse(columns[2], CultureInfo.InvariantCulture);
+					int groupFlag = int.Parse(columns[3], CultureInfo.InvariantCulture);
+					snoItem.AffixGroups[j] = new SnoItemAffixGroupLink(linkedAffixGroup, groupLevel, groupFlag);
 				}
 			}
-			if (num9 <= 0)
+			if (modCount <= 0)
 			{
 				continue;
 			}
-			SnoItemMod[] mods = new SnoItemMod[num9];
+			SnoItemMod[] mods = new SnoItemMod[modCount];
 			snoItem.Mods = mods;
-			for (int k = 0; k < num9; k++)
+			for (int k = 0; k < modCount; k++)
 			{
-				text2 = array2[num6];
-				num6++;
-				if (text2.EndsWith("\r"))
+				line = lines[lineIndex];
+				lineIndex++;
+				if (line.EndsWith("\r"))
 				{
-					text2 = text2.Substring(0, text2.Length - 1);
+					line = line.Substring(0, line.Length - 1);
 				}
-				array3 = text2.Split('\t');
-				string code2 = array3[1];
-				AcdAttribute? attributeByCode = SnoData.Attributes.GetAttributeByCode(code2);
-				uint uint_8 = uint.Parse(array3[2], CultureInfo.InvariantCulture);
-				float float_3 = float.Parse(array3[3], CultureInfo.InvariantCulture);
-				float float_4 = float.Parse(array3[4], CultureInfo.InvariantCulture);
-				snoItem.Mods[k] = new SnoItemMod(attributeByCode, uint_8, float_3, float_4, null);
+				columns = line.Split('\t');
+				string modCode = columns[1];
+				AcdAttribute? attributeByCode = SnoData.Attributes.GetAttributeByCode(modCode);
+				uint modModifier = uint.Parse(columns[2], CultureInfo.InvariantCulture);
+				float modMin = float.Parse(columns[3], CultureInfo.InvariantCulture);
+				float modMax = float.Parse(columns[4], CultureInfo.InvariantCulture);
+				snoItem.Mods[k] = new SnoItemMod(attributeByCode, modModifier, modMin, modMax, null);
 			}
 		}
-		array2 = SnoResourceHelper.GetKanaiItems().Split('\n');
-		num6 = 0;
-		while (num6 < array2.Length)
+		lines = SnoResourceHelper.GetKanaiItems().Split('\n');
+		lineIndex = 0;
+		while (lineIndex < lines.Length)
 		{
-			string text5 = array2[num6].Trim();
-			num6++;
-			if (string.IsNullOrWhiteSpace(text5))
+			string kanaiItemName = lines[lineIndex].Trim();
+			lineIndex++;
+			if (string.IsNullOrWhiteSpace(kanaiItemName))
 			{
 				continue;
 			}
-			if (text5.EndsWith("\r"))
+			if (kanaiItemName.EndsWith("\r"))
 			{
-				text5 = text5.Substring(0, text5.Length - 1);
+				kanaiItemName = kanaiItemName.Substring(0, kanaiItemName.Length - 1);
 			}
-			if (string.IsNullOrWhiteSpace(text5) || text5.StartsWith("//", ignoreCase: false, CultureInfo.InvariantCulture))
+			if (string.IsNullOrWhiteSpace(kanaiItemName) || kanaiItemName.StartsWith("//", ignoreCase: false, CultureInfo.InvariantCulture))
 			{
 				continue;
 			}
-			bool flag = false;
-			foreach (SnoItem value3 in all.Values)
+			bool isKnownItem = false;
+			foreach (SnoItem kanaiCandidate in all.Values)
 			{
-				if (value3.NameEnglish.Equals(text5, StringComparison.InvariantCultureIgnoreCase))
+				if (kanaiCandidate.NameEnglish.Equals(kanaiItemName, StringComparison.InvariantCultureIgnoreCase))
 				{
-					_ = (value3 as SnoItem).CanKanaiCube;
-					(value3 as SnoItem).CanKanaiCube = true;
-					flag = true;
+					_ = (kanaiCandidate as SnoItem).CanKanaiCube;
+					(kanaiCandidate as SnoItem).CanKanaiCube = true;
+					isKnownItem = true;
 				}
 			}
-			if (!flag)
+			if (!isKnownItem)
 			{
-				Trace.WriteLine("unknown item for kanai db: " + text5);
+				Trace.WriteLine("unknown item for kanai db: " + kanaiItemName);
 			}
 		}
-		using DataReader dataReader3 = new DataReader(File.ReadAllBytes(GameDataCache.PathOf("gamebalance_item_socketed_effects.bin")));
-		while (dataReader3.Stream.Position < dataReader3.Stream.Length)
+		using DataReader socketedEffectReader = new DataReader(File.ReadAllBytes(GameDataCache.PathOf("gamebalance_item_socketed_effects.bin")));
+		while (socketedEffectReader.Stream.Position < socketedEffectReader.Stream.Length)
 		{
-			uint sno2 = dataReader3.ReadUInt32();
-			uint sno3 = dataReader3.ReadUInt32();
-			int num10 = dataReader3.ReadPackedInt32();
-			SnoItem? bySno = GetBySno(sno2);
+			uint socketedItemSno = socketedEffectReader.ReadUInt32();
+			uint itemTypeSno = socketedEffectReader.ReadUInt32();
+			int effectModCount = socketedEffectReader.ReadPackedInt32();
+			SnoItem? bySno = GetBySno(socketedItemSno);
 			if (bySno.SocketedEffects == null)
 			{
 				bySno.SocketedEffects = new List<SnoSocketedEffect>();
 			}
-			SnoItemMod[] array5 = new SnoItemMod[num10];
-			for (int l = 0; l < num10; l++)
+			SnoItemMod[] effectMods = new SnoItemMod[effectModCount];
+			for (int l = 0; l < effectModCount; l++)
 			{
-				int index = dataReader3.ReadPackedInt32();
+				int index = socketedEffectReader.ReadPackedInt32();
 				AcdAttribute byIndex = SnoData.Attributes.ByIndex[index];
-				uint uint_9 = dataReader3.ReadUInt32();
-				float float_5 = dataReader3.ReadSingle();
-				float float_6 = dataReader3.ReadSingle();
-				array5[l] = new SnoItemMod(byIndex, uint_9, float_5, float_6, null);
+				uint effectModModifier = socketedEffectReader.ReadUInt32();
+				float effectModMin = socketedEffectReader.ReadSingle();
+				float effectModMax = socketedEffectReader.ReadSingle();
+				effectMods[l] = new SnoItemMod(byIndex, effectModModifier, effectModMin, effectModMax, null);
 			}
-			SnoSocketedEffect item = new SnoSocketedEffect(GetSnoItemType(sno3), array5);
-			bySno.SocketedEffects.Add(item);
+			SnoSocketedEffect socketedEffect = new SnoSocketedEffect(GetSnoItemType(itemTypeSno), effectMods);
+			bySno.SocketedEffects.Add(socketedEffect);
 		}
 	}
 }

@@ -25,33 +25,33 @@ internal class WaypointManager
 		}
 
 		stopwatch.Restart();
-		var dictionary = new Dictionary<ulong, Waypoint>(MapWaypoints.Count);
-		long num = GameWindowManager.Read<long>(CoreCollector.D3Memory.WaypointManagerAddress);
-		int num2 = GameWindowManager.Read<int>(CoreCollector.D3Memory.WaypointManagerAddress + 8);
-		if (num2 > 0 && num2 < 1000) {
-			if (waypoints == null || waypoints.Length != num2) {
-				waypoints = new r_Waypoint[num2];
+		var newWaypoints = new Dictionary<ulong, Waypoint>(MapWaypoints.Count);
+		long waypointsAddress = GameWindowManager.Read<long>(CoreCollector.D3Memory.WaypointManagerAddress);
+		int waypointCount = GameWindowManager.Read<int>(CoreCollector.D3Memory.WaypointManagerAddress + 8);
+		if (waypointCount > 0 && waypointCount < 1000) {
+			if (waypoints == null || waypoints.Length != waypointCount) {
+				waypoints = new r_Waypoint[waypointCount];
 			}
 
-			waypoints = GameWindowManager.ReadArray<r_Waypoint>(num, num2);
-			for (int i = 0; i < num2; i++) {
-				ref r_Waypoint r_Waypoint2 = ref waypoints[i];
-				uint uint_ = r_Waypoint2.uint_1;
+			waypoints = GameWindowManager.ReadArray<r_Waypoint>(waypointsAddress, waypointCount);
+			for (int i = 0; i < waypointCount; i++) {
+				ref r_Waypoint rawWaypoint = ref waypoints[i];
+				uint areaSno = rawWaypoint.AreaSno;
 
-				if (uint_ == 0 || uint_ == uint.MaxValue) continue;
+				if (areaSno == 0 || areaSno == uint.MaxValue) continue;
 
-				uint num3 = (uint_ << 10) + r_Waypoint2.uint_0;
-				if (!MapWaypoints.TryGetValue(num3, out var value) || value == null) {
-					SnoArea? snoArea = SnoData.Areas.GetSnoArea(uint_);
+				uint waypointKey = (areaSno << 10) + rawWaypoint.Act;
+				if (!MapWaypoints.TryGetValue(waypointKey, out var value) || value == null) {
+					SnoArea? snoArea = SnoData.Areas.GetSnoArea(areaSno);
 					if (snoArea == null) continue;
 
-					value = new Waypoint(snoArea, (BountyAct)r_Waypoint2.uint_0, new PointF(r_Waypoint2.int_0, r_Waypoint2.int_1));
+					value = new Waypoint(snoArea, (BountyAct)rawWaypoint.Act, new PointF(rawWaypoint.X, rawWaypoint.Y));
 				}
-				dictionary[num3] = value;
+				newWaypoints[waypointKey] = value;
 			}
 
-			delay = dictionary.Count == MapWaypoints.Count ? 250 : 0;
-			MapWaypoints = dictionary;
+			delay = newWaypoints.Count == MapWaypoints.Count ? 250 : 0;
+			MapWaypoints = newWaypoints;
 		} else {
 			Clear();
 		}

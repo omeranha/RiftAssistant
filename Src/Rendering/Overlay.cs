@@ -154,11 +154,11 @@ internal class Overlay
 	public void DrawStatus(string text, RenderFont font, bool spacing = true)
 	{
 		TextLayout textLayout = font.GetTextLayout(text);
-		float num = GameWindowManager.Window.Size.Height - Convert.ToInt32(Math.Round(textLayout.Metrics.Height));
-		if (num <= statusY) {
-			statusY = num;
+		float drawY = GameWindowManager.Window.Size.Height - Convert.ToInt32(Math.Round(textLayout.Metrics.Height));
+		if (drawY <= statusY) {
+			statusY = drawY;
 		}
-		font.DrawText(textLayout, statusX, num);
+		font.DrawText(textLayout, statusX, drawY);
 		statusX += textLayout.Metrics.Width + (spacing ? (textLayout.Metrics.Height / 5f) : 1f);
 	}
 
@@ -171,14 +171,14 @@ internal class Overlay
 		renderTarget.Transform = matrix3x2_0;
 		try {
 			mapRenderer.RenderMap();
-		} catch (Exception exception_) {
-			Logger.LogException(exception_.ToString());
+		} catch (Exception ex) {
+			Logger.LogException(ex.ToString());
 		}
 		renderTarget.Transform = transform;
 		try {
 			PaintWorld_Map?.Invoke(this, EventArgs.Empty);
-		} catch (Exception exception) {
-			Logger.LogException(exception.ToString());
+		} catch (Exception ex) {
+			Logger.LogException(ex.ToString());
 		}
 		if (ActiveMapMode == MapMode.Minimap) {
 			if (Core.Controller.SceneReveal.MinimapClip) {
@@ -198,15 +198,15 @@ internal class Overlay
 		}
 	}
 
-	public void ToMinimapCoordinates(float float_9, float statusY0, bool bool_0, out float statusY1, out float statusY2)
+	public void ToMinimapCoordinates(float worldX, float worldY, bool applyRotation, out float minimapX, out float minimapY)
 	{
-		statusY1 = (MinimapOffsetX + CoreCollector.LocalPlayer.FloorCoordinate.X - float_9) * mapSize / 350f;
-		statusY2 = (0f - (MinimapOffsetY + CoreCollector.LocalPlayer.FloorCoordinate.Y - statusY0)) * mapSize / 350f;
-		if (bool_0) {
-			float num = statusY1 * matrix3x2_0.M11 + statusY2 * matrix3x2_0.M21 + matrix3x2_0.M31;
-			float num2 = statusY1 * matrix3x2_0.M12 + statusY2 * matrix3x2_0.M22 + matrix3x2_0.M32;
-			statusY1 = num;
-			statusY2 = num2;
+		minimapX = (MinimapOffsetX + CoreCollector.LocalPlayer.FloorCoordinate.X - worldX) * mapSize / 350f;
+		minimapY = (0f - (MinimapOffsetY + CoreCollector.LocalPlayer.FloorCoordinate.Y - worldY)) * mapSize / 350f;
+		if (applyRotation) {
+			float rotatedX = minimapX * matrix3x2_0.M11 + minimapY * matrix3x2_0.M21 + matrix3x2_0.M31;
+			float rotatedY = minimapX * matrix3x2_0.M12 + minimapY * matrix3x2_0.M22 + matrix3x2_0.M32;
+			minimapX = rotatedX;
+			minimapY = rotatedY;
 		}
 	}
 
@@ -233,8 +233,8 @@ internal class Overlay
 	private void DisposeModules()
 	{
 		RenderFont.CleanupCache(true);
-		foreach (Module item in modules.ToArray()) {
-			item.Dispose();
+		foreach (Module module in modules.ToArray()) {
+			module.Dispose();
 		}
 		mapRenderer.DisposeTextures();
 		if (Core.Settings != null) {
@@ -267,7 +267,7 @@ internal class Overlay
 		clipLayer = null;
 	}
 
-	public void method_9(params UiElement[] inventoryMainUiElement)
+	public void ClearClipElements(params UiElement[] excludedElements)
 	{
 		if (CoreCollector.D3Memory.IsUiHidden) {
 			return;
@@ -277,15 +277,15 @@ internal class Overlay
 			if (uiElement == null || !uiElement.Visible) {
 				continue;
 			}
-			if (inventoryMainUiElement != null) {
-				bool flag = false;
-				for (int j = 0; j < inventoryMainUiElement.Length; j++) {
-					if (inventoryMainUiElement[j] == uiElement) {
-						flag = true;
+			if (excludedElements != null) {
+				bool isExcluded = false;
+				for (int j = 0; j < excludedElements.Length; j++) {
+					if (excludedElements[j] == uiElement) {
+						isExcluded = true;
 						break;
 					}
 				}
-				if (flag) {
+				if (isExcluded) {
 					continue;
 				}
 			}
@@ -352,7 +352,7 @@ internal class Overlay
 			RenderTargetUsage.None,
 			Vortice.Direct2D1.FeatureLevel.Level_10);
 		CreateRenderTarget();
-		method_12();
+		RegisterClipElements();
 	}
 
 	private FormOverlay CreateForm(bool useComposition)
@@ -388,7 +388,7 @@ internal class Overlay
 		immediateContext.Dispose();
 	}
 
-	private void method_12()
+	private void RegisterClipElements()
 	{
 		clipElements.Add(CoreCollector.UiElements.InventoryMainUiElement);
 		clipElements.Add(CoreCollector.UiElements.InventorySidePaneContainer);
@@ -475,8 +475,8 @@ internal class Overlay
 	{
 		bool keepStatTrackerVisibility = ModuleStatTracker != null && statTrackerEnabled == settings.Overlay.StatTracker.Enabled;
 		bool statTrackerVisible = ModuleStatTracker != null && ModuleStatTracker.Show;
-		foreach (Module item in modules.ToArray()) {
-			item.Dispose();
+		foreach (Module module in modules.ToArray()) {
+			module.Dispose();
 		}
 
 		InitializeModulesFromConfig(settings);
@@ -500,12 +500,12 @@ internal class Overlay
 
 	internal bool Update()
 	{
-		bool flag = false;
+		bool boundsChanged = false;
 		if (Frm != null && (Frm.Left != GameWindowManager.Window.Offset.X || Frm.Top != GameWindowManager.Window.Offset.Y || Frm.Width != GameWindowManager.Window.Size.Width || Frm.Height != GameWindowManager.Window.Size.Height)) {
 			Frm.SetBounds(GameWindowManager.Window.Offset.X, GameWindowManager.Window.Offset.Y, GameWindowManager.Window.Size.Width, GameWindowManager.Window.Size.Height);
-			flag = true;
+			boundsChanged = true;
 		}
-		if (flag) {
+		if (boundsChanged) {
 			return false;
 		}
 		try {
@@ -544,20 +544,20 @@ internal class Overlay
 			BeforeRender?.Invoke(this, EventArgs.Empty);
 			RenderProfile.Lap(RenderPhase.Begin, ref phaseMark);
 			if (Core.Controller.Render.IsRenderEnabled) {
-				bool flag4 = CoreCollector.UiElements.Cutscene.Visible || CoreCollector.UiElements.ScriptedSequence.Visible;
-				bool flag5 = Core.Controller.Game.LocalPlayer.SnoArea != null && Core.Controller.Game.LocalPlayer.SnoArea.Type != AreaType.Normal;
-				bool boolean_ = CoreCollector.D3Memory.GameState_Value_IsChallengeRiftGame;
-				bool num = CoreCollector.IsGameReady && CoreCollector.LocalPlayer.FloorCoordinate.IsValid;
-				bool flag6 = CoreCollector.UiElements.GamemenuBkgrnd.Visible || CoreCollector.UiElements.GameOptionsMainLayoutRootOverlayContainer.Visible || CoreCollector.UiElements.BattleNetAchievementsMainLayoutRootOverlayContainer.Visible || CoreCollector.UiElements.GuildFinderMainLayoutRootOverlayContainer.Visible;
-				LogPaintGate(CoreCollector.IsGameReady, num, flag4, flag5, flag6);
-				if (num && !flag4 && !flag5 && !flag6) {
-					if (!CoreCollector.UiElements.InventoryMainUiElement.Visible && !boolean_) {
+				bool isCutscene = CoreCollector.UiElements.Cutscene.Visible || CoreCollector.UiElements.ScriptedSequence.Visible;
+				bool isNonNormalArea = Core.Controller.Game.LocalPlayer.SnoArea != null && Core.Controller.Game.LocalPlayer.SnoArea.Type != AreaType.Normal;
+				bool isChallengeRift = CoreCollector.D3Memory.GameState_Value_IsChallengeRiftGame;
+				bool isPlayerPositionValid = CoreCollector.IsGameReady && CoreCollector.LocalPlayer.FloorCoordinate.IsValid;
+				bool isGameMenuOpen = CoreCollector.UiElements.GamemenuBkgrnd.Visible || CoreCollector.UiElements.GameOptionsMainLayoutRootOverlayContainer.Visible || CoreCollector.UiElements.BattleNetAchievementsMainLayoutRootOverlayContainer.Visible || CoreCollector.UiElements.GuildFinderMainLayoutRootOverlayContainer.Visible;
+				LogPaintGate(CoreCollector.IsGameReady, isPlayerPositionValid, isCutscene, isNonNormalArea, isGameMenuOpen);
+				if (isPlayerPositionValid && !isCutscene && !isNonNormalArea && !isGameMenuOpen) {
+					if (!CoreCollector.UiElements.InventoryMainUiElement.Visible && !isChallengeRift) {
 						BeginClip();
 						DrawRotatedMap();
 						EndClip();
 					}
 					RenderProfile.Lap(RenderPhase.Map, ref phaseMark);
-					if (!boolean_) {
+					if (!isChallengeRift) {
 						PaintWorld_Ground?.Invoke(this, EventArgs.Empty);
 					}
 					RenderProfile.Lap(RenderPhase.Ground, ref phaseMark);
@@ -566,10 +566,10 @@ internal class Overlay
 					playerInfoModule.Draw(CoreCollector.LocalPlayer);
 					RenderProfile.Lap(RenderPhase.Modules, ref phaseMark);
 					PaintTop_BeforeClip?.Invoke(this, EventArgs.Empty);
-					method_9(CoreCollector.UiElements.MapDialogMainPage);
+					ClearClipElements(CoreCollector.UiElements.MapDialogMainPage);
 					if ((CoreCollector.UiElements.InventoryMainUiElement.Visible || CoreCollector.UiElements.FollowerMainUiElement.Visible) && !CoreCollector.UiElements.GamemenuBkgrnd.Visible && !CoreCollector.UiElements.BattleNetAchievementsMainLayoutRootOverlayContainer.Visible && !CoreCollector.UiElements.GuildFinderMainLayoutRootOverlayContainer.Visible && !CoreCollector.UiElements.MapDialogMainPage.Visible && !CoreCollector.UiElements.BattleNetProfileMainLayoutRootOverlayContainer.Visible && !CoreCollector.D3Memory.IsUiHidden && CoreCollector.LocalPlayer != null) {
 						PaintTop_Inventory?.Invoke(this, EventArgs.Empty);
-						method_9(CoreCollector.UiElements.InventoryMainUiElement, CoreCollector.UiElements.StashMainUiElement, CoreCollector.UiElements.VendorDialogMainPagePanel, CoreCollector.UiElements.FollowerMainUiElement);
+						ClearClipElements(CoreCollector.UiElements.InventoryMainUiElement, CoreCollector.UiElements.StashMainUiElement, CoreCollector.UiElements.VendorDialogMainPagePanel, CoreCollector.UiElements.FollowerMainUiElement);
 					}
 					PaintTop_AfterClip?.Invoke(this, EventArgs.Empty);
 					RenderProfile.Lap(RenderPhase.Top, ref phaseMark);
@@ -602,11 +602,11 @@ internal class Overlay
 				fontCleanupTimer.Restart();
 				CleanupFontCache();
 			}
-		} catch (SharpGenException exception_) {
-			Logger.LogException(exception_.ToString());
+		} catch (SharpGenException ex) {
+			Logger.LogException(ex.ToString());
 			form_0_SizeChanged(null, EventArgs.Empty);
-		} catch (Exception exception) {
-			Logger.LogException(exception.ToString());
+		} catch (Exception ex) {
+			Logger.LogException(ex.ToString());
 			RecoverRenderTarget();
 		}
 		return true;

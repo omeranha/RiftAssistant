@@ -34,37 +34,37 @@ internal static class TextureManager
 			return null;
 		}
 
-		uint num = textureMap[(int)heroClass * 2 + ((!isFemale) ? 1 : 0)];
-		if (num == 0) {
-			num = textureMap[(int)heroClass * 2];
+		uint textureId = textureMap[(int)heroClass * 2 + ((!isFemale) ? 1 : 0)];
+		if (textureId == 0) {
+			textureId = textureMap[(int)heroClass * 2];
 		}
-		if (num == 0) {
+		if (textureId == 0) {
 			for (int i = 0; i < textureMap.Length; i++) {
-				num = textureMap[i];
-				if (num != 0) {
+				textureId = textureMap[i];
+				if (textureId != 0) {
 					break;
 				}
 			}
 		}
-		if (num != 0) {
-			return GetTextureById(num);
+		if (textureId != 0) {
+			return GetTextureById(textureId);
 		}
 		return null;
 	}
 
 	public static Texture? GetTextureByName(string textureName)
 	{
-		return GetTextureById(HashTextureName(textureName, bool_0: false));
+		return GetTextureById(HashTextureName(textureName, toLowerCase: false));
 	}
 
-	public static uint HashTextureName(string textureName, bool bool_0)
+	public static uint HashTextureName(string textureName, bool toLowerCase)
 	{
-		uint num = 0u;
-		byte[] bytes = Encoding.ASCII.GetBytes(bool_0 ? textureName.ToLower() : textureName);
+		uint hash = 0u;
+		byte[] bytes = Encoding.ASCII.GetBytes(toLowerCase ? textureName.ToLower() : textureName);
 		foreach (byte b in bytes) {
-			num = num * 33 + b;
+			hash = hash * 33 + b;
 		}
-		return num;
+		return hash;
 	}
 
 	public static Texture? GetTextureById(uint textureId)
@@ -80,8 +80,8 @@ internal static class TextureManager
 		}
 		atlasTex = new Texture(new Lazy<Vortice.Direct2D1.ID2D1Bitmap>(delegate {
 			if (!atlasPositionToBitmap.TryGetValue(textureIndexEntry.Value.AtlasPosition, out Vortice.Direct2D1.ID2D1Bitmap bitmap) || bitmap == null) {
-				Bitmap bitmap2 = (Bitmap)Image.FromStream(new MemoryStream(GameAtlases.Read(textureIndexEntry.Value.AtlasPosition)));
-				bitmap = Overlay.Instance.ToDirect2DBitmap(bitmap2);
+				Bitmap atlasBitmap = (Bitmap)Image.FromStream(new MemoryStream(GameAtlases.Read(textureIndexEntry.Value.AtlasPosition)));
+				bitmap = Overlay.Instance.ToDirect2DBitmap(atlasBitmap);
 				atlasPositionToBitmap[textureIndexEntry.Value.AtlasPosition] = bitmap;
 			}
 			return bitmap;
@@ -103,21 +103,21 @@ internal static class TextureManager
 
 	public static Vortice.Direct2D1.ID2D1Bitmap? GetSceneMinimapBitmap(SnoScene scene)
 	{
-		string text = sceneSnoToMinimapPath[scene.Sno];
-		if (string.IsNullOrEmpty(text)) {
+		string minimapPath = sceneSnoToMinimapPath[scene.Sno];
+		if (string.IsNullOrEmpty(minimapPath)) {
 			return null;
 		}
-		if (text == null) {
-			text = "mmap\\mmap_" + scene.Code.ToLower(CultureInfo.InvariantCulture) + ".png";
-			if (!File.Exists(text)) {
+		if (minimapPath == null) {
+			minimapPath = "mmap\\mmap_" + scene.Code.ToLower(CultureInfo.InvariantCulture) + ".png";
+			if (!File.Exists(minimapPath)) {
 				sceneSnoToMinimapPath.Add(scene.Sno, "");
 				return null;
 			}
-			sceneSnoToMinimapPath[scene.Sno] = text;
-			Bitmap bitmap = new(text);
+			sceneSnoToMinimapPath[scene.Sno] = minimapPath;
+			Bitmap bitmap = new(minimapPath);
 			bitmap.RotateFlip(RotateFlipType.Rotate90FlipNone);
-			Vortice.Direct2D1.ID2D1Bitmap gparam_ = Overlay.Instance.ToDirect2DBitmap(bitmap);
-			sceneSnoToMinimapBitmap[scene.Sno] = gparam_;
+			Vortice.Direct2D1.ID2D1Bitmap minimapBitmap = Overlay.Instance.ToDirect2DBitmap(bitmap);
+			sceneSnoToMinimapBitmap[scene.Sno] = minimapBitmap;
 		}
 		sceneSnoToLastAccessTicks[scene.Sno] = CoreCollector.CurrentRealTimeTicks;
 		return sceneSnoToMinimapBitmap[scene.Sno];
@@ -125,17 +125,17 @@ internal static class TextureManager
 
 	public static void CleanupCaches(long maxAgeTicks)
 	{
-		List<uint> list = [];
-		foreach (KeyValuePair<uint, Vortice.Direct2D1.ID2D1Bitmap> item in (IEnumerable<KeyValuePair<uint, Vortice.Direct2D1.ID2D1Bitmap>>)sceneSnoToMinimapBitmap) {
-			long num = sceneSnoToLastAccessTicks[item.Key];
-			if (maxAgeTicks == -1 || maxAgeTicks - num > 200000000) {
-				item.Value.Dispose();
-				list.Add(item.Key);
+		List<uint> expiredScenes = [];
+		foreach (KeyValuePair<uint, Vortice.Direct2D1.ID2D1Bitmap> entry in (IEnumerable<KeyValuePair<uint, Vortice.Direct2D1.ID2D1Bitmap>>)sceneSnoToMinimapBitmap) {
+			long lastAccessTicks = sceneSnoToLastAccessTicks[entry.Key];
+			if (maxAgeTicks == -1 || maxAgeTicks - lastAccessTicks > 200000000) {
+				entry.Value.Dispose();
+				expiredScenes.Add(entry.Key);
 			}
 		}
-		foreach (uint item2 in list) {
-			sceneSnoToMinimapBitmap.Remove(item2);
-			sceneSnoToMinimapPath.Remove(item2);
+		foreach (uint sceneSno in expiredScenes) {
+			sceneSnoToMinimapBitmap.Remove(sceneSno);
+			sceneSnoToMinimapPath.Remove(sceneSno);
 		}
 	}
 }

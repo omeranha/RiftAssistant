@@ -121,15 +121,15 @@ public class WorldCoordinate(float x, float y, float z)
 		float x = X - Window.Center.X;
 		float y = Y - Window.Center.Y;
 		float z = Z - Window.Center.Z;
-		float num4 = -0.515f * x + -0.514f * y + -0.686f * z + 97.985f;
-		if (num4 < 1f) {
-			num4 = 1f;
+		float clipW = -0.515f * x + -0.514f * y + -0.686f * z + 97.985f;
+		if (clipW < 1f) {
+			clipW = 1f;
 		}
-		float value = (-1.682f * x + 1.683f * y + 0.007045f) / num4 / window.Aspect;
-		float value2 = (-1.54f * x + -1.539f * y + 2.307f * z + 6.161f) / num4;
-		float num5 = (-0.515f * x + -0.514f * y + -0.686f * z + 97.002f) / num4;
-		if ((double)Math.Abs(value) < r && (double)Math.Abs(value2) < r) {
-			return num5 > 0f;
+		float ndcX = (-1.682f * x + 1.683f * y + 0.007045f) / clipW / window.Aspect;
+		float ndcY = (-1.54f * x + -1.539f * y + 2.307f * z + 6.161f) / clipW;
+		float ndcZ = (-0.515f * x + -0.514f * y + -0.686f * z + 97.002f) / clipW;
+		if ((double)Math.Abs(ndcX) < r && (double)Math.Abs(ndcY) < r) {
+			return ndcZ > 0f;
 		}
 		return false;
 	}

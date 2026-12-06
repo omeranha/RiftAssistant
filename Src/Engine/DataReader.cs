@@ -10,7 +10,7 @@ internal class DataReader : IDisposable
 {
 	protected Stream? stream;
 
-	private byte[]? buffer16 = new byte[16];
+	private byte[]? scratchBuffer = new byte[16];
 
 	private static readonly Encoding encoder = Encoding.UTF8;
 
@@ -44,49 +44,49 @@ internal class DataReader : IDisposable
 	{
 		stream.Close();
 		stream = null;
-		buffer16 = null;
+		scratchBuffer = null;
 		byteBuffer = null;
 		charBuffer = null;
 	}
 
 	public string ReadString()
 	{
-		int num = 0;
-		int num2 = 0;
+		int byteLength = 0;
+		int shift = 0;
 		byte b;
 		do
 		{
-			if (num2 == 35)
+			if (shift == 35)
 			{
 				throw new FormatException("bad formatted 7-bit integer!");
 			}
 			b = (byte)stream.ReadByte();
-			num |= (b & 0x7F) << num2;
-			num2 += 7;
+			byteLength |= (b & 0x7F) << shift;
+			shift += 7;
 		}
 		while ((b & 0x80) != 0);
-		if (num == 0)
+		if (byteLength == 0)
 		{
 			return "";
 		}
-		if (num <= bufferSize)
+		if (byteLength <= bufferSize)
 		{
-			stream.ReadExactly(byteBuffer, 0, num);
-			return encoder.GetString(byteBuffer, 0, num);
+			stream.ReadExactly(byteBuffer, 0, byteLength);
+			return encoder.GetString(byteBuffer, 0, byteLength);
 		}
-		StringBuilder stringBuilder2 = new StringBuilder(num);
-		int num3 = 0;
-		int num4 = num;
-		while (num4 > 0)
+		StringBuilder stringBuilder = new StringBuilder(byteLength);
+		int totalRead = 0;
+		int remaining = byteLength;
+		while (remaining > 0)
 		{
-			int num5 = ((num4 > bufferSize) ? bufferSize : num4);
-			stream.ReadExactly(byteBuffer, 0, num5);
-			int chars = decoder.GetChars(byteBuffer, 0, num5, charBuffer, 0);
-			stringBuilder2.Append(charBuffer, 0, chars);
-			num3 += num5;
-			num4 -= num5;
+			int chunkSize = ((remaining > bufferSize) ? bufferSize : remaining);
+			stream.ReadExactly(byteBuffer, 0, chunkSize);
+			int chars = decoder.GetChars(byteBuffer, 0, chunkSize, charBuffer, 0);
+			stringBuilder.Append(charBuffer, 0, chars);
+			totalRead += chunkSize;
+			remaining -= chunkSize;
 		}
-		return stringBuilder2.ToString();
+		return stringBuilder.ToString();
 	}
 
 	public byte ReadByte()
@@ -96,89 +96,89 @@ internal class DataReader : IDisposable
 
 	public int ReadInt32()
 	{
-		stream.ReadExactly(buffer16, 0, 4);
-		return buffer16[0] | (buffer16[1] << 8) | (buffer16[2] << 16) | (buffer16[3] << 24);
+		stream.ReadExactly(scratchBuffer, 0, 4);
+		return scratchBuffer[0] | (scratchBuffer[1] << 8) | (scratchBuffer[2] << 16) | (scratchBuffer[3] << 24);
 	}
 
 	public uint ReadUInt32()
 	{
-		stream.ReadExactly(buffer16, 0, 4);
-		return (uint)(buffer16[0] | (buffer16[1] << 8) | (buffer16[2] << 16) | (buffer16[3] << 24));
+		stream.ReadExactly(scratchBuffer, 0, 4);
+		return (uint)(scratchBuffer[0] | (scratchBuffer[1] << 8) | (scratchBuffer[2] << 16) | (scratchBuffer[3] << 24));
 	}
 
 	public ulong ReadUInt64()
 	{
-		stream.ReadExactly(buffer16, 0, 8);
-		uint num = (uint)(buffer16[0] | (buffer16[1] << 8) | (buffer16[2] << 16) | (buffer16[3] << 24));
-		return ((ulong)(uint)(buffer16[4] | (buffer16[5] << 8) | (buffer16[6] << 16) | (buffer16[7] << 24)) << 32) | num;
+		stream.ReadExactly(scratchBuffer, 0, 8);
+		uint lowPart = (uint)(scratchBuffer[0] | (scratchBuffer[1] << 8) | (scratchBuffer[2] << 16) | (scratchBuffer[3] << 24));
+		return ((ulong)(uint)(scratchBuffer[4] | (scratchBuffer[5] << 8) | (scratchBuffer[6] << 16) | (scratchBuffer[7] << 24)) << 32) | lowPart;
 	}
 
 	public int ReadPackedInt32()
 	{
-		int num = 0;
+		int value = 0;
 		byte b = (byte)stream.ReadByte();
-		num |= b & 0x7F;
+		value |= b & 0x7F;
 		if ((b & 0x80) == 0)
 		{
-			return num;
+			return value;
 		}
 		b = (byte)stream.ReadByte();
-		num |= (b & 0x7F) << 7;
+		value |= (b & 0x7F) << 7;
 		if ((b & 0x80) == 0)
 		{
-			return num;
+			return value;
 		}
 		b = (byte)stream.ReadByte();
-		num |= (b & 0x7F) << 14;
+		value |= (b & 0x7F) << 14;
 		if ((b & 0x80) == 0)
 		{
-			return num;
+			return value;
 		}
 		b = (byte)stream.ReadByte();
-		num |= (b & 0x7F) << 21;
+		value |= (b & 0x7F) << 21;
 		if ((b & 0x80) == 0)
 		{
-			return num;
+			return value;
 		}
 		b = (byte)stream.ReadByte();
-		num |= (b & 0x7F) << 28;
+		value |= (b & 0x7F) << 28;
 		if ((b & 0x80) == 0)
 		{
-			return num;
+			return value;
 		}
 		b = (byte)stream.ReadByte();
-		num |= (b & 0x7F) << 3;
+		value |= (b & 0x7F) << 3;
 		if ((b & 0x80) != 0)
 		{
 			throw new FormatException("bad formatted (1..5)*7-bit int!");
 		}
-		return num;
+		return value;
 	}
 
 	public long ReadPackedInt64()
 	{
-		long num = 0L;
-		int num2 = 0;
+		long value = 0L;
+		int shift = 0;
 		byte b;
 		do
 		{
-			if (num2 == 105)
+			if (shift == 105)
 			{
 				throw new FormatException("bad formatted (1..14)*7-bit long!");
 			}
 			b = (byte)stream.ReadByte();
-			num |= (long)(b & 0x7F) << num2;
-			num2 += 7;
+			value |= (long)(b & 0x7F) << shift;
+			shift += 7;
 		}
 		while ((b & 0x80) != 0);
-		return num;
+		return value;
 	}
 
 	public unsafe float ReadSingle()
 	{
-		stream.ReadExactly(buffer16, 0, 4);
-		uint num = (uint)(buffer16[0] | (buffer16[1] << 8) | (buffer16[2] << 16) | (buffer16[3] << 24));
-		return *(float*)(&num);
+		stream.ReadExactly(scratchBuffer, 0, 4);
+		uint bits = (uint)(scratchBuffer[0] | (scratchBuffer[1] << 8) | (scratchBuffer[2] << 16) | (scratchBuffer[3] << 24));
+		return *(float*)(&bits);
 	}
 
 	public bool ReadBoolean()
@@ -190,7 +190,7 @@ internal class DataReader : IDisposable
 	{
 		stream?.Dispose();
 		stream = null;
-		buffer16 = null;
+		scratchBuffer = null;
 		byteBuffer = null;
 		charBuffer = null;
 	}

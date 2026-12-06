@@ -4,15 +4,15 @@ using System.Diagnostics;
 
 namespace RiftAssistant.Tracking;
 
-internal class DebouncedValue<T>(T gparam_2, int int_1 = 1000)
+internal class DebouncedValue<T>(T initialValue, int delayMs = 1000)
 {
-	private T currentValue = gparam_2;
+	private T currentValue = initialValue;
 
 	private T pendingValue;
 
-	private Stopwatch stopwatch0;
+	private Stopwatch pendingTimer;
 
-	public int DelayMs { get; set; } = int_1;
+	public int DelayMs { get; set; } = delayMs;
 
 	public T Value
 	{
@@ -26,31 +26,31 @@ internal class DebouncedValue<T>(T gparam_2, int int_1 = 1000)
 
 	private T GetValue()
 	{
-		Stopwatch stopwatch = stopwatch0;
-		if (stopwatch != null && IsRunning(stopwatch) && GetElapsedMilliseconds(stopwatch0) >= DelayMs) {
+		Stopwatch stopwatch = pendingTimer;
+		if (stopwatch != null && IsRunning(stopwatch) && GetElapsedMilliseconds(pendingTimer) >= DelayMs) {
 			currentValue = pendingValue;
-			StopTimer(stopwatch0);
+			StopTimer(pendingTimer);
 		}
 		return currentValue;
 	}
 
-	private void SetValue(T gparam_2)
+	private void SetValue(T newValue)
 	{
-		if (!pendingValue.Equals(gparam_2)) {
-			if (stopwatch0 == null) {
-				stopwatch0 = StartNewTimer();
+		if (!pendingValue.Equals(newValue)) {
+			if (pendingTimer == null) {
+				pendingTimer = StartNewTimer();
 			} else {
-				RestartTimer(stopwatch0);
+				RestartTimer(pendingTimer);
 			}
-			pendingValue = gparam_2;
+			pendingValue = newValue;
 		}
 	}
 
-	public void ForceSet(T gparam_2)
+	public void ForceSet(T newValue)
 	{
-		currentValue = gparam_2;
-		pendingValue = gparam_2;
-		Stopwatch stopwatch = stopwatch0;
+		currentValue = newValue;
+		pendingValue = newValue;
+		Stopwatch stopwatch = pendingTimer;
 		if (stopwatch != null) {
 			StopTimer(stopwatch);
 		}

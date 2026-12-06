@@ -69,7 +69,7 @@ public static class Formatting
 		}
 	}
 
-	private static string FormatScaled(double value, bool short1)
+	private static string FormatScaled(double value, bool useShortDecimals)
 	{
 		if (value == 0)
 			return "0";
@@ -83,7 +83,7 @@ public static class Formatting
 		if (value < 10000)
 			return value.ToString("#,0", Culture);
 
-		int maxDecimals = short1 ? 1 : 2;
+		int maxDecimals = useShortDecimals ? 1 : 2;
 		for (int i = 0; i < Units.Length; i++) {
 			double scaled = value / Units[i].Divisor;
 			int decimals = scaled < 10 ? maxDecimals : scaled < 100 ? 1 : 0;

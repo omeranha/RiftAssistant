@@ -62,8 +62,8 @@ public class Skill
 			if (SnoPower.WeaponDamageMultipliersByRune == null) {
 				return 0;
 			}
-			int num = ((Rune != byte.MaxValue) ? (Rune + 1) : 0);
-			return SnoPower.WeaponDamageMultipliersByRune[num];
+			int runeIndex = ((Rune != byte.MaxValue) ? (Rune + 1) : 0);
+			return SnoPower.WeaponDamageMultipliersByRune[runeIndex];
 		}
 	}
 
@@ -73,17 +73,17 @@ public class Skill
 			if (SnoPower.DotSecondsByRune == null) {
 				return 0f;
 			}
-			int num = ((Rune != byte.MaxValue) ? (Rune + 1) : 0);
-			return SnoPower.DotSecondsByRune[num];
+			int runeIndex = ((Rune != byte.MaxValue) ? (Rune + 1) : 0);
+			return SnoPower.DotSecondsByRune[runeIndex];
 		}
 	}
 
 	public float DamageBonus
 	{
 		get {
-			player.dictionary_5.TryGetValue(SnoPower.Sno, out var value);
-			if (SnoPower.SynergyPower != null && player.dictionary_5.TryGetValue(SnoPower.Sno, out var value2)) {
-				return value + value2;
+			player.PowerDamageBonus.TryGetValue(SnoPower.Sno, out var value);
+			if (SnoPower.SynergyPower != null && player.PowerDamageBonus.TryGetValue(SnoPower.Sno, out var synergyBonus)) {
+				return value + synergyBonus;
 			}
 			return value;
 		}
@@ -98,8 +98,8 @@ public class Skill
 	public int Charges
 	{
 		get {
-			player.class112_0.TryGetValue(SnoPower.Sno, out var gparam_);
-			return gparam_;
+			player.SkillCharges.TryGetValue(SnoPower.Sno, out var charges);
+			return charges;
 		}
 	}
 
@@ -109,8 +109,8 @@ public class Skill
 			if (SnoPower.ResourceCostsByRune == null) {
 				return 0f;
 			}
-			int num = ((Rune != byte.MaxValue) ? (Rune + 1) : 0);
-			return SnoPower.ResourceCostsByRune[num];
+			int runeIndex = ((Rune != byte.MaxValue) ? (Rune + 1) : 0);
+			return SnoPower.ResourceCostsByRune[runeIndex];
 		}
 	}
 
@@ -123,8 +123,8 @@ public class Skill
 		this.Rune = rune;
 		this.Key = actionKey;
 		if (SnoPower.ElementalDamageTypesByRune != null) {
-			int num = ((Rune != byte.MaxValue) ? (Rune + 1) : 0);
-			this.ElementalType = SnoPower.ElementalDamageTypesByRune[num];
+			int runeIndex = ((Rune != byte.MaxValue) ? (Rune + 1) : 0);
+			this.ElementalType = SnoPower.ElementalDamageTypesByRune[runeIndex];
 		}
 
 		if (this.Key is >= ActionKey.Skill1 and <= ActionKey.Skill4) {
@@ -159,41 +159,41 @@ public class Skill
 		if ((SnoPower.Sno == 375088 || SnoPower.Sno == 375049 || SnoPower.Sno == 373143 || SnoPower.Sno == 375082) && Player.Powers.UsedMonkPowers.ChantOfResonance != null) {
 			baseRequirement *= 0.5f;
 		}
-		float num = 0f;
-		float num2 = 0f;
+		float damageTypeCostReduction = 0f;
+		float resourceCostReduction = 0f;
 		int elementalType = ElementalType;
 		if (elementalType != -1) {
-			num = player.float_4[elementalType];
-			num2 = player.float_5[elementalType];
+			damageTypeCostReduction = player.DamageTypeCostReduction[elementalType];
+			resourceCostReduction = player.ResourceCostReductionTotal[elementalType];
 		}
-		float num3 = 0f;
+		float flatReduction = 0f;
 		if (Player.Powers.BuffIsActive(74499u, 3)) {
-			num3 += 3f;
+			flatReduction += 3f;
 		}
-		float num4 = 0f;
+		float percentReduction = 0f;
 		if (SnoPower.Sno == 353492 && Player.Powers.BuffIsActive(318885u)) {
-			num4 = 1f - 0.6f * (1f - num4);
+			percentReduction = 1f - 0.6f * (1f - percentReduction);
 		}
 		if (Player.Powers.BuffIsActive(Core.Controller.Sno.SnoPowers.WitchDoctor_Passive_PierceTheVeil.Sno)) {
-			num4 = 1f - 1.3f * (1f - num4);
+			percentReduction = 1f - 1.3f * (1f - percentReduction);
 		}
 		if (Player.Powers.BuffIsActive(Core.Controller.Sno.SnoPowers.WitchDoctor_Passive_BloodRitual.Sno)) {
-			num4 = 1f - 0.8f * (1f - num4);
+			percentReduction = 1f - 0.8f * (1f - percentReduction);
 		}
 		Buff? buff = Player.Powers.GetBuff(Core.Controller.Sno.SnoPowers.Necromancer_Devour.Sno);
 		if (buff != null && buff.Active && buff != null && buff.IconCounts[2] > 0) {
-			num4 = 1f - (1f - (float)buff.IconCounts[2] * 0.02f) * (1f - num4);
+			percentReduction = 1f - (1f - (float)buff.IconCounts[2] * 0.02f) * (1f - percentReduction);
 		}
 		if (Player.Powers.BuffIsActive(Core.Controller.Sno.SnoPowers.Necromancer_LandOfTheDead.Sno, 3)) {
-			num4 = 1f;
+			percentReduction = 1f;
 		}
-		player.dictionary_3.TryGetValue(SnoPower.Sno, out var value);
-		return baseRequirement * (1f - num) * (1f - num2) * (1f - num4) - (float)value - num3;
+		player.PowerResourceReduction.TryGetValue(SnoPower.Sno, out var value);
+		return baseRequirement * (1f - damageTypeCostReduction) * (1f - resourceCostReduction) * (1f - percentReduction) - (float)value - flatReduction;
 	}
 
 	public float CalculateCooldown(float baseCooldown)
 	{
-		player.dictionary_4.TryGetValue(SnoPower.Sno, out var value);
+		player.PowerCooldownReductionPercent.TryGetValue(SnoPower.Sno, out var value);
 		return baseCooldown * (1f - player.Stats.CooldownReduction) - (float)value;
 	}
 }

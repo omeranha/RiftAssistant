@@ -13,423 +13,423 @@ internal partial class ActorCollector
 		if (CoreCollector.IsLoading) {
 			return;
 		}
-		List<Skill> list = player.SkillSlots.Where((Skill skill) => skill != null).Concat(new Skill[1] { player.Powers.HealthPotionSkill as Skill }).ToList();
+		List<Skill> trackedSkills = player.SkillSlots.Where((Skill cooldownStartSkill) => cooldownStartSkill != null).Concat(new Skill[1] { player.Powers.HealthPotionSkill as Skill }).ToList();
 		player.skills.Clear();
-		foreach (Skill item2 in list) {
-			if (item2.IsOnCooldown) {
-				player.skills.Add(item2);
+		foreach (Skill cooldownStartSkill in trackedSkills) {
+			if (cooldownStartSkill.IsOnCooldown) {
+				player.skills.Add(cooldownStartSkill);
 			}
-			item2.IsOnCooldown = false;
-			item2.CooldownStartTick = 0;
-			item2.CooldownFinishTick = 0;
+			cooldownStartSkill.IsOnCooldown = false;
+			cooldownStartSkill.CooldownStartTick = 0;
+			cooldownStartSkill.CooldownFinishTick = 0;
 		}
 		foreach (Buff value in player.powerSno2buff.Values) {
 			(value as Buff).Active = false;
 		}
 		player.ParagonPointsAvailableTotal = 0;
 		Array.Clear(player.ParagonPointsAvailable, 0, player.ParagonPointsAvailable.Length);
-		player.int_13 = 0;
-		player.bool_17 = false;
+		player.CorpseResurrectionCharges = 0;
+		player.CorpseResurrectionDisabled = false;
 		player.ResetStats();
-		float num = 0f;
-		float num2 = 0f;
-		float num3 = 0f;
-		float num4 = 0f;
-		long num5 = 0L;
-		long? num6 = null;
-		uint num7 = 0u;
-		uint num8 = 0u;
-		bool flag = false;
-		float num9 = 0f;
-		bool bool_ = false;
-		int num10 = 0;
+		float critBonusUncapped = 0f;
+		float critBonusCapped = 0f;
+		float damageBonusMin = 0f;
+		float damageDelta = 0f;
+		long paragonExpNextHigh = 0L;
+		long? paragonExpNextLow = null;
+		uint restExperienceHigh = 0u;
+		uint restExperienceLow = 0u;
+		bool hasDamageShield = false;
+		float experienceBonusScalar = 0f;
+		bool buffCreated = false;
+		int deathCount = 0;
 		player.SkillOverrideActive = false;
-		bool flag2 = false;
+		bool paragonLevelRead = false;
 		int count = player.attributeEntries.Count;
-		for (int num11 = 0; num11 < count; num11++) {
-			r_AttributeEntry r_AttributeEntry2 = player.attributeEntries[num11];
+		for (int entryIndex = 0; entryIndex < count; entryIndex++) {
+			r_AttributeEntry entry = player.attributeEntries[entryIndex];
 			try {
-				int num12 = (int)(r_AttributeEntry2.uint_0 & 0xFFF);
-				if (num12 <= 0 || num12 >= SnoData.Attributes.ByIndex.Count) {
+				int attributeIndex = (int)(entry.Id & 0xFFF);
+				if (attributeIndex <= 0 || attributeIndex >= SnoData.Attributes.ByIndex.Count) {
 					continue;
 				}
-				uint num13 = r_AttributeEntry2.uint_0 >> 12;
-				AcdAttribute acdAttribute = SnoData.Attributes.ByIndex[num12];
-				int num14 = r_AttributeEntry2.quantity;
-				float num15 = ((acdAttribute.ValueType == AttributeValueType._float) ? (*(float*)(&num14)) : ((float)num14));
-				if (float.IsNaN(num15)) {
-					num15 = 0f;
+				uint modifier = entry.Id >> 12;
+				AcdAttribute acdAttribute = SnoData.Attributes.ByIndex[attributeIndex];
+				int rawValue = entry.quantity;
+				float value = ((acdAttribute.ValueType == AttributeValueType._float) ? (*(float*)(&rawValue)) : ((float)rawValue));
+				if (float.IsNaN(value)) {
+					value = 0f;
 				}
 				switch (acdAttribute.Code) {
 					case "Buff_Icon_End_Tick9":
-						SetBuffTimeLeft(player, num13, num14, 9, ref bool_);
+						SetBuffTimeLeft(player, modifier, rawValue, 9, ref buffCreated);
 						break;
 					case "Gold_PickUp_Radius":
-						player.Stats.PickupRange = (float)Math.Floor(5.5f + num15);
+						player.Stats.PickupRange = (float)Math.Floor(5.5f + value);
 						break;
 					case "Buff_Icon_End_Tick8":
-						SetBuffTimeLeft(player, num13, num14, 8, ref bool_);
+						SetBuffTimeLeft(player, modifier, rawValue, 8, ref buffCreated);
 						break;
 					case "Strength_Total":
-						player.Stats.Strength = (float)Math.Floor(num15);
+						player.Stats.Strength = (float)Math.Floor(value);
 						break;
 					case "Damage_Dealt_Percent_Bonus":
-						player.Offense.ElementalDamageBonus[num13] = num15;
-						if (num15 > player.Offense.HighestElementalDamageBonus) {
-							player.Offense.HighestElementalDamageBonus = num15;
+						player.Offense.ElementalDamageBonus[modifier] = value;
+						if (value > player.Offense.HighestElementalDamageBonus) {
+							player.Offense.HighestElementalDamageBonus = value;
 						}
 						break;
 					case "Health_Globe_Bonus_Health":
-						player.Defense.GlobeBonusHealth = (float)Math.Round(num15, 0);
+						player.Defense.GlobeBonusHealth = (float)Math.Round(value, 0);
 						break;
 					case "Alt_Experience_Next_Hi":
-						num5 = (uint)num14;
+						paragonExpNextHigh = (uint)rawValue;
 						break;
 					case "Rest_Experience_Lo":
-						num8 = (uint)num14;
+						restExperienceLow = (uint)rawValue;
 						break;
 					case "Highest_Hero_Solo_Rift_Level":
-						player.HighestHeroSoloRiftLevel = num14;
+						player.HighestHeroSoloRiftLevel = rawValue;
 						break;
 					case "Gold_Find_Total":
-						player.Stats.GoldFind = (float)Math.Round(num15 * 100f, 0);
+						player.Stats.GoldFind = (float)Math.Round(value * 100f, 0);
 						break;
 					case "Skill_Override_Active":
-						player.SkillOverrideActive = num14 == 1;
+						player.SkillOverrideActive = rawValue == 1;
 						break;
 					case "Damage_Percent_Reduction_From_Elites":
-						player.Defense.DRElite = num15;
+						player.Defense.DRElite = value;
 						break;
 					case "Buff_Icon_Count30":
-						SetBuffIconCount(player, num13, num14, 30, ref bool_);
+						SetBuffIconCount(player, modifier, rawValue, 30, ref buffCreated);
 						break;
 					case "Buff_Icon_Count31":
-						SetBuffIconCount(player, num13, num14, 31, ref bool_);
+						SetBuffIconCount(player, modifier, rawValue, 31, ref buffCreated);
 						break;
 					case "Highest_Solo_Rift_Level":
-						player.HighestSoloRiftLevel = num14;
+						player.HighestSoloRiftLevel = rawValue;
 						break;
 					case "Buff_Icon_Count19":
-						SetBuffIconCount(player, num13, num14, 19, ref bool_);
+						SetBuffIconCount(player, modifier, rawValue, 19, ref buffCreated);
 						break;
 					case "Looping_Animation_Start_Time":
-						player.LoopingAnimationStartTick = num14;
+						player.LoopingAnimationStartTick = rawValue;
 						break;
 					case "Armor_Total":
-						player.Defense.Armor = (float)Math.Floor(num15);
+						player.Defense.Armor = (float)Math.Floor(value);
 						break;
 					case "Resource_Cost_Reduction_Percent_Total":
-						player.float_5[num13] = num15;
+						player.ResourceCostReductionTotal[modifier] = value;
 						break;
 					case "Buff_Icon_Count18":
-						SetBuffIconCount(player, num13, num14, 18, ref bool_);
+						SetBuffIconCount(player, modifier, rawValue, 18, ref buffCreated);
 						break;
 					case "Resistance_Total":
-						switch (num13) {
+						switch (modifier) {
 							case 0u:
-								player.Defense.ResPhysical = num15;
+								player.Defense.ResPhysical = value;
 								break;
 							case 1u:
-								player.Defense.ResFire = num15;
+								player.Defense.ResFire = value;
 								break;
 							case 2u:
-								player.Defense.ResLightning = num15;
+								player.Defense.ResLightning = value;
 								break;
 							case 3u:
-								player.Defense.ResCold = num15;
+								player.Defense.ResCold = value;
 								break;
 							case 4u:
-								player.Defense.ResPoison = num15;
+								player.Defense.ResPoison = value;
 								break;
 							case 5u:
-								player.Defense.ResArcane = num15;
+								player.Defense.ResArcane = value;
 								break;
 						}
-						if (num13 <= 5 && (player.Defense.ResLowest == 0f || num15 < player.Defense.ResLowest)) {
-							player.Defense.ResLowest = num15;
+						if (modifier <= 5 && (player.Defense.ResLowest == 0f || value < player.Defense.ResLowest)) {
+							player.Defense.ResLowest = value;
 						}
 						break;
 					case "Paragon_Bonus":
-						player.class112_2[num13] = num14;
+						player.ParagonBonuses[modifier] = rawValue;
 						break;
 					case "CrowdControl_Reduction":
-						player.Defense.CCReduction = (float)Math.Round(num15 * 100f, 0);
+						player.Defense.CCReduction = (float)Math.Round(value * 100f, 0);
 						break;
 					case "Damage_Bonus_Min":
-						num3 = num15;
+						damageBonusMin = value;
 						break;
 					case "Buff_Icon_Count12":
-						SetBuffIconCount(player, num13, num14, 12, ref bool_);
+						SetBuffIconCount(player, modifier, rawValue, 12, ref buffCreated);
 						break;
 					case "Buff_Icon_Count13":
-						SetBuffIconCount(player, num13, num14, 13, ref bool_);
+						SetBuffIconCount(player, modifier, rawValue, 13, ref buffCreated);
 						break;
 					case "Dexterity_Total":
-						player.Stats.Dexterity = (float)Math.Floor(num15);
+						player.Stats.Dexterity = (float)Math.Floor(value);
 						break;
 					case "Hitpoints_On_Kill":
-						player.Defense.LifeOnKill = (float)Math.Floor(num15);
+						player.Defense.LifeOnKill = (float)Math.Floor(value);
 						break;
 					case "Buff_Icon_Count11":
-						SetBuffIconCount(player, num13, num14, 11, ref bool_);
+						SetBuffIconCount(player, modifier, rawValue, 11, ref buffCreated);
 						break;
 					case "Buff_Icon_Count28":
-						SetBuffIconCount(player, num13, num14, 28, ref bool_);
+						SetBuffIconCount(player, modifier, rawValue, 28, ref buffCreated);
 						break;
 					case "Buff_Icon_Count26":
-						SetBuffIconCount(player, num13, num14, 26, ref bool_);
+						SetBuffIconCount(player, modifier, rawValue, 26, ref buffCreated);
 						break;
 					case "Buff_Icon_Count10":
-						SetBuffIconCount(player, num13, num14, 10, ref bool_);
+						SetBuffIconCount(player, modifier, rawValue, 10, ref buffCreated);
 						break;
 					case "Buff_Icon_Count29":
-						SetBuffIconCount(player, num13, num14, 29, ref bool_);
+						SetBuffIconCount(player, modifier, rawValue, 29, ref buffCreated);
 						break;
 					case "Buff_Icon_Count16":
-						SetBuffIconCount(player, num13, num14, 16, ref bool_);
+						SetBuffIconCount(player, modifier, rawValue, 16, ref buffCreated);
 						break;
 					case "Buff_Icon_Count27":
-						SetBuffIconCount(player, num13, num14, 27, ref bool_);
+						SetBuffIconCount(player, modifier, rawValue, 27, ref buffCreated);
 						break;
 					case "Buff_Icon_Count17":
-						SetBuffIconCount(player, num13, num14, 17, ref bool_);
+						SetBuffIconCount(player, modifier, rawValue, 17, ref buffCreated);
 						break;
 					case "Buff_Icon_Count25":
-						SetBuffIconCount(player, num13, num14, 25, ref bool_);
+						SetBuffIconCount(player, modifier, rawValue, 25, ref buffCreated);
 						break;
 					case "Buff_Icon_Count15":
-						SetBuffIconCount(player, num13, num14, 15, ref bool_);
+						SetBuffIconCount(player, modifier, rawValue, 15, ref buffCreated);
 						break;
 					case "Buff_Icon_Count24":
-						SetBuffIconCount(player, num13, num14, 24, ref bool_);
+						SetBuffIconCount(player, modifier, rawValue, 24, ref buffCreated);
 						break;
 					case "Buff_Icon_Count22":
-						SetBuffIconCount(player, num13, num14, 22, ref bool_);
+						SetBuffIconCount(player, modifier, rawValue, 22, ref buffCreated);
 						break;
 					case "Buff_Icon_Count14":
-						SetBuffIconCount(player, num13, num14, 14, ref bool_);
+						SetBuffIconCount(player, modifier, rawValue, 14, ref buffCreated);
 						break;
 					case "Experience_Bonus_No_Penalty":
-						player.Stats.ExpOnKillNoPenalty = (float)Math.Round(num15, 0);
+						player.Stats.ExpOnKillNoPenalty = (float)Math.Round(value, 0);
 						break;
 					case "Buff_Icon_Count21":
-						SetBuffIconCount(player, num13, num14, 21, ref bool_);
+						SetBuffIconCount(player, modifier, rawValue, 21, ref buffCreated);
 						break;
 					case "Buff_Icon_Count20":
-						SetBuffIconCount(player, num13, num14, 20, ref bool_);
+						SetBuffIconCount(player, modifier, rawValue, 20, ref buffCreated);
 						break;
 					case "Buff_Icon_Count23":
-						SetBuffIconCount(player, num13, num14, 23, ref bool_);
+						SetBuffIconCount(player, modifier, rawValue, 23, ref buffCreated);
 						break;
 					case "Vitality_Total":
-						player.Stats.Vitality = (float)Math.Floor(num15);
+						player.Stats.Vitality = (float)Math.Floor(value);
 						break;
 					case "Hitpoints_Max_Total":
-						if (num15 >= 0f && player.Defense.HealthMax != num15) {
-							player.Defense.HealthMax = num15;
+						if (value >= 0f && player.Defense.HealthMax != value) {
+							player.Defense.HealthMax = value;
 						}
 						break;
 					case "Hitpoints_Cur":
-						if (num15 >= 0f) {
-							player.Defense.HealthCur = num15;
+						if (value >= 0f) {
+							player.Defense.HealthCur = value;
 						}
 						break;
 					case "Damage_Percent_Bonus_Vs_Elites":
-						player.Offense.BonusToElitesBase = num15;
+						player.Offense.BonusToElitesBase = value;
 						break;
 					case "DualWield_Hand_Next":
-						player.Offense.MainHandIsActive = num14 == 1;
+						player.Offense.MainHandIsActive = rawValue == 1;
 						break;
 					case "Level":
-						player.CurrentLevelNormal = (uint)num14;
+						player.CurrentLevelNormal = (uint)rawValue;
 						break;
 					case "Damage_Weapon_Delta_Total_MainHand":
-						if (num13 == 0) {
-							player.Offense.WeaponDamageAddPhysicalMainHand = num15;
+						if (modifier == 0) {
+							player.Offense.WeaponDamageAddPhysicalMainHand = value;
 						} else {
-							player.Offense.WeaponDamageAddElementalMainHand += num15;
+							player.Offense.WeaponDamageAddElementalMainHand += value;
 						}
 						break;
 					case "Crit_Damage_Percent":
-						player.Offense.CritDamage += (float)Math.Round(num15 * 100f, 0);
+						player.Offense.CritDamage += (float)Math.Round(value * 100f, 0);
 						break;
 					case "In_Combat":
-						player.InCombat = num14 == 1;
+						player.InCombat = rawValue == 1;
 						break;
 					case "Death_Count":
-						num10 = num14;
+						deathCount = rawValue;
 						break;
 					case "Hitpoints_Max_Percent_Bonus_Item":
-						player.Defense.LifeBonus = (float)Math.Round(num15 * 100f, 0);
+						player.Defense.LifeBonus = (float)Math.Round(value * 100f, 0);
 						break;
 
 					case "Alt_Level":
-						player.CurrentLevelParagon = (uint)num14;
-						flag2 = true;
+						player.CurrentLevelParagon = (uint)rawValue;
+						paragonLevelRead = true;
 						break;
 
 					case "Power_Cooldown_Start":
-						if (num14 > 0) {
-							SnoPower? bySno3 = SnoData.Powers.GetBySno(num13);
+						if (rawValue > 0) {
+							SnoPower? cooldownStartPower = SnoData.Powers.GetBySno(modifier);
 
-							if (bySno3 != null && player.Powers.GetUsedSkill(bySno3) is Skill skill) {
-								skill.CooldownStartTick = num14;
+							if (cooldownStartPower != null && player.Powers.GetUsedSkill(cooldownStartPower) is Skill cooldownStartSkill) {
+								cooldownStartSkill.CooldownStartTick = rawValue;
 							}
 						}
 						break;
 
 					case "Looping_Animation_End_Time":
-						player.LoopingAnimationEndTick = num14;
+						player.LoopingAnimationEndTick = rawValue;
 						break;
 
 					case "Corpse_Resurrection_Charges":
-						player.int_13 = num14;
+						player.CorpseResurrectionCharges = rawValue;
 						break;
 
 					case "Power_Damage_Percent_Bonus":
-						player.dictionary_5[num13] = num15;
+						player.PowerDamageBonus[modifier] = value;
 						break;
 
 					case "Attacks_Per_Second_Percent_Subtotal":
-						player.Offense.AttackSpeedPercent = num15 - 1f;
+						player.Offense.AttackSpeedPercent = value - 1f;
 						break;
 
 					case "Resource_Cost_Reduction_Percent_All":
-						player.Stats.ResourceCostReduction = num15;
+						player.Stats.ResourceCostReduction = value;
 						break;
 
 					case "Buff_Icon_Start_Tick19":
-						SetBuffTimeElapsed(player, num13, num14, 19, ref bool_);
+						SetBuffTimeElapsed(player, modifier, rawValue, 19, ref buffCreated);
 						break;
 
 					case "Damage_Percent_All_From_Skills":
-						player.Offense.WeaponDamageIncreasedBySkills = num15;
+						player.Offense.WeaponDamageIncreasedBySkills = value;
 						break;
 
 					case "Buff_Icon_Start_Tick18":
-						SetBuffTimeElapsed(player, num13, num14, 18, ref bool_);
+						SetBuffTimeElapsed(player, modifier, rawValue, 18, ref buffCreated);
 						break;
 
 					case "Buff_Icon_Start_Tick10":
-						SetBuffTimeElapsed(player, num13, num14, 10, ref bool_);
+						SetBuffTimeElapsed(player, modifier, rawValue, 10, ref buffCreated);
 						break;
 
 					case "Damage_Percent_Reduction_From_Ranged":
-						player.Defense.DRRanged = num15;
+						player.Defense.DRRanged = value;
 						break;
 
 					case "Summoner_ID":
-						player.SummonerId = (uint)num14;
+						player.SummonerId = (uint)rawValue;
 						break;
 
 					case "Damage_Min":
-						player.Offense.DamageMin = num15;
+						player.Offense.DamageMin = value;
 						break;
 
 					case "Movement_Scalar_Uncapped_Bonus":
-						player.Stats.MoveSpeedBonus = (float)Math.Round((num15 - 1f) * 100f, 1);
+						player.Stats.MoveSpeedBonus = (float)Math.Round((value - 1f) * 100f, 1);
 						break;
 
 					case "Buff_Icon_Start_Tick11":
-						SetBuffTimeElapsed(player, num13, num14, 11, ref bool_);
+						SetBuffTimeElapsed(player, modifier, rawValue, 11, ref buffCreated);
 						break;
 
 					case "Buff_Icon_Count8":
-						SetBuffIconCount(player, num13, num14, 8, ref bool_);
+						SetBuffIconCount(player, modifier, rawValue, 8, ref buffCreated);
 						break;
 
 					case "Buff_Icon_Start_Tick13":
-						SetBuffTimeElapsed(player, num13, num14, 13, ref bool_);
+						SetBuffTimeElapsed(player, modifier, rawValue, 13, ref buffCreated);
 						break;
 
 					case "Buff_Icon_Start_Tick12":
-						SetBuffTimeElapsed(player, num13, num14, 12, ref bool_);
+						SetBuffTimeElapsed(player, modifier, rawValue, 12, ref buffCreated);
 						break;
 
 					case "Buff_Icon_Start_Tick15":
-						SetBuffTimeElapsed(player, num13, num14, 15, ref bool_);
+						SetBuffTimeElapsed(player, modifier, rawValue, 15, ref buffCreated);
 						break;
 
 					case "Buff_Icon_Count9":
-						SetBuffIconCount(player, num13, num14, 9, ref bool_);
+						SetBuffIconCount(player, modifier, rawValue, 9, ref buffCreated);
 						break;
 
 					case "Buff_Icon_Start_Tick14":
-						SetBuffTimeElapsed(player, num13, num14, 14, ref bool_);
+						SetBuffTimeElapsed(player, modifier, rawValue, 14, ref buffCreated);
 						break;
 
 					case "Buff_Icon_Start_Tick16":
-						SetBuffTimeElapsed(player, num13, num14, 16, ref bool_);
+						SetBuffTimeElapsed(player, modifier, rawValue, 16, ref buffCreated);
 						break;
 
 					case "Attacks_Per_Second_Item_Total_OffHand":
-						player.Offense.WeaponSpeedOffHand = num15;
+						player.Offense.WeaponSpeedOffHand = value;
 						break;
 
 					case "Skill_Override":
-						if (num13 <= 5) {
-							Skill skill2 = player.SkillSlots[num13];
+						if (modifier <= 5) {
+							Skill overriddenSkill = player.SkillSlots[modifier];
 
-							if (skill2 != null) {
-								skill2.OverrideSnoPower = ((num14 != -1)
-									? SnoData.Powers.GetBySno((uint)num14)
+							if (overriddenSkill != null) {
+								overriddenSkill.OverrideSnoPower = ((rawValue != -1)
+									? SnoData.Powers.GetBySno((uint)rawValue)
 									: null);
 							}
 						}
 						break;
 
 					case "Buff_Icon_Count0":
-						SetBuffIconCount(player, num13, num14, 0, ref bool_);
+						SetBuffIconCount(player, modifier, rawValue, 0, ref buffCreated);
 						break;
 					case "Resource_Regen_Total":
-						num15 = (float)Math.Round(num15, 2);
-						switch (num13) {
+						value = (float)Math.Round(value, 2);
+						switch (modifier) {
 							case 0u:
 								if (player.HeroClassDefinition == SnoData.Classes.ClassWitchDoctor) {
-									player.Stats.ResourceRegMana = num15;
-									player.Stats.ResourceRegPri = num15;
+									player.Stats.ResourceRegMana = value;
+									player.Stats.ResourceRegPri = value;
 								}
 								break;
 							case 1u:
 								if (player.HeroClassDefinition == SnoData.Classes.ClassWizard) {
-									player.Stats.ResourceRegArcane = num15;
-									player.Stats.ResourceRegPri = num15;
+									player.Stats.ResourceRegArcane = value;
+									player.Stats.ResourceRegPri = value;
 								}
 								break;
 							case 2u:
 								if (player.HeroClassDefinition == SnoData.Classes.ClassBarbarian) {
-									player.Stats.ResourceRegFury = num15;
-									player.Stats.ResourceRegPri = num15;
+									player.Stats.ResourceRegFury = value;
+									player.Stats.ResourceRegPri = value;
 								}
 								break;
 							case 3u:
 								if (player.HeroClassDefinition == SnoData.Classes.ClassMonk) {
-									player.Stats.ResourceRegSpirit = num15;
-									player.Stats.ResourceRegPri = num15;
+									player.Stats.ResourceRegSpirit = value;
+									player.Stats.ResourceRegPri = value;
 								}
 								break;
 							case 5u:
 								if (player.HeroClassDefinition == SnoData.Classes.ClassDemonHunter) {
-									player.Stats.ResourceRegHatred = num15;
-									player.Stats.ResourceRegPri = num15;
+									player.Stats.ResourceRegHatred = value;
+									player.Stats.ResourceRegPri = value;
 								}
 								break;
 							case 6u:
 								if (player.HeroClassDefinition == SnoData.Classes.ClassDemonHunter) {
-									player.Stats.ResourceRegDiscipline = num15;
-									player.Stats.ResourceRegSec = num15;
+									player.Stats.ResourceRegDiscipline = value;
+									player.Stats.ResourceRegSec = value;
 								}
 								break;
 							case 7u:
 								if (player.HeroClassDefinition == SnoData.Classes.ClassCrusader) {
-									player.Stats.ResourceRegWrath = num15;
-									player.Stats.ResourceRegPri = num15;
+									player.Stats.ResourceRegWrath = value;
+									player.Stats.ResourceRegPri = value;
 								}
 								break;
 							case 8u:
 								if (player.HeroClassDefinition == SnoData.Classes.ClassNecromancer) {
-									player.Stats.ResourceRegEssence = num15;
-									player.Stats.ResourceRegPri = num15;
+									player.Stats.ResourceRegEssence = value;
+									player.Stats.ResourceRegPri = value;
 								}
 								break;
 							case 4u:
@@ -437,197 +437,197 @@ internal partial class ActorCollector
 						}
 						break;
 					case "Buff_Icon_Start_Tick17":
-						SetBuffTimeElapsed(player, num13, num14, 17, ref bool_);
+						SetBuffTimeElapsed(player, modifier, rawValue, 17, ref buffCreated);
 						break;
 
 					case "Buff_Icon_Count2":
-						SetBuffIconCount(player, num13, num14, 2, ref bool_);
+						SetBuffIconCount(player, modifier, rawValue, 2, ref buffCreated);
 						break;
 
 					case "Skill_From_Item":
-						if (num14 == 1) {
-							SnoPower? bySno2 = SnoData.Powers.GetBySno(num13);
+						if (rawValue == 1) {
+							SnoPower? itemSkillPower = SnoData.Powers.GetBySno(modifier);
 
-							if (bySno2 != null) {
-								player.UsedPassives.Add(bySno2);
+							if (itemSkillPower != null) {
+								player.UsedPassives.Add(itemSkillPower);
 							}
 						}
 						break;
 
 					case "Buff_Icon_Count1":
-						SetBuffIconCount(player, num13, num14, 1, ref bool_);
+						SetBuffIconCount(player, modifier, rawValue, 1, ref buffCreated);
 						break;
 
 					case "Buff_Icon_Count5":
-						SetBuffIconCount(player, num13, num14, 5, ref bool_);
+						SetBuffIconCount(player, modifier, rawValue, 5, ref buffCreated);
 						break;
 
 					case "Buff_Icon_Count4":
-						SetBuffIconCount(player, num13, num14, 4, ref bool_);
+						SetBuffIconCount(player, modifier, rawValue, 4, ref buffCreated);
 						break;
 
 					case "Buff_Icon_Count3":
-						SetBuffIconCount(player, num13, num14, 3, ref bool_);
+						SetBuffIconCount(player, modifier, rawValue, 3, ref buffCreated);
 						break;
 
 					case "Rest_Experience_Bonus_Percent":
-						player.BonusPoolPercent = num15 * 100f;
+						player.BonusPoolPercent = value * 100f;
 						break;
 
 					case "Buff_Icon_Count7":
-						SetBuffIconCount(player, num13, num14, 7, ref bool_);
+						SetBuffIconCount(player, modifier, rawValue, 7, ref buffCreated);
 						break;
 
 					case "Buff_Icon_Count6":
-						SetBuffIconCount(player, num13, num14, 6, ref bool_);
+						SetBuffIconCount(player, modifier, rawValue, 6, ref buffCreated);
 						break;
 
 					case "Crit_Percent_Bonus_Capped":
-						num2 = num15;
+						critBonusCapped = value;
 						break;
 
 					case "Experience_Next_Lo":
 						break;
 
 					case "Paragon_Bonus_Points_Available":
-						if (num13 < 4) {
-							player.ParagonPointsAvailable[num13] = num14;
-							player.ParagonPointsAvailableTotal += num14;
+						if (modifier < 4) {
+							player.ParagonPointsAvailable[modifier] = rawValue;
+							player.ParagonPointsAvailableTotal += rawValue;
 						}
 						break;
 
 					case "Buff_Icon_Start_Tick9":
-						SetBuffTimeElapsed(player, num13, num14, 9, ref bool_);
+						SetBuffTimeElapsed(player, modifier, rawValue, 9, ref buffCreated);
 						break;
 
 					case "Stunned":
-						player.Powers.Stunned = num14 == 1;
+						player.Powers.Stunned = rawValue == 1;
 						break;
 
 					case "Damage_Weapon_Min_Total_MainHand":
-						if (num13 == 0) {
-							player.Offense.WeaponDamageMinPhysicalMainHand += num15;
+						if (modifier == 0) {
+							player.Offense.WeaponDamageMinPhysicalMainHand += value;
 						} else {
-							player.Offense.WeaponDamageMinElementalMainHand += num15;
+							player.Offense.WeaponDamageMinElementalMainHand += value;
 						}
 						break;
 
 					case "Damage_Percent_Reduction_From_Type":
-						if (num13 <= 5) {
-							player.Defense.DamageReductionFromType[num13] = num15;
+						if (modifier <= 5) {
+							player.Defense.DamageReductionFromType[modifier] = value;
 						}
 						break;
 
 					case "Frozen":
-						player.Powers.Frozen = num14 == 1;
+						player.Powers.Frozen = rawValue == 1;
 						break;
 
 					case "Buff_Icon_Start_Tick8":
-						SetBuffTimeElapsed(player, num13, num14, 8, ref bool_);
+						SetBuffTimeElapsed(player, modifier, rawValue, 8, ref buffCreated);
 						break;
 
 					case "Buff_Icon_Start_Tick3":
-						SetBuffTimeElapsed(player, num13, num14, 3, ref bool_);
+						SetBuffTimeElapsed(player, modifier, rawValue, 3, ref buffCreated);
 						break;
 
 					case "Buff_Icon_Start_Tick0":
-						SetBuffTimeElapsed(player, num13, num14, 0, ref bool_);
+						SetBuffTimeElapsed(player, modifier, rawValue, 0, ref buffCreated);
 						break;
 
 					case "Buff_Icon_Start_Tick1":
-						SetBuffTimeElapsed(player, num13, num14, 1, ref bool_);
+						SetBuffTimeElapsed(player, modifier, rawValue, 1, ref buffCreated);
 						break;
 
 					case "Buff_Icon_Start_Tick5":
-						SetBuffTimeElapsed(player, num13, num14, 5, ref bool_);
+						SetBuffTimeElapsed(player, modifier, rawValue, 5, ref buffCreated);
 						break;
 
 					case "Movement_Scalar_Total":
-						player.Stats.MoveSpeed = (float)Math.Round((num15 - 1f) * 100f, 1);
+						player.Stats.MoveSpeed = (float)Math.Round((value - 1f) * 100f, 1);
 						break;
 
 					case "Buff_Icon_Start_Tick2":
-						SetBuffTimeElapsed(player, num13, num14, 2, ref bool_);
+						SetBuffTimeElapsed(player, modifier, rawValue, 2, ref buffCreated);
 						break;
 
 					case "Experience_Next_Hi":
 						break;
 
 					case "Buff_Icon_Start_Tick4":
-						SetBuffTimeElapsed(player, num13, num14, 4, ref bool_);
+						SetBuffTimeElapsed(player, modifier, rawValue, 4, ref buffCreated);
 						break;
 
 					case "Thorns_Fixed":
-						player.Defense.Thorns = (float)Math.Round(num15, 0);
+						player.Defense.Thorns = (float)Math.Round(value, 0);
 						break;
 
 					case "Buff_Icon_Start_Tick6":
-						SetBuffTimeElapsed(player, num13, num14, 6, ref bool_);
+						SetBuffTimeElapsed(player, modifier, rawValue, 6, ref buffCreated);
 						break;
 
 					case "Buff_Icon_Start_Tick7":
-						SetBuffTimeElapsed(player, num13, num14, 7, ref bool_);
+						SetBuffTimeElapsed(player, modifier, rawValue, 7, ref buffCreated);
 						break;
 
 					case "Crit_Percent_Bonus_Uncapped":
-						num = num15;
+						critBonusUncapped = value;
 						break;
 
 					case "Level_Cap":
-						player.CurrentLevelNormalCap = (uint)num14;
+						player.CurrentLevelNormalCap = (uint)rawValue;
 						break;
 
 					case "Damage_Shield":
-						flag = num14 == 1;
+						hasDamageShield = rawValue == 1;
 						break;
 					case "Resource_Cur":
-						switch (num13) {
+						switch (modifier) {
 							case 0u:
 								if (player.HeroClassDefinition == SnoData.Classes.ClassWitchDoctor) {
-									player.Stats.ResourceCurMana = num15;
-									player.Stats.ResourceCurPri = num15;
+									player.Stats.ResourceCurMana = value;
+									player.Stats.ResourceCurPri = value;
 								}
 								break;
 							case 1u:
 								if (player.HeroClassDefinition == SnoData.Classes.ClassWizard) {
-									player.Stats.ResourceCurArcane = num15;
-									player.Stats.ResourceCurPri = num15;
+									player.Stats.ResourceCurArcane = value;
+									player.Stats.ResourceCurPri = value;
 								}
 								break;
 							case 2u:
 								if (player.HeroClassDefinition == SnoData.Classes.ClassBarbarian) {
-									player.Stats.ResourceCurFury = num15;
-									player.Stats.ResourceCurPri = num15;
+									player.Stats.ResourceCurFury = value;
+									player.Stats.ResourceCurPri = value;
 								}
 								break;
 							case 3u:
 								if (player.HeroClassDefinition == SnoData.Classes.ClassMonk) {
-									player.Stats.ResourceCurSpirit = num15;
-									player.Stats.ResourceCurPri = num15;
+									player.Stats.ResourceCurSpirit = value;
+									player.Stats.ResourceCurPri = value;
 								}
 								break;
 							case 5u:
 								if (player.HeroClassDefinition == SnoData.Classes.ClassDemonHunter) {
-									player.Stats.ResourceCurHatred = num15;
-									player.Stats.ResourceCurPri = num15;
+									player.Stats.ResourceCurHatred = value;
+									player.Stats.ResourceCurPri = value;
 								}
 								break;
 							case 6u:
 								if (player.HeroClassDefinition == SnoData.Classes.ClassDemonHunter) {
-									player.Stats.ResourceCurDiscipline = num15;
-									player.Stats.ResourceCurSec = num15;
+									player.Stats.ResourceCurDiscipline = value;
+									player.Stats.ResourceCurSec = value;
 								}
 								break;
 							case 7u:
 								if (player.HeroClassDefinition == SnoData.Classes.ClassCrusader) {
-									player.Stats.ResourceCurWrath = num15;
-									player.Stats.ResourceCurPri = num15;
+									player.Stats.ResourceCurWrath = value;
+									player.Stats.ResourceCurPri = value;
 								}
 								break;
 							case 8u:
 								if (player.HeroClassDefinition == SnoData.Classes.ClassNecromancer) {
-									player.Stats.ResourceCurEssence = num15;
-									player.Stats.ResourceCurPri = num15;
+									player.Stats.ResourceCurEssence = value;
+									player.Stats.ResourceCurPri = value;
 								}
 								break;
 							case 4u:
@@ -635,314 +635,314 @@ internal partial class ActorCollector
 						}
 						break;
 					case "Buff_Icon_End_Tick22":
-						SetBuffTimeLeft(player, num13, num14, 22, ref bool_);
+						SetBuffTimeLeft(player, modifier, rawValue, 22, ref buffCreated);
 						break;
 
 					case "Buff_Icon_End_Tick21":
-						SetBuffTimeLeft(player, num13, num14, 21, ref bool_);
+						SetBuffTimeLeft(player, modifier, rawValue, 21, ref buffCreated);
 						break;
 
 					case "Buff_Icon_End_Tick20":
-						SetBuffTimeLeft(player, num13, num14, 20, ref bool_);
+						SetBuffTimeLeft(player, modifier, rawValue, 20, ref buffCreated);
 						break;
 
 					case "Buff_Icon_End_Tick24":
-						SetBuffTimeLeft(player, num13, num14, 24, ref bool_);
+						SetBuffTimeLeft(player, modifier, rawValue, 24, ref buffCreated);
 						break;
 
 					case "Damage_Percent_Reduction_From_Melee":
-						player.Defense.DRMelee = num15;
+						player.Defense.DRMelee = value;
 						break;
 
 					case "Buff_Icon_End_Tick23":
-						SetBuffTimeLeft(player, num13, num14, 23, ref bool_);
+						SetBuffTimeLeft(player, modifier, rawValue, 23, ref buffCreated);
 						break;
 
 					case "Buff_Icon_End_Tick26":
-						SetBuffTimeLeft(player, num13, num14, 26, ref bool_);
+						SetBuffTimeLeft(player, modifier, rawValue, 26, ref buffCreated);
 						break;
 
 					case "Buff_Icon_End_Tick31":
-						SetBuffTimeLeft(player, num13, num14, 31, ref bool_);
+						SetBuffTimeLeft(player, modifier, rawValue, 31, ref buffCreated);
 						break;
 
 					case "Buff_Icon_End_Tick25":
-						SetBuffTimeLeft(player, num13, num14, 25, ref bool_);
+						SetBuffTimeLeft(player, modifier, rawValue, 25, ref buffCreated);
 						break;
 
 					case "Buff_Icon_End_Tick27":
-						SetBuffTimeLeft(player, num13, num14, 27, ref bool_);
+						SetBuffTimeLeft(player, modifier, rawValue, 27, ref buffCreated);
 						break;
 
 					case "Magic_Find_Total":
-						player.Stats.MagicFind = (float)Math.Round(num15 * 100f, 0);
+						player.Stats.MagicFind = (float)Math.Round(value * 100f, 0);
 						break;
 
 					case "Buff_Icon_End_Tick30":
-						SetBuffTimeLeft(player, num13, num14, 30, ref bool_);
+						SetBuffTimeLeft(player, modifier, rawValue, 30, ref buffCreated);
 						break;
 
 					case "Buff_Icon_End_Tick19":
-						SetBuffTimeLeft(player, num13, num14, 19, ref bool_);
+						SetBuffTimeLeft(player, modifier, rawValue, 19, ref buffCreated);
 						break;
 
 					case "Buff_Icon_End_Tick29":
-						SetBuffTimeLeft(player, num13, num14, 29, ref bool_);
+						SetBuffTimeLeft(player, modifier, rawValue, 29, ref buffCreated);
 						break;
 
 					case "Buff_Icon_End_Tick28":
-						SetBuffTimeLeft(player, num13, num14, 28, ref bool_);
+						SetBuffTimeLeft(player, modifier, rawValue, 28, ref buffCreated);
 						break;
 
 					case "Buff_Icon_End_Tick18":
-						SetBuffTimeLeft(player, num13, num14, 18, ref bool_);
+						SetBuffTimeLeft(player, modifier, rawValue, 18, ref buffCreated);
 						break;
 
 					case "Damage_Type_Cost_Reduction_Percent":
-						player.float_4[num13] = num15;
+						player.DamageTypeCostReduction[modifier] = value;
 						break;
 
 					case "Backpack_Slots":
-						player.InventorySpaceTotal = num14;
+						player.InventorySpaceTotal = rawValue;
 						break;
 
 					case "Participating_In_Tiered_Loot_Run":
-						player.InGreaterRift = num14 == 1;
+						player.InGreaterRift = rawValue == 1;
 						break;
 
 					case "Damage_Weapon_Min_Total_OffHand":
-						if (num13 == 0) {
-							player.Offense.WeaponDamageMinPhysicalOffHand += num15;
+						if (modifier == 0) {
+							player.Offense.WeaponDamageMinPhysicalOffHand += value;
 						} else {
-							player.Offense.WeaponDamageMinElementalOffHand += num15;
+							player.Offense.WeaponDamageMinElementalOffHand += value;
 						}
 						break;
 
 					case "Experience_Bonus":
-						player.Stats.ExpOnKill = (float)Math.Round(num15, 0);
+						player.Stats.ExpOnKill = (float)Math.Round(value, 0);
 						break;
 
 					case "Crit_Percent_Base":
-						player.Offense.CritBase = num15;
+						player.Offense.CritBase = value;
 						break;
 
 					case "Buff_Icon_End_Tick11":
-						SetBuffTimeLeft(player, num13, num14, 11, ref bool_);
+						SetBuffTimeLeft(player, modifier, rawValue, 11, ref buffCreated);
 						break;
 
 					case "Damage_Weapon_Delta_Total_OffHand":
-						if (num13 == 0) {
-							player.Offense.WeaponDamageAddPhysicalOffHand = num15;
+						if (modifier == 0) {
+							player.Offense.WeaponDamageAddPhysicalOffHand = value;
 						} else {
-							player.Offense.WeaponDamageAddElementalOffHand += num15;
+							player.Offense.WeaponDamageAddElementalOffHand += value;
 						}
 						break;
 
 					case "Buff_Icon_End_Tick13":
-						SetBuffTimeLeft(player, num13, num14, 13, ref bool_);
+						SetBuffTimeLeft(player, modifier, rawValue, 13, ref buffCreated);
 						break;
 
 					case "Experience_Bonus_Percent_Total":
-						player.Stats.ExperiencePercentBonus = num15;
+						player.Stats.ExperiencePercentBonus = value;
 						break;
 
 					case "Buff_Icon_End_Tick10":
-						SetBuffTimeLeft(player, num13, num14, 10, ref bool_);
+						SetBuffTimeLeft(player, modifier, rawValue, 10, ref buffCreated);
 						break;
 
 					case "Buff_Icon_End_Tick14":
-						SetBuffTimeLeft(player, num13, num14, 14, ref bool_);
+						SetBuffTimeLeft(player, modifier, rawValue, 14, ref buffCreated);
 						break;
 
 					case "Buff_Icon_End_Tick15":
-						SetBuffTimeLeft(player, num13, num14, 15, ref bool_);
+						SetBuffTimeLeft(player, modifier, rawValue, 15, ref buffCreated);
 						break;
 
 					case "Buff_Icon_End_Tick12":
-						SetBuffTimeLeft(player, num13, num14, 12, ref bool_);
+						SetBuffTimeLeft(player, modifier, rawValue, 12, ref buffCreated);
 						break;
 
 					case "Damage_Shield_Amount":
-						player.Defense.CurShield = num15;
+						player.Defense.CurShield = value;
 						break;
 
 					case "Attacks_Per_Second_Item_Total_MainHand":
-						player.Offense.WeaponSpeedMainHand = num15;
+						player.Offense.WeaponSpeedMainHand = value;
 						break;
 
 					case "Buff_Icon_End_Tick17":
-						SetBuffTimeLeft(player, num13, num14, 17, ref bool_);
+						SetBuffTimeLeft(player, modifier, rawValue, 17, ref buffCreated);
 						break;
 
 					case "Shared_Stash_Slots":
-						player.Int32_2 = num14;
+						player.SharedStashSlots = rawValue;
 						break;
 
 					case "Skill_Charges":
-						player.class112_0[num13] = num14;
+						player.SkillCharges[modifier] = rawValue;
 						break;
 
 					case "Buff_Icon_End_Tick16":
-						SetBuffTimeLeft(player, num13, num14, 16, ref bool_);
+						SetBuffTimeLeft(player, modifier, rawValue, 16, ref buffCreated);
 						break;
 
 					case "Hitpoints_On_Hit":
-						player.Defense.LifeOnHit = (float)Math.Floor(num15);
+						player.Defense.LifeOnHit = (float)Math.Floor(value);
 						break;
 
 					case "Power_Cooldown_Reduction_Percent_All":
-						if (num13 == 1048575) {
-							player.Stats.CooldownReduction = num15;
+						if (modifier == 1048575) {
+							player.Stats.CooldownReduction = value;
 						} else {
-							player.dictionary_4[num13] = num14;
+							player.PowerCooldownReductionPercent[modifier] = rawValue;
 						}
 						break;
 
 					case "Damage_Delta":
-						num4 = num15;
+						damageDelta = value;
 						break;
 
 					case "Buff_Icon_Start_Tick20":
-						SetBuffTimeElapsed(player, num13, num14, 20, ref bool_);
+						SetBuffTimeElapsed(player, modifier, rawValue, 20, ref buffCreated);
 						break;
 
 					case "Buff_Icon_Start_Tick21":
-						SetBuffTimeElapsed(player, num13, num14, 21, ref bool_);
+						SetBuffTimeElapsed(player, modifier, rawValue, 21, ref buffCreated);
 						break;
 
 					case "Experience_Bonus_Percent_Super_Scalar_Total":
-						num9 = num15;
+						experienceBonusScalar = value;
 						break;
 
 					case "Buff_Icon_Start_Tick23":
-						SetBuffTimeElapsed(player, num13, num14, 23, ref bool_);
+						SetBuffTimeElapsed(player, modifier, rawValue, 23, ref buffCreated);
 						break;
 
 					case "In_Tiered_Loot_Run_Level":
-						player.InGreaterRiftRank = (uint)(num14 + 1);
+						player.InGreaterRiftRank = (uint)(rawValue + 1);
 						break;
 
 					case "Intelligence_Total":
-						player.Stats.Intelligence = (float)Math.Floor(num15);
+						player.Stats.Intelligence = (float)Math.Floor(value);
 						break;
 
 					case "Buff_Icon_Start_Tick25":
-						SetBuffTimeElapsed(player, num13, num14, 25, ref bool_);
+						SetBuffTimeElapsed(player, modifier, rawValue, 25, ref buffCreated);
 						break;
 
 					case "Damage_Reduction_Total":
-						player.Defense.DamageReduction = (float)Math.Round(num15 * 100f, 0);
+						player.Defense.DamageReduction = (float)Math.Round(value * 100f, 0);
 						break;
 
 					case "Buff_Icon_Start_Tick22":
-						SetBuffTimeElapsed(player, num13, num14, 22, ref bool_);
+						SetBuffTimeElapsed(player, modifier, rawValue, 22, ref buffCreated);
 						break;
 
 					case "IsRooted":
-						player.Powers.Rooted = num14 == 1;
+						player.Powers.Rooted = rawValue == 1;
 						break;
 
 					case "Buff_Icon_Start_Tick27":
-						SetBuffTimeElapsed(player, num13, num14, 27, ref bool_);
+						SetBuffTimeElapsed(player, modifier, rawValue, 27, ref buffCreated);
 						break;
 
 					case "Buff_Icon_Start_Tick24":
-						SetBuffTimeElapsed(player, num13, num14, 24, ref bool_);
+						SetBuffTimeElapsed(player, modifier, rawValue, 24, ref buffCreated);
 						break;
 
 					case "Class_Damage_Reduction_Percent":
-						player.Defense.DRClass = num15;
+						player.Defense.DRClass = value;
 						break;
 
 					case "Buff_Icon_Start_Tick29":
-						SetBuffTimeElapsed(player, num13, num14, 29, ref bool_);
+						SetBuffTimeElapsed(player, modifier, rawValue, 29, ref buffCreated);
 						break;
 
 					case "Buff_Icon_Start_Tick26":
-						SetBuffTimeElapsed(player, num13, num14, 26, ref bool_);
+						SetBuffTimeElapsed(player, modifier, rawValue, 26, ref buffCreated);
 						break;
 
 					case "Corpse_Resurrection_Disabled":
-						player.bool_17 = num14 == 1;
+						player.CorpseResurrectionDisabled = rawValue == 1;
 						break;
 
 					case "Hitpoints_Regen_Per_Second_Total":
-						player.Defense.LifeRegen = num15;
+						player.Defense.LifeRegen = value;
 						break;
 
 					case "Buff_Icon_Start_Tick28":
-						SetBuffTimeElapsed(player, num13, num14, 28, ref bool_);
+						SetBuffTimeElapsed(player, modifier, rawValue, 28, ref buffCreated);
 						break;
 
 					case "Rest_Experience_Hi":
-						num7 = (uint)num14;
+						restExperienceHigh = (uint)rawValue;
 						break;
 
 					case "Power_Resource_Reduction":
-						player.dictionary_3[num13] = num14;
+						player.PowerResourceReduction[modifier] = rawValue;
 						break;
 
 					case "Splash_Damage_Effect_Percent":
-						player.Offense.AreaDamageBonus = (float)Math.Round(num15 * 100f, 1);
+						player.Offense.AreaDamageBonus = (float)Math.Round(value * 100f, 1);
 						break;
 
 					case "Power_Cooldown":
-						if (num14 > 0) {
-							SnoPower? bySno = SnoData.Powers.GetBySno(num13);
+						if (rawValue > 0) {
+							SnoPower? cooldownPower = SnoData.Powers.GetBySno(modifier);
 
-							if (bySno != null && player.Powers.GetUsedSkill(bySno) is Skill skill3) {
-								skill3.CooldownFinishTick = num14;
+							if (cooldownPower != null && player.Powers.GetUsedSkill(cooldownPower) is Skill cooldownSkill) {
+								cooldownSkill.CooldownFinishTick = rawValue;
 							}
 						}
 						break;
 					case "Resource_Max_Total":
-						switch (num13) {
+						switch (modifier) {
 							case 0u:
 								if (player.HeroClassDefinition == SnoData.Classes.ClassWitchDoctor) {
-									player.Stats.ResourceMaxMana = num15;
-									player.Stats.ResourceMaxPri = num15;
+									player.Stats.ResourceMaxMana = value;
+									player.Stats.ResourceMaxPri = value;
 								}
 								break;
 							case 1u:
 								if (player.HeroClassDefinition == SnoData.Classes.ClassWizard) {
-									player.Stats.ResourceMaxArcane = num15;
-									player.Stats.ResourceMaxPri = num15;
+									player.Stats.ResourceMaxArcane = value;
+									player.Stats.ResourceMaxPri = value;
 								}
 								break;
 							case 2u:
 								if (player.HeroClassDefinition == SnoData.Classes.ClassBarbarian) {
-									player.Stats.ResourceMaxFury = num15;
-									player.Stats.ResourceMaxPri = num15;
+									player.Stats.ResourceMaxFury = value;
+									player.Stats.ResourceMaxPri = value;
 								}
 								break;
 							case 3u:
 								if (player.HeroClassDefinition == SnoData.Classes.ClassMonk) {
-									player.Stats.ResourceMaxSpirit = num15;
-									player.Stats.ResourceMaxPri = num15;
+									player.Stats.ResourceMaxSpirit = value;
+									player.Stats.ResourceMaxPri = value;
 								}
 								break;
 							case 5u:
 								if (player.HeroClassDefinition == SnoData.Classes.ClassDemonHunter) {
-									player.Stats.ResourceMaxHatred = num15;
-									player.Stats.ResourceMaxPri = num15;
+									player.Stats.ResourceMaxHatred = value;
+									player.Stats.ResourceMaxPri = value;
 								}
 								break;
 							case 6u:
 								if (player.HeroClassDefinition == SnoData.Classes.ClassDemonHunter) {
-									player.Stats.ResourceMaxDiscipline = num15;
-									player.Stats.ResourceMaxSec = num15;
+									player.Stats.ResourceMaxDiscipline = value;
+									player.Stats.ResourceMaxSec = value;
 								}
 								break;
 							case 7u:
 								if (player.HeroClassDefinition == SnoData.Classes.ClassCrusader) {
-									player.Stats.ResourceMaxWrath = num15;
-									player.Stats.ResourceMaxPri = num15;
+									player.Stats.ResourceMaxWrath = value;
+									player.Stats.ResourceMaxPri = value;
 								}
 								break;
 							case 8u:
 								if (player.HeroClassDefinition == SnoData.Classes.ClassNecromancer) {
-									player.Stats.ResourceMaxEssence = num15;
-									player.Stats.ResourceMaxPri = num15;
+									player.Stats.ResourceMaxEssence = value;
+									player.Stats.ResourceMaxPri = value;
 								}
 								break;
 							case 4u:
@@ -950,56 +950,56 @@ internal partial class ActorCollector
 						}
 						break;
 					case "Alt_Experience_Next_Lo":
-						num6 = (uint)num14;
+						paragonExpNextLow = (uint)rawValue;
 						break;
 					case "Buff_Icon_Start_Tick31":
-						SetBuffTimeElapsed(player, num13, num14, 31, ref bool_);
+						SetBuffTimeElapsed(player, modifier, rawValue, 31, ref buffCreated);
 						break;
 					case "Buff_Icon_End_Tick2":
-						SetBuffTimeLeft(player, num13, num14, 2, ref bool_);
+						SetBuffTimeLeft(player, modifier, rawValue, 2, ref buffCreated);
 						break;
 					case "Buff_Icon_Start_Tick30":
-						SetBuffTimeElapsed(player, num13, num14, 30, ref bool_);
+						SetBuffTimeElapsed(player, modifier, rawValue, 30, ref buffCreated);
 						break;
 					case "Buff_Icon_End_Tick1":
-						SetBuffTimeLeft(player, num13, num14, 1, ref bool_);
+						SetBuffTimeLeft(player, modifier, rawValue, 1, ref buffCreated);
 						break;
 					case "Buff_Icon_End_Tick0":
-						SetBuffTimeLeft(player, num13, num14, 0, ref bool_);
+						SetBuffTimeLeft(player, modifier, rawValue, 0, ref buffCreated);
 						break;
 					case "Buff_Icon_End_Tick3":
-						SetBuffTimeLeft(player, num13, num14, 3, ref bool_);
+						SetBuffTimeLeft(player, modifier, rawValue, 3, ref buffCreated);
 						break;
 					case "Buff_Icon_End_Tick7":
-						SetBuffTimeLeft(player, num13, num14, 7, ref bool_);
+						SetBuffTimeLeft(player, modifier, rawValue, 7, ref buffCreated);
 						break;
 					case "Buff_Icon_End_Tick6":
-						SetBuffTimeLeft(player, num13, num14, 6, ref bool_);
+						SetBuffTimeLeft(player, modifier, rawValue, 6, ref buffCreated);
 						break;
 					case "Item_Power_Passive":
-						player.class112_1[num13] = num15;
+						player.ItemPassivePowers[modifier] = value;
 						break;
 					case "Attacks_Per_Second_Bonus":
-						player.Offense.AttackSpeedBonus = num15;
+						player.Offense.AttackSpeedBonus = value;
 						break;
 					case "Buff_Icon_End_Tick5":
-						SetBuffTimeLeft(player, num13, num14, 5, ref bool_);
+						SetBuffTimeLeft(player, modifier, rawValue, 5, ref buffCreated);
 						break;
 					case "Buff_Icon_End_Tick4":
-						SetBuffTimeLeft(player, num13, num14, 4, ref bool_);
+						SetBuffTimeLeft(player, modifier, rawValue, 4, ref buffCreated);
 						break;
 				}
 			} catch {
 			}
 		}
-		if (!flag) {
+		if (!hasDamageShield) {
 			player.Defense.CurShield = 0f;
 		}
 		if (!player.SkillOverrideActive) {
-			Skill[] class386_ = player.SkillSlots;
-			foreach (Skill skill4 in class386_) {
-				if (skill4 != null) {
-					skill4.OverrideSnoPower = null;
+			Skill[] skillSlots = player.SkillSlots;
+			foreach (Skill slotSkill in skillSlots) {
+				if (slotSkill != null) {
+					slotSkill.OverrideSnoPower = null;
 				}
 			}
 		}
@@ -1030,23 +1030,23 @@ internal partial class ActorCollector
 		}
 		player.IsDead = player.Defense.HealthCur == 0f;
 		if (player.IsDead) {
-			CoreCollector.PlayerCollector.Boolean_0 = true;
+			CoreCollector.PlayerCollector.AnyPlayerDead = true;
 			if (!player.IsMe) {
-				CoreCollector.PlayerCollector.Boolean_1 = true;
+				CoreCollector.PlayerCollector.OtherPlayerDead = true;
 			}
 		}
-		if (num10 != player.Int32_1) {
-			if (player.Defense.HealthCur <= 0f && num10 > player.Int32_1 && player.IsMe) {
-				num10++;
-				foreach (StatTracker item3 in CoreCollector.Trackers) {
-					item3.Death++;
+		if (deathCount != player.DeathCount) {
+			if (player.Defense.HealthCur <= 0f && deathCount > player.DeathCount && player.IsMe) {
+				deathCount++;
+				foreach (StatTracker tracker in CoreCollector.Trackers) {
+					tracker.Death++;
 				}
 			}
-			player.Int32_1 = num10;
+			player.DeathCount = deathCount;
 		}
 		player.Defense.HealthPct = ((!(player.Defense.HealthMax > 0f) || player.Defense.HealthCur <= 0f) ? 0f : (player.Defense.HealthCur / player.Defense.HealthMax * 100f));
-		player.Offense.DamageMax = player.Offense.DamageMin + num4;
-		player.Offense.DamageMin += num3;
+		player.Offense.DamageMax = player.Offense.DamageMin + damageDelta;
+		player.Offense.DamageMin += damageBonusMin;
 		player.Stats.ResourcePctArcane = ((!(player.Stats.ResourceMaxArcane > 0f) || player.Stats.ResourceCurArcane <= 0f) ? 0f : (player.Stats.ResourceCurArcane / player.Stats.ResourceMaxArcane * 100f));
 		player.Stats.ResourcePctSpirit = ((!(player.Stats.ResourceMaxSpirit > 0f) || player.Stats.ResourceCurSpirit <= 0f) ? 0f : (player.Stats.ResourceCurSpirit / player.Stats.ResourceMaxSpirit * 100f));
 		player.Stats.ResourcePctDiscipline = ((!(player.Stats.ResourceMaxDiscipline > 0f) || player.Stats.ResourceCurDiscipline <= 0f) ? 0f : (player.Stats.ResourceCurDiscipline / player.Stats.ResourceMaxDiscipline * 100f));
@@ -1057,7 +1057,7 @@ internal partial class ActorCollector
 		player.Stats.ResourcePctEssence = ((!(player.Stats.ResourceMaxEssence > 0f) || player.Stats.ResourceCurEssence <= 0f) ? 0f : (player.Stats.ResourceCurEssence / player.Stats.ResourceMaxEssence * 100f));
 		player.Stats.ResourcePctPri = ((!(player.Stats.ResourceMaxPri > 0f) || player.Stats.ResourceCurPri <= 0f) ? 0f : (player.Stats.ResourceCurPri / player.Stats.ResourceMaxPri * 100f));
 		player.Stats.ResourcePctSec = ((!(player.Stats.ResourceMaxSec > 0f) || player.Stats.ResourceCurSec <= 0f) ? 0f : (player.Stats.ResourceCurSec / player.Stats.ResourceMaxSec * 100f));
-		player.Offense.CriticalHitChance = (player.Offense.CritBase + num + num2) * 100f;
+		player.Offense.CriticalHitChance = (player.Offense.CritBase + critBonusUncapped + critBonusCapped) * 100f;
 		if (player.Offense.WeaponDamageMinPhysicalOffHand == 0f && player.Offense.WeaponDamageMinElementalOffHand == 0f) {
 			player.Offense.WeaponSpeedOffHand = 0f;
 		}
@@ -1068,164 +1068,164 @@ internal partial class ActorCollector
 		} else {
 			player.Offense.AttackSpeed = player.Offense.AttackSpeedMainHand;
 		}
-		bool flag3 = player.Powers.BuffIsActive(Core.Controller.Sno.SnoPowers.TaskerandTheo.Sno);
-		player.Offense.AttackSpeedPets = (flag3 ? (player.Offense.AttackSpeed * (1f + player.class112_1.GetValueOrDefault(318731u))) : player.Offense.AttackSpeed);
+		bool hasTaskerAndTheo = player.Powers.BuffIsActive(Core.Controller.Sno.SnoPowers.TaskerandTheo.Sno);
+		player.Offense.AttackSpeedPets = (hasTaskerAndTheo ? (player.Offense.AttackSpeed * (1f + player.ItemPassivePowers.GetValueOrDefault(318731u))) : player.Offense.AttackSpeed);
 		player.Defense.ResAverage = (player.Defense.ResPhysical + player.Defense.ResFire + player.Defense.ResLightning + player.Defense.ResCold + player.Defense.ResPoison + player.Defense.ResArcane) / 6f;
 		player.Defense.AverageDamageReductionFromType = 0f;
-		for (int num17 = 0; num17 < player.Defense.DamageReductionFromType.Length; num17++) {
-			player.Defense.AverageDamageReductionFromType += player.Defense.DamageReductionFromType[num17];
+		for (int typeIndex = 0; typeIndex < player.Defense.DamageReductionFromType.Length; typeIndex++) {
+			player.Defense.AverageDamageReductionFromType += player.Defense.DamageReductionFromType[typeIndex];
 		}
 		player.Defense.AverageDamageReductionFromType /= player.Defense.DamageReductionFromType.Length;
 		float currentLevelNormal = player.CurrentLevelNormal;
 		player.Defense.drArmor = ((player.Defense.Armor > 0f) ? (player.Defense.Armor / (player.Defense.Armor + currentLevelNormal * 50f)) : 0f);
 		player.Defense.drResist = ((player.Defense.ResAverage > 0f) ? (player.Defense.ResAverage / (player.Defense.ResAverage + currentLevelNormal * 5f)) : 0f);
-		float num19 = (1f - player.Defense.drArmor) * (1f - player.Defense.drResist) * (1f - player.Defense.DRClass) * (1f - player.Defense.DRElite);
+		float damageTakenFactor = (1f - player.Defense.drArmor) * (1f - player.Defense.drResist) * (1f - player.Defense.DRClass) * (1f - player.Defense.DRElite);
 		if (player.Defense.AverageDamageReductionFromType > 0f) {
-			num19 *= 1f - player.Defense.AverageDamageReductionFromType;
+			damageTakenFactor *= 1f - player.Defense.AverageDamageReductionFromType;
 		}
 		if (player.UsedPassives.Any((SnoPower snoPower) => snoPower.Sno == 217968)) {
-			num19 *= 0.85f;
+			damageTakenFactor *= 0.85f;
 		}
 		Skill? epiphany = player.Powers.UsedMonkPowers.Epiphany;
 		if (epiphany != null && epiphany.BuffIsActive && epiphany.Rune == 0) {
-			num19 *= 0.5f;
+			damageTakenFactor *= 0.5f;
 		}
-		Buff? buff2 = player.Powers.GetBuff(Core.Controller.Sno.SnoPowers.Generic_ShrineDesecratedBlessed.Sno);
-		if (buff2 != null && buff2.Active) {
-			num19 *= 0.75f;
+		Buff? shrineBuff = player.Powers.GetBuff(Core.Controller.Sno.SnoPowers.Generic_ShrineDesecratedBlessed.Sno);
+		if (shrineBuff != null && shrineBuff.Active) {
+			damageTakenFactor *= 0.75f;
 		}
-		buff2 = player.Powers.GetBuff(Core.Controller.Sno.SnoPowers.Generic_ShrinePowerBlessed.Sno);
-		if (buff2 != null && buff2.Active) {
-			num19 *= 0.75f;
+		shrineBuff = player.Powers.GetBuff(Core.Controller.Sno.SnoPowers.Generic_ShrinePowerBlessed.Sno);
+		if (shrineBuff != null && shrineBuff.Active) {
+			damageTakenFactor *= 0.75f;
 		}
-		buff2 = player.Powers.GetBuff(Core.Controller.Sno.SnoPowers.SpiritGuards.Sno);
-		if (buff2 != null && buff2.IconCounts[1] >= 1) {
-			num19 *= 0.6f;
+		shrineBuff = player.Powers.GetBuff(Core.Controller.Sno.SnoPowers.SpiritGuards.Sno);
+		if (shrineBuff != null && shrineBuff.IconCounts[1] >= 1) {
+			damageTakenFactor *= 0.6f;
 		}
-		buff2 = player.Powers.GetBuff(Core.Controller.Sno.SnoPowers.Barbarian_IgnorePain.Sno);
-		if (buff2 != null && buff2.Active) {
-			num19 *= 0.5f;
+		shrineBuff = player.Powers.GetBuff(Core.Controller.Sno.SnoPowers.Barbarian_IgnorePain.Sno);
+		if (shrineBuff != null && shrineBuff.Active) {
+			damageTakenFactor *= 0.5f;
 		}
-		buff2 = player.Powers.GetBuff("P4_ItemPassive_Unique_Ring_014");
-		if (buff2 != null && buff2.Active) {
-			int num20 = 0;
-			foreach (Item item4 in CoreCollector.ItemCollector.Items.Values) {
-				if (item4.Location >= ItemLocation.Head && item4.Location <= ItemLocation.Neck && item4.AncientRank > 0) {
-					num20++;
+		shrineBuff = player.Powers.GetBuff("P4_ItemPassive_Unique_Ring_014");
+		if (shrineBuff != null && shrineBuff.Active) {
+			int ancientCount = 0;
+			foreach (Item equipped in CoreCollector.ItemCollector.Items.Values) {
+				if (equipped.Location >= ItemLocation.Head && equipped.Location <= ItemLocation.Neck && equipped.AncientRank > 0) {
+					ancientCount++;
 				}
 			}
-			if (num20 > 0) {
-				float item = num20;
-				player.Offense.PlainDamageBonuses.Add((buff2.SnoPower, item));
+			if (ancientCount > 0) {
+				float ancientBonus = ancientCount;
+				player.Offense.PlainDamageBonuses.Add((shrineBuff.SnoPower, ancientBonus));
 			}
 		}
 		Skill? callOfTheAncients = CoreCollector.LocalPlayer.Powers.UsedBarbarianPowers.CallOfTheAncients;
 		if (callOfTheAncients != null && callOfTheAncients.BuffIsActive && callOfTheAncients.Rune == 4) {
-			num19 *= 0.5f;
+			damageTakenFactor *= 0.5f;
 		}
-		player.Defense.drCombined = 1f - num19;
-		float num21 = ((player.Defense.drCombined != 1f) ? (player.Defense.HealthMax / (1f - player.Defense.drCombined)) : 0f);
+		player.Defense.drCombined = 1f - damageTakenFactor;
+		float effectiveHealth = ((player.Defense.drCombined != 1f) ? (player.Defense.HealthMax / (1f - player.Defense.drCombined)) : 0f);
 		player.Defense.EhpCur = ((player.Defense.drCombined != 1f) ? (player.Defense.HealthCur / (1f - player.Defense.drCombined)) : 0f);
-		if (player.Defense.EhpMax != num21) {
-			player.Defense.EhpMax = num21;
+		if (player.Defense.EhpMax != effectiveHealth) {
+			player.Defense.EhpMax = effectiveHealth;
 		}
 		player.Stats.ExperiencePercentBonus *= 100f;
-		if (num9 > 0f) {
-			player.Stats.ExperiencePercentBonus *= num9;
+		if (experienceBonusScalar > 0f) {
+			player.Stats.ExperiencePercentBonus *= experienceBonusScalar;
 		}
 		if (player.CurrentLevelParagon + 1 >= SnoData.Experience.ParagonTableTotal.Length) {
 			player.CurrentLevelParagon = 0u;
 		}
-		player.bool_14 = player.CurrentLevelNormal != 0;
-		if (CoreCollector.LocalPlayer.SnoArea != null && flag2 && player.bool_14) {
-			bool resetParagonExperience = player.CurrentLevelNormal != player.CurrentLevelNormalCap || num5 == uint.MaxValue || !num6.HasValue || (num5 <= 0 && !(num6 > 0L));
+		player.HasHeroLevel = player.CurrentLevelNormal != 0;
+		if (CoreCollector.LocalPlayer.SnoArea != null && paragonLevelRead && player.HasHeroLevel) {
+			bool resetParagonExperience = player.CurrentLevelNormal != player.CurrentLevelNormalCap || paragonExpNextHigh == uint.MaxValue || !paragonExpNextLow.HasValue || (paragonExpNextHigh <= 0 && !(paragonExpNextLow > 0L));
 			if (resetParagonExperience) {
-				player.long_1 = 0L;
+				player.ParagonExpAtLevelStart = 0L;
 				player.ParagonExpToNextLevel = 0L;
 				player.ParagonExpInThisLevel = 0L;
-				player.ParagonTotalExp2 = 0L;
+				player.ParagonTotalExpPrevious = 0L;
 				player.ParagonTotalExp = 0L;
-				player.class362_0.ForceSet(0L);
+				player.ParagonTotalExpDebounced.ForceSet(0L);
 				player.CurrentLevelParagonDouble = 0.0;
 			} else {
-				long num24 = SnoData.Experience.ParagonTableTotal[player.CurrentLevelParagon];
-				long num25 = SnoData.Experience.ParagonExpLevel[player.CurrentLevelParagon + 1];
-				long num26 = (num5 << 32) + num6.Value;
-				long num27 = num25 - num26;
-				long num28 = num24 + num27;
-				if (num27 >= 0 && num25 >= 0) {
-					player.class362_0.Value = num28;
-					if (player.class362_0.Value == num28 && player.ParagonTotalExp != num28) {
-						player.long_1 = num24;
-						player.ParagonExpToNextLevel = num25;
-						player.ParagonExpInThisLevel = num27;
-						player.ParagonTotalExp = num28;
-						player.CurrentLevelParagonDouble = (double)player.CurrentLevelParagon + ((num25 > 0) ? ((double)num27 / (double)num25) : 0.0);
+				long paragonExpAtLevelStart = SnoData.Experience.ParagonTableTotal[player.CurrentLevelParagon];
+				long paragonExpForLevel = SnoData.Experience.ParagonExpLevel[player.CurrentLevelParagon + 1];
+				long paragonExpToNextLevel = (paragonExpNextHigh << 32) + paragonExpNextLow.Value;
+				long paragonExpInLevel = paragonExpForLevel - paragonExpToNextLevel;
+				long paragonTotalExp = paragonExpAtLevelStart + paragonExpInLevel;
+				if (paragonExpInLevel >= 0 && paragonExpForLevel >= 0) {
+					player.ParagonTotalExpDebounced.Value = paragonTotalExp;
+					if (player.ParagonTotalExpDebounced.Value == paragonTotalExp && player.ParagonTotalExp != paragonTotalExp) {
+						player.ParagonExpAtLevelStart = paragonExpAtLevelStart;
+						player.ParagonExpToNextLevel = paragonExpForLevel;
+						player.ParagonExpInThisLevel = paragonExpInLevel;
+						player.ParagonTotalExp = paragonTotalExp;
+						player.CurrentLevelParagonDouble = (double)player.CurrentLevelParagon + ((paragonExpForLevel > 0) ? ((double)paragonExpInLevel / (double)paragonExpForLevel) : 0.0);
 					}
 				}
 			}
 		}
-		player.BonusPoolRemaining = (long)(((ulong)num7 << 32) + num8);
-		foreach (Skill item5 in list) {
-			item5.IsOnCooldown = item5.CooldownStartTick > 0 && item5.CooldownStartTick <= CoreCollector.D3Memory.GameTick && item5.CooldownFinishTick > CoreCollector.D3Memory.GameTick;
-			if (item5.IsOnCooldown && !player.skills.Contains(item5) && item5.CurrentSnoPower != null) {
+		player.BonusPoolRemaining = (long)(((ulong)restExperienceHigh << 32) + restExperienceLow);
+		foreach (Skill slotSkill in trackedSkills) {
+			slotSkill.IsOnCooldown = slotSkill.CooldownStartTick > 0 && slotSkill.CooldownStartTick <= CoreCollector.D3Memory.GameTick && slotSkill.CooldownFinishTick > CoreCollector.D3Memory.GameTick;
+			if (slotSkill.IsOnCooldown && !player.skills.Contains(slotSkill) && slotSkill.CurrentSnoPower != null) {
 				try {
-					CoreCollector.OnCooldown?.Invoke(player, item5);
-				} catch (Exception exception_) {
-					Logger.LogException(exception_.ToString());
+					CoreCollector.OnCooldown?.Invoke(player, slotSkill);
+				} catch (Exception ex) {
+					Logger.LogException(ex.ToString());
 				}
 			}
 		}
-		for (int num29 = 0; num29 < player.skills.Count; num29++) {
-			Skill playerSkill = player.skills[num29];
+		for (int skillIndex = 0; skillIndex < player.skills.Count; skillIndex++) {
+			Skill playerSkill = player.skills[skillIndex];
 			if (!playerSkill.IsOnCooldown && playerSkill.CurrentSnoPower != null) {
 				try {
 					CoreCollector.OnTrueCooldown?.Invoke(player, playerSkill);
-				} catch (Exception exception) {
-					Logger.LogException(exception.ToString());
+				} catch (Exception ex) {
+					Logger.LogException(ex.ToString());
 				}
 			}
 		}
-		float num30 = player.Offense.WeaponDamageMinPhysicalMainHand + player.Offense.WeaponDamageAddPhysicalMainHand / 2f;
-		float num31 = player.Offense.WeaponDamageMinElementalMainHand + player.Offense.WeaponDamageAddElementalMainHand / 2f;
+		float mainHandPhysicalAverage = player.Offense.WeaponDamageMinPhysicalMainHand + player.Offense.WeaponDamageAddPhysicalMainHand / 2f;
+		float mainHandElementalAverage = player.Offense.WeaponDamageMinElementalMainHand + player.Offense.WeaponDamageAddElementalMainHand / 2f;
 		player.Offense.WeaponBaseDamageMinAmainHand = player.Offense.WeaponDamageMinPhysicalMainHand + player.Offense.WeaponDamageMinElementalMainHand;
 		player.Offense.WeaponBaseDamageMaxAmainHand = player.Offense.WeaponDamageMinPhysicalMainHand + player.Offense.WeaponDamageAddPhysicalMainHand + player.Offense.WeaponDamageMinElementalMainHand + player.Offense.WeaponDamageAddElementalMainHand;
 		player.Offense.WeaponBaseDamageMinBmainHand = player.Offense.WeaponDamageMinPhysicalMainHand + player.Offense.DamageMin + player.Offense.WeaponDamageMinElementalMainHand;
 		player.Offense.WeaponBaseDamageMaxBmainHand = player.Offense.WeaponDamageMinPhysicalMainHand + player.Offense.WeaponDamageAddPhysicalMainHand + player.Offense.DamageMax + player.Offense.WeaponDamageMinElementalMainHand + player.Offense.WeaponDamageAddElementalMainHand;
-		float num32 = player.Offense.WeaponDamageMinPhysicalOffHand + player.Offense.WeaponDamageAddPhysicalOffHand / 2f;
-		float num33 = player.Offense.WeaponDamageMinElementalOffHand + player.Offense.WeaponDamageAddElementalOffHand / 2f;
+		float offHandPhysicalAverage = player.Offense.WeaponDamageMinPhysicalOffHand + player.Offense.WeaponDamageAddPhysicalOffHand / 2f;
+		float offHandElementalAverage = player.Offense.WeaponDamageMinElementalOffHand + player.Offense.WeaponDamageAddElementalOffHand / 2f;
 		player.Offense.WeaponBaseDamageMinAoffHand = player.Offense.WeaponDamageMinPhysicalOffHand + player.Offense.WeaponDamageMinElementalOffHand;
 		player.Offense.WeaponBaseDamageMaxAoffHand = player.Offense.WeaponDamageMinPhysicalOffHand + player.Offense.WeaponDamageAddPhysicalOffHand + player.Offense.WeaponDamageMinElementalOffHand + player.Offense.WeaponDamageAddElementalOffHand;
 		player.Offense.WeaponBaseDamageMinBoffHand = player.Offense.WeaponDamageMinPhysicalOffHand + player.Offense.DamageMin + player.Offense.WeaponDamageMinElementalOffHand;
 		player.Offense.WeaponBaseDamageMaxBoffHand = player.Offense.WeaponDamageMinPhysicalOffHand + player.Offense.WeaponDamageAddPhysicalOffHand + player.Offense.DamageMax + player.Offense.WeaponDamageMinElementalOffHand + player.Offense.WeaponDamageAddElementalOffHand;
-		float num34 = (num30 + (player.Offense.DamageMin + player.Offense.DamageMax) / 2f + num31) * (1f + player.Offense.CriticalHitChance / 100f * player.Offense.CritDamage / 100f) * (1f + player.Stats.MainStat / 100f) * (1f + player.Offense.WeaponDamageIncreasedBySkills);
-		player.Offense.WeaponDamageMainHand = (float)Math.Round(num34, 2, MidpointRounding.ToEven);
-		player.Offense.SheetDpsMainHand = num34 * player.Offense.AttackSpeedMainHand;
+		float mainHandDamage = (mainHandPhysicalAverage + (player.Offense.DamageMin + player.Offense.DamageMax) / 2f + mainHandElementalAverage) * (1f + player.Offense.CriticalHitChance / 100f * player.Offense.CritDamage / 100f) * (1f + player.Stats.MainStat / 100f) * (1f + player.Offense.WeaponDamageIncreasedBySkills);
+		player.Offense.WeaponDamageMainHand = (float)Math.Round(mainHandDamage, 2, MidpointRounding.ToEven);
+		player.Offense.SheetDpsMainHand = mainHandDamage * player.Offense.AttackSpeedMainHand;
 		if (player.Offense.AttackSpeedOffHand > 0f) {
-			float num35 = (num32 + (player.Offense.DamageMin + player.Offense.DamageMax) / 2f + num33) * (1f + player.Offense.CriticalHitChance / 100f * player.Offense.CritDamage / 100f) * (1f + player.Stats.MainStat / 100f) * (1f + player.Offense.WeaponDamageIncreasedBySkills);
-			player.Offense.WeaponDamageSecondHand = (float)Math.Round(num35, 2, MidpointRounding.ToEven);
-			player.Offense.SheetDpsOffHand = num35 * player.Offense.AttackSpeedOffHand;
-			player.Offense.SheetDps = (num34 + num35) / 2f * (player.Offense.AttackSpeedMainHand + player.Offense.AttackSpeedOffHand) / 2f;
+			float offHandDamage = (offHandPhysicalAverage + (player.Offense.DamageMin + player.Offense.DamageMax) / 2f + offHandElementalAverage) * (1f + player.Offense.CriticalHitChance / 100f * player.Offense.CritDamage / 100f) * (1f + player.Stats.MainStat / 100f) * (1f + player.Offense.WeaponDamageIncreasedBySkills);
+			player.Offense.WeaponDamageSecondHand = (float)Math.Round(offHandDamage, 2, MidpointRounding.ToEven);
+			player.Offense.SheetDpsOffHand = offHandDamage * player.Offense.AttackSpeedOffHand;
+			player.Offense.SheetDps = (mainHandDamage + offHandDamage) / 2f * (player.Offense.AttackSpeedMainHand + player.Offense.AttackSpeedOffHand) / 2f;
 		} else {
 			player.Offense.SheetDps = player.Offense.SheetDpsMainHand;
 		}
-		player.float_6 = player.Defense.LifeOnHit * player.Offense.AttackSpeed + player.Defense.LifeRegen;
+		player.LifePerSecondWithLifeOnHit = player.Defense.LifeOnHit * player.Offense.AttackSpeed + player.Defense.LifeRegen;
 	}
 
-	internal static void SetBuffIconCount(Player player, uint sno, int iconCounts, int int_5, ref bool bool_4)
+	internal static void SetBuffIconCount(Player player, uint sno, int iconCounts, int iconIndex, ref bool buffCreated)
 	{
 		Buff? buff = player.Powers.GetBuff(sno) as Buff;
 		if (buff == null) {
-			SnoPower? bySno = SnoData.Powers.GetBySno(sno);
-			if (bySno == null) {
+			SnoPower? power = SnoData.Powers.GetBySno(sno);
+			if (power == null) {
 				return;
 			}
-			buff = new Buff(player, bySno);
+			buff = new Buff(player, power);
 			player.powerSno2buff.Add(sno, buff);
-			player.buffsByKey[bySno.Code] = buff;
-			bool_4 = true;
+			player.buffsByKey[power.Code] = buff;
+			buffCreated = true;
 		}
-		buff.IconCounts[int_5] = iconCounts;
+		buff.IconCounts[iconIndex] = iconCounts;
 		if (iconCounts > 0) {
 			buff.Active = true;
 			buff.FirstActive.Start();
@@ -1233,37 +1233,37 @@ internal partial class ActorCollector
 		}
 	}
 
-	internal static void SetBuffTimeElapsed(Player player, uint sno, int int_4, int int_5, ref bool bool_4)
+	internal static void SetBuffTimeElapsed(Player player, uint sno, int startTick, int iconIndex, ref bool buffCreated)
 	{
-		double num = ((int_4 > 0) ? ((double)(CoreCollector.D3Memory.GameTick - int_4) / 60.0) : 0.0);
+		double seconds = ((startTick > 0) ? ((double)(CoreCollector.D3Memory.GameTick - startTick) / 60.0) : 0.0);
 		Buff? buff = player.Powers.GetBuff(sno);
 		if (buff == null) {
-			SnoPower? bySno = SnoData.Powers.GetBySno(sno);
-			if (bySno == null) {
+			SnoPower? power = SnoData.Powers.GetBySno(sno);
+			if (power == null) {
 				return;
 			}
-			buff = new Buff(player, bySno);
+			buff = new Buff(player, power);
 			player.powerSno2buff.Add(sno, buff);
-			player.buffsByKey[bySno.Code] = buff;
-			bool_4 = true;
+			player.buffsByKey[power.Code] = buff;
+			buffCreated = true;
 		}
-		buff.TimeElapsedSeconds[int_5] = num;
+		buff.TimeElapsedSeconds[iconIndex] = seconds;
 	}
 
-	internal static void SetBuffTimeLeft(Player player, uint sno, int int_4, int int_5, ref bool bool_4)
+	internal static void SetBuffTimeLeft(Player player, uint sno, int endTick, int iconIndex, ref bool buffCreated)
 	{
-		double num = ((int_4 > 0) ? ((double)(int_4 - CoreCollector.D3Memory.GameTick) / 60.0) : 0.0);
+		double seconds = ((endTick > 0) ? ((double)(endTick - CoreCollector.D3Memory.GameTick) / 60.0) : 0.0);
 		Buff? buff = player.Powers.GetBuff(sno);
 		if (buff == null) {
-			SnoPower? bySno = SnoData.Powers.GetBySno(sno);
-			if (bySno == null) {
+			SnoPower? power = SnoData.Powers.GetBySno(sno);
+			if (power == null) {
 				return;
 			}
-			buff = new Buff(player, bySno);
+			buff = new Buff(player, power);
 			player.powerSno2buff.Add(sno, buff);
-			player.buffsByKey[bySno.Code] = buff;
-			bool_4 = true;
+			player.buffsByKey[power.Code] = buff;
+			buffCreated = true;
 		}
-		buff.TimeLeftSeconds[int_5] = num;
+		buff.TimeLeftSeconds[iconIndex] = seconds;
 	}
 }

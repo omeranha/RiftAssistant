@@ -36,20 +36,20 @@ internal sealed class Actors
 
 	internal Actors()
 	{
-		string[] array = SnoResourceHelper.GetActors().Split('\n');
-		foreach (string text in array)
+		string[] lines = SnoResourceHelper.GetActors().Split('\n');
+		foreach (string line in lines)
 		{
-			if (!text.StartsWith("//", ignoreCase: false, CultureInfo.InvariantCulture) && !string.IsNullOrEmpty(text))
+			if (!line.StartsWith("//", ignoreCase: false, CultureInfo.InvariantCulture) && !string.IsNullOrEmpty(line))
 			{
-				string[] array2 = text.Trim('\r').Split('\t');
-				ActorSnoEnum actorSnoEnum = (ActorSnoEnum)uint.Parse(array2[0], CultureInfo.InvariantCulture);
-				string text2 = string.Intern(array2[1]);
-				ActorKind actorKind_ = (ActorKind)Enum.Parse(typeof(ActorKind), array2[2], ignoreCase: true);
-				bool bool_ = array2[3] == "static";
-				ActorType actorType_ = ((array2.Length > 4) ? ((ActorType)Enum.Parse(typeof(ActorType), array2[4], ignoreCase: true)) : ActorType.Invalid);
-				string? stringByCode = SnoData.Strings.GetStringByCode(text2);
-				string? stringByCodeEnglish = SnoData.Strings.GetStringByCodeEnglish(text2);
-				snoActorsByActorSnoEnum.Add(actorSnoEnum, new SnoActor(actorSnoEnum, actorType_, actorKind_, bool_, text2, stringByCode, stringByCodeEnglish));
+				string[] columns = line.Trim('\r').Split('\t');
+				ActorSnoEnum actorSnoEnum = (ActorSnoEnum)uint.Parse(columns[0], CultureInfo.InvariantCulture);
+				string actorCode = string.Intern(columns[1]);
+				ActorKind actorKind = (ActorKind)Enum.Parse(typeof(ActorKind), columns[2], ignoreCase: true);
+				bool isStatic = columns[3] == "static";
+				ActorType actorType = ((columns.Length > 4) ? ((ActorType)Enum.Parse(typeof(ActorType), columns[4], ignoreCase: true)) : ActorType.Invalid);
+				string? stringByCode = SnoData.Strings.GetStringByCode(actorCode);
+				string? stringByCodeEnglish = SnoData.Strings.GetStringByCodeEnglish(actorCode);
+				snoActorsByActorSnoEnum.Add(actorSnoEnum, new SnoActor(actorSnoEnum, actorType, actorKind, isStatic, actorCode, stringByCode, stringByCodeEnglish));
 			}
 		}
 		using (DataReader dataReader = new(File.ReadAllBytes(GameDataCache.PathOf("gamebalance_actor_inventory_index.bin"))))
@@ -58,15 +58,15 @@ internal sealed class Actors
 			{
 				ActorSnoEnum sno = (ActorSnoEnum)dataReader.ReadUInt32();
 				SnoActor? actor = GetActor(sno);
-				int num = dataReader.ReadPackedInt32();
-				uint[] array3 = new uint[num];
-				for (int j = 0; j < num; j++)
+				int textureCount = dataReader.ReadPackedInt32();
+				uint[] textureMap = new uint[textureCount];
+				for (int j = 0; j < textureCount; j++)
 				{
-					array3[j] = dataReader.ReadUInt32();
+					textureMap[j] = dataReader.ReadUInt32();
 				}
 				if (actor != null)
 				{
-					actor.TextureMap = array3;
+					actor.TextureMap = textureMap;
 				}
 			}
 		}
@@ -162,9 +162,9 @@ internal sealed class Actors
 		AddShrineType(ShrineType.HealingWell, ActorSnoEnum._healthwell_global);
 	}
 
-	private void AddSkillEffectRule(SkillEffectType skillEffectType, ActorSnoEnum actorSnoEnum, float float_0)
+	private void AddSkillEffectRule(SkillEffectType skillEffectType, ActorSnoEnum actorSnoEnum, float radius)
 	{
-		SkillEffectRule value = new SkillEffectRule(skillEffectType, GetActor(actorSnoEnum), float_0);
+		SkillEffectRule value = new SkillEffectRule(skillEffectType, GetActor(actorSnoEnum), radius);
 		skillEffectRulesByActorSnoEnum.Add(actorSnoEnum, value);
 	}
 

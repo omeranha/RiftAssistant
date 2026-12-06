@@ -2,49 +2,49 @@ namespace RiftAssistant.Model;
 
 public class PlayerMaterialInfo
 {
-	public Player Class310_0 { get; }
+	public Player Player { get; }
 
-	public long Gold => Class310_0.RawPlayerData.Gold;
+	public long Gold => Player.RawPlayerData.Gold;
 
-	public long BloodShard => Class310_0.RawPlayerData.Bloodshards;
+	public long BloodShard => Player.RawPlayerData.Bloodshards;
 
-	public long BNetStore => Class310_0.RawPlayerData.BNetStoreCurrency;
+	public long BNetStore => Player.RawPlayerData.BNetStoreCurrency;
 
-	public long ReusableParts => Class310_0.RawPlayerData.ReusableParts;
+	public long ReusableParts => Player.RawPlayerData.ReusableParts;
 
-	public long ArcaneDust => Class310_0.RawPlayerData.ArcaneDust;
+	public long ArcaneDust => Player.RawPlayerData.ArcaneDust;
 
-	public long VeiledCrystal => Class310_0.RawPlayerData.VeiledCrystal;
+	public long VeiledCrystal => Player.RawPlayerData.VeiledCrystal;
 
-	public long DeathsBreath => Class310_0.RawPlayerData.DeathBreaths;
+	public long DeathsBreath => Player.RawPlayerData.DeathBreaths;
 
-	public long ForgottenSoul => Class310_0.RawPlayerData.ForgottenSoul;
+	public long ForgottenSoul => Player.RawPlayerData.ForgottenSoul;
 
-	public long KhanduranRune => Class310_0.RawPlayerData.KhanduranRune;
+	public long KhanduranRune => Player.RawPlayerData.KhanduranRune;
 
-	public long CaldeumNightShade => Class310_0.RawPlayerData.CaldeumNightShade;
+	public long CaldeumNightShade => Player.RawPlayerData.CaldeumNightShade;
 
-	public long ArreatWarTapestry => Class310_0.RawPlayerData.ArreatWarTapestry;
+	public long ArreatWarTapestry => Player.RawPlayerData.ArreatWarTapestry;
 
-	public long CorruptedAngelFlesh => Class310_0.RawPlayerData.CorruptedAngelFlesh;
+	public long CorruptedAngelFlesh => Player.RawPlayerData.CorruptedAngelFlesh;
 
-	public long WestmarchHolyWater => Class310_0.RawPlayerData.WestmarchHolyWater;
+	public long WestmarchHolyWater => Player.RawPlayerData.WestmarchHolyWater;
 
-	public long HeartOfFright => Class310_0.RawPlayerData.HeartOfFright;
+	public long HeartOfFright => Player.RawPlayerData.HeartOfFright;
 
-	public long VialOfPutridness => Class310_0.RawPlayerData.VialOfPutridness;
+	public long VialOfPutridness => Player.RawPlayerData.VialOfPutridness;
 
-	public long IdolOfTerror => Class310_0.RawPlayerData.IdolOfTerror;
+	public long IdolOfTerror => Player.RawPlayerData.IdolOfTerror;
 
-	public long LeoricsRegret => Class310_0.RawPlayerData.LeoricsSignet;
+	public long LeoricsRegret => Player.RawPlayerData.LeoricsSignet;
 
-	public long GreaterRiftKeystone => Class310_0.RawPlayerData.GreaterRiftKeystones;
+	public long GreaterRiftKeystone => Player.RawPlayerData.GreaterRiftKeystones;
 
 	public unsafe long PrimordialAshes
 	{
 		get
 		{
-			fixed (r_PlayerData* rawPlayerData = &Class310_0.RawPlayerData)
+			fixed (r_PlayerData* rawPlayerData = &Player.RawPlayerData)
 			{
 				byte* ptr = (byte*)rawPlayerData;
 				ptr += Constants.PlayerData_PrimordialAshes_Offset;
@@ -55,6 +55,6 @@ public class PlayerMaterialInfo
 
 	public PlayerMaterialInfo(Player player)
 	{
-		Class310_0 = player;
+		Player = player;
 	}
 }

@@ -9,7 +9,7 @@ namespace RiftAssistant.Model;
 public class Player : Actor
 {
 
-	public bool bool_8;
+	public bool HasBattleTag;
 
 	internal r_PlayerData RawPlayerData;
 
@@ -19,25 +19,25 @@ public class Player : Actor
 
 	internal Dictionary<string, SnoItem> snoItemsByKey = new Dictionary<string, SnoItem>();
 
-	internal ulong ulong_0;
+	internal ulong CubedItemsChecksum;
 
 	internal bool SkillOverrideActive;
 
 	internal readonly Skill[] SkillSlots = new Skill[6];
 
-	internal readonly SnoPower[] SnoPowers0 = new SnoPower[4];
+	internal readonly SnoPower[] PassiveSnoPowers = new SnoPower[4];
 
 	internal readonly List<SnoPower> UsedPassives = new List<SnoPower>();
 
 	internal readonly Stopwatch stopwatch = new();
 
-	internal bool bool_14;
+	internal bool HasHeroLevel;
 
-	public long long_1;
+	public long ParagonExpAtLevelStart;
 
-	internal DebouncedValue<long> class362_0 = new DebouncedValue<long>(0L, 500);
+	internal DebouncedValue<long> ParagonTotalExpDebounced = new DebouncedValue<long>(0L, 500);
 
-	internal long ParagonTotalExp2;
+	internal long ParagonTotalExpPrevious;
 
 	internal List<Skill> skills = new List<Skill>(30);
 
@@ -45,29 +45,29 @@ public class Player : Actor
 
 	internal readonly Dictionary<uint, Buff> powerSno2buff = new Dictionary<uint, Buff>(30);
 
-	internal Dictionary<uint, int> dictionary_3 = new Dictionary<uint, int>();
+	internal Dictionary<uint, int> PowerResourceReduction = new Dictionary<uint, int>();
 
-	internal Dictionary<uint, int> dictionary_4 = new Dictionary<uint, int>();
+	internal Dictionary<uint, int> PowerCooldownReductionPercent = new Dictionary<uint, int>();
 
-	internal Dictionary<uint, float> dictionary_5 = new Dictionary<uint, float>();
+	internal Dictionary<uint, float> PowerDamageBonus = new Dictionary<uint, float>();
 
-	internal Dictionary<uint, int> class112_0 = new Dictionary<uint, int>();
+	internal Dictionary<uint, int> SkillCharges = new Dictionary<uint, int>();
 
-	internal Dictionary<uint, float> class112_1 = new Dictionary<uint, float>();
+	internal Dictionary<uint, float> ItemPassivePowers = new Dictionary<uint, float>();
 
-	internal float[] float_4 = new float[9];
+	internal float[] DamageTypeCostReduction = new float[9];
 
-	internal float[] float_5 = new float[9];
+	internal float[] ResourceCostReductionTotal = new float[9];
 
-	public float float_6;
+	public float LifePerSecondWithLifeOnHit;
 
-	public readonly Dictionary<uint, int> class112_2 = new Dictionary<uint, int>();
+	public readonly Dictionary<uint, int> ParagonBonuses = new Dictionary<uint, int>();
 
-	public int int_13;
+	public int CorpseResurrectionCharges;
 
-	public bool bool_17;
+	public bool CorpseResurrectionDisabled;
 
-	public const float float_7 = 5.5f;
+	public const float BasePickupRange = 5.5f;
 
 	public uint ActorId { get; set; }
 
@@ -163,11 +163,11 @@ public class Player : Actor
 
 	public int HighestHeroSoloRiftLevel { get; set; }
 
-	internal int Int32_1 { get; set; }
+	internal int DeathCount { get; set; }
 
 	public int InventorySpaceTotal { get; set; } = 60;
 
-	internal int Int32_2 { get; set; }
+	internal int SharedStashSlots { get; set; }
 
 	public bool IsDead { get; set; }
 
@@ -203,15 +203,15 @@ public class Player : Actor
 		}
 	}
 
-	public UiElement PortraitUiElement => CoreCollector.UiElements.uiElements145[PortraitIndex];
+	public UiElement PortraitUiElement => CoreCollector.UiElements.PartyPortraitFrames[PortraitIndex];
 
-	public Player(int int_14) : base(0u, 0u, null)
+	public Player(int index) : base(0u, 0u, null)
 	{
-		Index = int_14;
+		Index = index;
 		Defense = new PlayerDefense(this);
 		Powers = new PlayerPowerInfo(this);
 		Materials = new PlayerMaterialInfo(this);
-		PlayerArmorySet[] array =
+		PlayerArmorySet[] armorySets =
 		[
 			new PlayerArmorySet(this, 0),
 			new PlayerArmorySet(this, 1),
@@ -224,7 +224,7 @@ public class Player : Actor
 			new PlayerArmorySet(this, 8),
 			new PlayerArmorySet(this, 9)
 		];
-		ArmorySets = array;
+		ArmorySets = armorySets;
 	}
 
 	public void ResetStats()
@@ -328,13 +328,13 @@ public class Player : Actor
 		Defense.DRMelee = 0f;
 		Defense.DRElite = 0f;
 		Array.Clear(Defense.DamageReductionFromType, 0, Defense.DamageReductionFromType.Length);
-		dictionary_3.Clear();
-		dictionary_4.Clear();
-		dictionary_5.Clear();
-		class112_1.Clear();
-		class112_0.Clear();
-		Array.Clear(float_4, 0, float_4.Length);
-		Array.Clear(float_5, 0, float_5.Length);
+		PowerResourceReduction.Clear();
+		PowerCooldownReductionPercent.Clear();
+		PowerDamageBonus.Clear();
+		ItemPassivePowers.Clear();
+		SkillCharges.Clear();
+		Array.Clear(DamageTypeCostReduction, 0, DamageTypeCostReduction.Length);
+		Array.Clear(ResourceCostReductionTotal, 0, ResourceCostReductionTotal.Length);
 		CurrentLevelNormal = 0u;
 		CurrentLevelNormalCap = 0u;
 		CurrentLevelParagon = 0u;
@@ -343,7 +343,7 @@ public class Player : Actor
 		BonusPoolRemaining = 0L;
 		HighestSoloRiftLevel = 0;
 		InventorySpaceTotal = 60;
-		Int32_2 = 0;
+		SharedStashSlots = 0;
 		Powers.Frozen = false;
 		Powers.Rooted = false;
 		Powers.Stunned = false;
@@ -362,7 +362,7 @@ public class Player : Actor
 				Array.Clear(value.IconCounts, 0, value.IconCounts.Length);
 			}
 		}
-		class112_2.Clear();
+		ParagonBonuses.Clear();
 	}
 
 	public void ResetHero()
@@ -374,9 +374,9 @@ public class Player : Actor
 		BattleTagAbovePortrait = null;
 		HeroClassDefinition = null;
 		SnoArea = null;
-		bool_8 = false;
+		HasBattleTag = false;
 		ResetActor();
-		class112_2.Clear();
+		ParagonBonuses.Clear();
 	}
 
 	public void ResetActor()
@@ -397,25 +397,25 @@ public class Player : Actor
 		{
 			return 0;
 		}
-		int num = 0;
-		foreach (Item item in CoreCollector.ItemCollector.Items.Values)
+		int setItemCount = 0;
+		foreach (Item inventoryItem in CoreCollector.ItemCollector.Items.Values)
 		{
-			ItemLocation location = item.Location;
+			ItemLocation location = inventoryItem.Location;
 			if (location == ItemLocation.Bracers || location == ItemLocation.Shoulders || location == ItemLocation.Head || location == ItemLocation.Neck || location == ItemLocation.Torso || location == ItemLocation.Feet || location == ItemLocation.Hands || location == ItemLocation.LeftRing || location == ItemLocation.RightRing || location == ItemLocation.Waist || location == ItemLocation.Legs || location == ItemLocation.LeftHand || location == ItemLocation.RightHand)
 			{
-				num += item.CountsIntoSet(setId);
+				setItemCount += inventoryItem.CountsIntoSet(setId);
 			}
 		}
 		int attributeValueAsInt = GetAttributeValueAsInt(SnoData.Attributes.Map.Attribute__Set_Item_Discount, 1048575u, 0);
 		if (attributeValueAsInt > 0)
 		{
-			num += attributeValueAsInt;
+			setItemCount += attributeValueAsInt;
 		}
 		else if (Powers.BuffIsActive(441113u))
 		{
-			num++;
+			setItemCount++;
 		}
-		return num;
+		return setItemCount;
 	}
 
 	public float GetPowerTagValue(SnoPower snoPower, uint tagId)

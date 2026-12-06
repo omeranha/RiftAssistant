@@ -5,25 +5,25 @@ namespace RiftAssistant.Model;
 
 public class PlayerPowerInfo
 {
-	private readonly Player player0;
+	private readonly Player owner;
 
-	private Skill skill0 = null!;
+	private Skill healthPotionSkill = null!;
 
-	public Skill HealthPotionSkill => skill0 ?? (skill0 = new Skill(player0, SnoData.Powers.GetBySno(30211u), byte.MaxValue, ActionKey.Heal));
+	public Skill HealthPotionSkill => healthPotionSkill ?? (healthPotionSkill = new Skill(owner, SnoData.Powers.GetBySno(30211u), byte.MaxValue, ActionKey.Heal));
 
-	public IEnumerable<Skill> CurrentSkills => player0.SkillSlots.Where((Skill skill) => skill?.CurrentSnoPower != null);
+	public IEnumerable<Skill> CurrentSkills => owner.SkillSlots.Where((Skill skill) => skill?.CurrentSnoPower != null);
 
-	public IEnumerable<Skill> UsedSkills => player0.SkillSlots.Where((Skill skill) => skill != null);
+	public IEnumerable<Skill> UsedSkills => owner.SkillSlots.Where((Skill skill) => skill != null);
 
-	public IEnumerable<SnoPower> UsedPassives => player0.UsedPassives;
+	public IEnumerable<SnoPower> UsedPassives => owner.UsedPassives;
 
-	public Skill[] SkillSlots => player0.SkillSlots;
+	public Skill[] SkillSlots => owner.SkillSlots;
 
-	public SnoPower[] PassiveSlots => player0.SnoPowers0;
+	public SnoPower[] PassiveSlots => owner.PassiveSnoPowers;
 
-	public bool SkillOverrideActive => player0.SkillOverrideActive;
+	public bool SkillOverrideActive => owner.SkillOverrideActive;
 
-	public IEnumerable<Buff> AllBuffs => player0.powerSno2buff.Values;
+	public IEnumerable<Buff> AllBuffs => owner.powerSno2buff.Values;
 
 	public bool Frozen { get; set; }
 
@@ -63,7 +63,7 @@ public class PlayerPowerInfo
 
 	public PlayerPowerInfo(Player player)
 	{
-		player0 = player;
+		owner = player;
 		UsedBarbarianPowers = new BarbarianPowerInfo(player);
 		UsedCrusaderPowers = new CrusaderPowerInfo(player);
 		UsedDemonHunterPowers = new DemonHunterPowerInfo(player);
@@ -85,19 +85,19 @@ public class PlayerPowerInfo
 		{
 			return HealthPotionSkill;
 		}
-		Skill[] class386_ = player0.SkillSlots;
-		int num = 0;
+		Skill[] skillSlots = owner.SkillSlots;
+		int slotIndex = 0;
 		Skill skill;
 		while (true)
 		{
-			if (num < class386_.Length)
+			if (slotIndex < skillSlots.Length)
 			{
-				skill = class386_[num];
+				skill = skillSlots[slotIndex];
 				if (skill != null && skill.CurrentSnoPower == snoPower)
 				{
 					break;
 				}
-				num++;
+				slotIndex++;
 				continue;
 			}
 			return null;
@@ -107,19 +107,19 @@ public class PlayerPowerInfo
 
 	public Buff? GetBuff(string code)
 	{
-		player0.buffsByKey.TryGetValue(code, out var value);
+		owner.buffsByKey.TryGetValue(code, out var value);
 		return value;
 	}
 
 	public Buff? GetBuff(uint sno)
 	{
-		player0.powerSno2buff.TryGetValue(sno, out var value);
+		owner.powerSno2buff.TryGetValue(sno, out var value);
 		return value;
 	}
 
 	public bool BuffIsActive(uint sno)
 	{
-		if (!player0.powerSno2buff.TryGetValue(sno, out var value))
+		if (!owner.powerSno2buff.TryGetValue(sno, out var value))
 		{
 			return false;
 		}
@@ -128,7 +128,7 @@ public class PlayerPowerInfo
 
 	public bool BuffIsActive(uint sno, int iconIndex)
 	{
-		if (!player0.powerSno2buff.TryGetValue(sno, out var value))
+		if (!owner.powerSno2buff.TryGetValue(sno, out var value))
 		{
 			return false;
 		}

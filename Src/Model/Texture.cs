@@ -20,9 +20,9 @@ public class Texture : ITransparent
 
 	public float Opacity { get; set; }
 
-	internal Texture(Lazy<ID2D1Bitmap> lazy_1, int left, int top, int width, int height)
+	internal Texture(Lazy<ID2D1Bitmap> lazyBitmap, int left, int top, int width, int height)
 	{
-		bitmap = lazy_1;
+		bitmap = lazyBitmap;
 		rectF = new RawRectF(left, top, left + width, top + height);
 		Opacity = 1f;
 	}

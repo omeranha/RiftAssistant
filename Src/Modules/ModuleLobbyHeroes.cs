@@ -10,7 +10,7 @@ namespace RiftAssistant.Modules;
 
 internal class ModuleLobbyHeroes : Module
 {
-	public Hero? hero0;
+	public Hero? trackedHero;
 
 	internal StatTracker? currentAccountTotal;
 
@@ -24,204 +24,204 @@ internal class ModuleLobbyHeroes : Module
 
 	internal StatTracker? tracker;
 
-	internal StatTracker? statTracker6;
+	internal StatTracker? heroLastMonth;
 
-	internal StatTracker? statTracker7;
+	internal StatTracker? heroLastWeek;
 
-	internal StatTracker? statTracker8;
+	internal StatTracker? heroYesterday;
 
-	internal StatTracker? statTracker9;
+	internal StatTracker? heroToday;
 
-	private readonly RenderBrush renderBrush;
+	private readonly RenderBrush detailBackgroundBrush;
 
-	private readonly RenderBrush renderBrush1;
+	private readonly RenderBrush topBarBrush;
 
-	private readonly RenderFont renderFont;
+	private readonly RenderFont nameFont;
 
-	private readonly RenderFont renderFont1;
+	private readonly RenderFont hardcoreNameFont;
 
-	private readonly RenderFont renderFont2;
+	private readonly RenderFont hoveredNameFont;
 
-	private readonly RenderFont renderFont3;
+	private readonly RenderFont detailFont;
 
-	private readonly RenderFont renderFont4;
+	private readonly RenderFont levelFont;
 
-	private readonly RenderFont renderFont5;
+	private readonly RenderFont paragonLevelFont;
 
 	public ModuleLobbyHeroes(Settings settings) : base(true)
 	{
 		Show = settings.Overlay.EnableLobbyHeroes;
-		renderBrush = new RenderBrush(192, 1, 1, 1, 0f);
-		renderBrush1 = new RenderBrush(96, 1, 1, 1, 0f);
-		renderFont = new RenderFont(255, 205, 205, 205, "Arial", true, false, 6f, Alignment.Left, false, true);
-		renderFont1 = new RenderFont(255, 255, 100, 100, "Arial", true, false, 6f, Alignment.Left, false, true);
-		renderFont2 = new RenderFont(255, 200, 255, 200, "Arial", true, false, 6f, Alignment.Left, false, true);
-		renderFont3 = new RenderFont(255, 255, 255, 255, "Arial", true, false, 6f, Alignment.Left, false, false);
-		renderFont4 = new RenderFont(255, 200, 200, 200, "Arial", false, false, 6f, Alignment.Left, false, true)
+		detailBackgroundBrush = new RenderBrush(192, 1, 1, 1, 0f);
+		topBarBrush = new RenderBrush(96, 1, 1, 1, 0f);
+		nameFont = new RenderFont(255, 205, 205, 205, "Arial", true, false, 6f, Alignment.Left, false, true);
+		hardcoreNameFont = new RenderFont(255, 255, 100, 100, "Arial", true, false, 6f, Alignment.Left, false, true);
+		hoveredNameFont = new RenderFont(255, 200, 255, 200, "Arial", true, false, 6f, Alignment.Left, false, true);
+		detailFont = new RenderFont(255, 255, 255, 255, "Arial", true, false, 6f, Alignment.Left, false, false);
+		levelFont = new RenderFont(255, 200, 200, 200, "Arial", false, false, 6f, Alignment.Left, false, true)
 		{
 			HeavyShadow = true
 		};
-		renderFont5 = new RenderFont(255, 107, 187, 255, "Arial", false, false, 6f, Alignment.Left, false, true)
+		paragonLevelFont = new RenderFont(255, 107, 187, 255, "Arial", false, false, 6f, Alignment.Left, false, true)
 		{
 			HeavyShadow = true
 		};
-		SetTransparentComponents(renderBrush, renderBrush1, renderFont, renderFont1, renderFont2, renderFont3, renderFont4, renderFont5);
+		SetTransparentComponents(detailBackgroundBrush, topBarBrush, nameFont, hardcoreNameFont, hoveredNameFont, detailFont, levelFont, paragonLevelFont);
 	}
 
 	protected void Dispose(bool disposing)
 	{
-		Overlay.Instance.DisposeRenders(renderBrush, renderBrush1, renderFont, renderFont1, renderFont2, renderFont3, renderFont4, renderFont5);
+		Overlay.Instance.DisposeRenders(detailBackgroundBrush, topBarBrush, nameFont, hardcoreNameFont, hoveredNameFont, detailFont, levelFont, paragonLevelFont);
 		base.Dispose();
 	}
 
 	public void Update()
 	{
-		bool bool_;
-		if (!(bool_ = !CoreCollector.IsGameReady && CoreCollector.UiElements.QuestNameValue.Visible && !CoreCollector.UiElements.BattleNetProfileMainLayoutRootOverlayContainer.Visible && !CoreCollector.UiElements.BattleNetGameSettingsMainLayoutRootOverlayContainer.Visible && !CoreCollector.UiElements.BattleNetAchievementsMainLayoutRootOverlayContainer.Visible && !CoreCollector.UiElements.GuildFinderMainLayoutRootOverlayContainer.Visible && !CoreCollector.UiElements.GamemenuBkgrnd.Visible && CoreCollector.HeroCollector.HeroList.Any()))
+		bool isVisible;
+		if (!(isVisible = !CoreCollector.IsGameReady && CoreCollector.UiElements.QuestNameValue.Visible && !CoreCollector.UiElements.BattleNetProfileMainLayoutRootOverlayContainer.Visible && !CoreCollector.UiElements.BattleNetGameSettingsMainLayoutRootOverlayContainer.Visible && !CoreCollector.UiElements.BattleNetAchievementsMainLayoutRootOverlayContainer.Visible && !CoreCollector.UiElements.GuildFinderMainLayoutRootOverlayContainer.Visible && !CoreCollector.UiElements.GamemenuBkgrnd.Visible && CoreCollector.HeroCollector.HeroList.Any()))
 		{
-			hero0 = null;
+			trackedHero = null;
 			currentAccountTotal = null;
 			currentAccountLastMonth = null;
 			currentAccountLastWeek = null;
 			currentAccountYesterday = null;
 			currentAccountToday = null;
 			tracker = null;
-			statTracker6 = null;
-			statTracker7 = null;
-			statTracker8 = null;
-			statTracker9 = null;
+			heroLastMonth = null;
+			heroLastWeek = null;
+			heroYesterday = null;
+			heroToday = null;
 			return;
 		}
-		if (!vmethod_0(bool_))
+		if (!UpdateVisibility(isVisible))
 		{
-			hero0 = null;
+			trackedHero = null;
 			currentAccountTotal = null;
 			currentAccountLastMonth = null;
 			currentAccountLastWeek = null;
 			currentAccountYesterday = null;
 			currentAccountToday = null;
 			tracker = null;
-			statTracker6 = null;
-			statTracker7 = null;
-			statTracker8 = null;
-			statTracker9 = null;
+			heroLastMonth = null;
+			heroLastWeek = null;
+			heroYesterday = null;
+			heroToday = null;
 			return;
 		}
-		List<Hero> list = CoreCollector.HeroCollector.HeroList.OrderByDescending((Hero ihero_0) => ihero_0.PlayedSeconds).ToList();
-		int num = GameWindowManager.Window.Size.Height / 20;
-		int num2 = num;
-		float num3 = (float)num * 1.289f;
-		renderBrush1.DrawRectangle(0f, 0f, GameWindowManager.Window.Size.Width, num3);
-		float num4 = 0f;
-		TextLayout[] array = new TextLayout[list.Count];
-		string[] array2 = new string[list.Count];
-		for (int num5 = 0; num5 < list.Count; num5++)
+		List<Hero> heroesByPlaytime = CoreCollector.HeroCollector.HeroList.OrderByDescending((Hero lobbyHero) => lobbyHero.PlayedSeconds).ToList();
+		int iconSize = GameWindowManager.Window.Size.Height / 20;
+		int nameY = iconSize;
+		float headerHeight = (float)iconSize * 1.289f;
+		topBarBrush.DrawRectangle(0f, 0f, GameWindowManager.Window.Size.Width, headerHeight);
+		float totalNamesWidth = 0f;
+		TextLayout[] nameLayouts = new TextLayout[heroesByPlaytime.Count];
+		string[] nameTexts = new string[heroesByPlaytime.Count];
+		for (int heroIndex = 0; heroIndex < heroesByPlaytime.Count; heroIndex++)
 		{
-			Hero hero = list[num5];
-			string text = hero.Name;
+			Hero hero = heroesByPlaytime[heroIndex];
+			string heroName = hero.Name;
 			if ((hero.Flags & 8) == 8)
 			{
-				text += " (dead)";
+				heroName += " (dead)";
 			}
-			TextLayout textLayout = (array[num5] = renderFont.GetTextLayout(text));
-			array2[num5] = text;
-			num4 += textLayout.Metrics.Width;
+			TextLayout textLayout = (nameLayouts[heroIndex] = nameFont.GetTextLayout(heroName));
+			nameTexts[heroIndex] = heroName;
+			totalNamesWidth += textLayout.Metrics.Width;
 		}
-		float num6 = ((float)GameWindowManager.Window.Size.Width - num4) / (float)(list.Count + 1);
-		float num7 = num6;
-		float num8 = 2f;
-		float num9 = (float)GameWindowManager.Window.Size.Height / 100f;
-		Hero? hero2 = null;
-		for (int num10 = 0; num10 < list.Count; num10++)
+		float nameSpacing = ((float)GameWindowManager.Window.Size.Width - totalNamesWidth) / (float)(heroesByPlaytime.Count + 1);
+		float nameX = nameSpacing;
+		float lineGap = 2f;
+		float padding = (float)GameWindowManager.Window.Size.Height / 100f;
+		Hero? hoveredHero = null;
+		for (int drawIndex = 0; drawIndex < heroesByPlaytime.Count; drawIndex++)
 		{
-			Hero hero3 = list[num10];
-			RectangleF rectangle = new RectangleF(num7 + (array[num10].Metrics.Width - (float)num) / 2f, 0f, num, num);
-			bool num11 = rectangle.Contains(GameWindowManager.Window.CursorX, GameWindowManager.Window.CursorY);
-			if (num11)
+			Hero listedHero = heroesByPlaytime[drawIndex];
+			RectangleF rectangle = new RectangleF(nameX + (nameLayouts[drawIndex].Metrics.Width - (float)iconSize) / 2f, 0f, iconSize, iconSize);
+			bool isHovered = rectangle.Contains(GameWindowManager.Window.CursorX, GameWindowManager.Window.CursorY);
+			if (isHovered)
 			{
-				hero2 = hero3;
+				hoveredHero = listedHero;
 			}
-			RenderFont transparent = (num11 ? renderFont2 : (hero3.Hardcore ? renderFont1 : renderFont));
-			TextLayout textLayout2 = ((transparent == renderFont) ? array[num10] : transparent.GetTextLayout(array2[num10]));
-			int num12 = num2;
-			transparent.DrawText(textLayout2, num7, num12);
-			string text2 = hero3.ClassDefinition.Code.ToLowerInvariant();
-			Texture? portraitTexture = TextureManager.GetTextureByName("Portrait_" + text2.Substring(0, 1).ToUpperInvariant() + text2.Substring(1) + (hero3.IsMale ? "_Male" : "_Female"));
+			RenderFont transparent = (isHovered ? hoveredNameFont : (listedHero.Hardcore ? hardcoreNameFont : nameFont));
+			TextLayout nameLayout = ((transparent == nameFont) ? nameLayouts[drawIndex] : transparent.GetTextLayout(nameTexts[drawIndex]));
+			int nameDrawY = nameY;
+			transparent.DrawText(nameLayout, nameX, nameDrawY);
+			string classCode = listedHero.ClassDefinition.Code.ToLowerInvariant();
+			Texture? portraitTexture = TextureManager.GetTextureByName("Portrait_" + classCode.Substring(0, 1).ToUpperInvariant() + classCode.Substring(1) + (listedHero.IsMale ? "_Male" : "_Female"));
 			portraitTexture.Draw(rectangle);
-			TextLayout textLayout3 = renderFont4.GetTextLayout(hero3.Level.ToString("D", CultureInfo.InvariantCulture));
-			renderFont4.DrawText(textLayout3, rectangle.Left, rectangle.Top + (float)num * 0.1f);
-			TextLayout textLayout4 = renderFont5.GetTextLayout(hero3.ParagonLevel.ToString("D", CultureInfo.InvariantCulture));
-			renderFont5.DrawText(textLayout4, rectangle.Left, rectangle.Top + (float)num * 0.28f);
-			if (hero3.Seasonal)
+			TextLayout levelLayout = levelFont.GetTextLayout(listedHero.Level.ToString("D", CultureInfo.InvariantCulture));
+			levelFont.DrawText(levelLayout, rectangle.Left, rectangle.Top + (float)iconSize * 0.1f);
+			TextLayout paragonLayout = paragonLevelFont.GetTextLayout(listedHero.ParagonLevel.ToString("D", CultureInfo.InvariantCulture));
+			paragonLevelFont.DrawText(paragonLayout, rectangle.Left, rectangle.Top + (float)iconSize * 0.28f);
+			if (listedHero.Seasonal)
 			{
-				RectangleF rectangle2 = new RectangleF(rectangle.Left + (float)num * 0.6f, rectangle.Bottom - (float)num * 0.5f, (float)num * 0.6f, (float)num * 0.6f);
+				RectangleF seasonIconRect = new RectangleF(rectangle.Left + (float)iconSize * 0.6f, rectangle.Bottom - (float)iconSize * 0.5f, (float)iconSize * 0.6f, (float)iconSize * 0.6f);
 				Texture? seasonIcon = TextureManager.GetTextureByName("BattleNet_SeasonIcon");
-				seasonIcon.Draw(rectangle2, 2f);
+				seasonIcon.Draw(seasonIconRect, 2f);
 			}
-			if (hero3.Hardcore)
+			if (listedHero.Hardcore)
 			{
-				RectangleF rectangle3 = new RectangleF(rectangle.Left, rectangle.Bottom - (float)num * 0.5f, (float)num * 0.6f, (float)num * 0.6f);
+				RectangleF hardcoreIconRect = new RectangleF(rectangle.Left, rectangle.Bottom - (float)iconSize * 0.5f, (float)iconSize * 0.6f, (float)iconSize * 0.6f);
 				Texture? hardcoreIcon = TextureManager.GetTextureByName("BattleNet_HardcoreIcon");
-				hardcoreIcon.Draw(rectangle3, 2f);
+				hardcoreIcon.Draw(hardcoreIconRect, 2f);
 			}
-			num7 += array[num10].Metrics.Width + num6;
+			nameX += nameLayouts[drawIndex].Metrics.Width + nameSpacing;
 		}
-		float num13 = (float)GameWindowManager.Window.Size.Height * 0.034f;
-		if (hero2 != null)
+		float infoBarHeight = (float)GameWindowManager.Window.Size.Height * 0.034f;
+		if (hoveredHero != null)
 		{
-			int num14 = hero2.PlayedSeconds / 60 / 60;
-			int num15 = (hero2.PlayedSeconds - num14 * 60 * 60) / 60;
-			string text3 = SnoData.Strings.GetStringByCode(StringListSnoEnum._bnet_heroselect, "LastAct").Replace("{s1}", hero2.LastPlayedDT.ToString("yyyy.MM.dd HH:mm", CultureInfo.InvariantCulture)) + "  |  " + SnoData.Strings.GetStringByCode(StringListSnoEnum._bnet_heroselect, "TimePlayed").Replace("{s1}", num14.ToString("D", CultureInfo.InvariantCulture) + " h, " + num15.ToString("D", CultureInfo.InvariantCulture) + " m");
-			string text4 = ((hero2.QuestStep != null) ? SnoData.Strings.GetStringByCode(StringListSnoEnum._bnet_tooltips, "QuestSelectorQuestLastPlayed").Replace("{s1}", hero2.QuestStep.SnoQuest.NameLocalized + " / " + hero2.QuestStep.BnetTitleLocalized) : "");
-			TextLayout textLayout5 = renderFont3.GetTextLayout(text3);
-			TextLayout textLayout6 = renderFont3.GetTextLayout(text4);
-			float num16 = ((float)GameWindowManager.Window.Size.Width - textLayout5.Metrics.Width - num9 * 2f) / 2f;
-			renderBrush.DrawRectangle(num16 - num9, num3, textLayout5.Metrics.Width + num9 * 2f, num13);
-			float num17 = num3 + (num13 - textLayout5.Metrics.Height - textLayout6.Metrics.Height - num8) / 2f;
-			renderFont3.DrawText(textLayout5, num16, num17 - num8 / 2f);
-			num16 = ((float)GameWindowManager.Window.Size.Width - textLayout6.Metrics.Width - num9 * 2f) / 2f;
-			renderFont3.DrawText(textLayout6, num16, num17 + textLayout5.Metrics.Height + num8);
-			if (currentAccountTotal != null && !(currentAccountTotal.Id != CoreCollector.BattleTag) && tracker != null && !(tracker.Id != hero2.Id.ToString("D", CultureInfo.InvariantCulture)) && hero0 == hero2)
+			int playedHours = hoveredHero.PlayedSeconds / 60 / 60;
+			int playedMinutes = (hoveredHero.PlayedSeconds - playedHours * 60 * 60) / 60;
+			string lastPlayedText = SnoData.Strings.GetStringByCode(StringListSnoEnum._bnet_heroselect, "LastAct").Replace("{s1}", hoveredHero.LastPlayedDT.ToString("yyyy.MM.dd HH:mm", CultureInfo.InvariantCulture)) + "  |  " + SnoData.Strings.GetStringByCode(StringListSnoEnum._bnet_heroselect, "TimePlayed").Replace("{s1}", playedHours.ToString("D", CultureInfo.InvariantCulture) + " h, " + playedMinutes.ToString("D", CultureInfo.InvariantCulture) + " m");
+			string lastQuestText = ((hoveredHero.QuestStep != null) ? SnoData.Strings.GetStringByCode(StringListSnoEnum._bnet_tooltips, "QuestSelectorQuestLastPlayed").Replace("{s1}", hoveredHero.QuestStep.SnoQuest.NameLocalized + " / " + hoveredHero.QuestStep.BnetTitleLocalized) : "");
+			TextLayout lastPlayedLayout = detailFont.GetTextLayout(lastPlayedText);
+			TextLayout lastQuestLayout = detailFont.GetTextLayout(lastQuestText);
+			float textX = ((float)GameWindowManager.Window.Size.Width - lastPlayedLayout.Metrics.Width - padding * 2f) / 2f;
+			detailBackgroundBrush.DrawRectangle(textX - padding, headerHeight, lastPlayedLayout.Metrics.Width + padding * 2f, infoBarHeight);
+			float textY = headerHeight + (infoBarHeight - lastPlayedLayout.Metrics.Height - lastQuestLayout.Metrics.Height - lineGap) / 2f;
+			detailFont.DrawText(lastPlayedLayout, textX, textY - lineGap / 2f);
+			textX = ((float)GameWindowManager.Window.Size.Width - lastQuestLayout.Metrics.Width - padding * 2f) / 2f;
+			detailFont.DrawText(lastQuestLayout, textX, textY + lastPlayedLayout.Metrics.Height + lineGap);
+			if (currentAccountTotal != null && !(currentAccountTotal.Id != CoreCollector.BattleTag) && tracker != null && !(tracker.Id != hoveredHero.Id.ToString("D", CultureInfo.InvariantCulture)) && trackedHero == hoveredHero)
 			{
 				return;
 			}
-			hero0 = hero2;
+			trackedHero = hoveredHero;
 			DateTime now = DateTime.Now;
 			currentAccountTotal = new StatTracker(CoreCollector.BattleTag, false, "ACCOUNT TOTAL", "total");
 			currentAccountYesterday = new StatTracker(CoreCollector.BattleTag, false, "yesterday", "total_" + now.AddDays(-1.0).ToString("yyyyMMdd", CultureInfo.InvariantCulture));
 			currentAccountToday = new StatTracker(CoreCollector.BattleTag, false, "today", "total_" + now.ToString("yyyyMMdd", CultureInfo.InvariantCulture));
-			tracker = new StatTracker(hero2.Id.ToString("D", CultureInfo.InvariantCulture), false, "HERO TOTAL", "total");
-			statTracker8 = new StatTracker(hero2.Id.ToString("D", CultureInfo.InvariantCulture), false, "yesterday", "total_" + now.AddDays(-1.0).ToString("yyyyMMdd", CultureInfo.InvariantCulture));
-			statTracker9 = new StatTracker(hero2.Id.ToString("D", CultureInfo.InvariantCulture), false, "today", "total_" + now.ToString("yyyyMMdd", CultureInfo.InvariantCulture));
-			List<string> list2 = new List<string>();
-			List<string> list3 = new List<string>();
-			for (int num18 = 0; num18 < 30; num18++)
+			tracker = new StatTracker(hoveredHero.Id.ToString("D", CultureInfo.InvariantCulture), false, "HERO TOTAL", "total");
+			heroYesterday = new StatTracker(hoveredHero.Id.ToString("D", CultureInfo.InvariantCulture), false, "yesterday", "total_" + now.AddDays(-1.0).ToString("yyyyMMdd", CultureInfo.InvariantCulture));
+			heroToday = new StatTracker(hoveredHero.Id.ToString("D", CultureInfo.InvariantCulture), false, "today", "total_" + now.ToString("yyyyMMdd", CultureInfo.InvariantCulture));
+			List<string> last30DayKeys = new List<string>();
+			List<string> last7DayKeys = new List<string>();
+			for (int dayOffset = 0; dayOffset < 30; dayOffset++)
 			{
-				string item = "total_" + now.AddDays(-num18).ToString("yyyyMMdd", CultureInfo.InvariantCulture);
-				list2.Add(item);
-				if (num18 <= 6)
+				string dayKey = "total_" + now.AddDays(-dayOffset).ToString("yyyyMMdd", CultureInfo.InvariantCulture);
+				last30DayKeys.Add(dayKey);
+				if (dayOffset <= 6)
 				{
-					list3.Add(item);
+					last7DayKeys.Add(dayKey);
 				}
 			}
-			statTracker6 = new StatTracker(hero2.Id.ToString("D", CultureInfo.InvariantCulture), false, "last 30 days", list2);
-			statTracker7 = new StatTracker(hero2.Id.ToString("D", CultureInfo.InvariantCulture), false, "last 7 days", list3);
-			currentAccountLastMonth = new StatTracker(CoreCollector.BattleTag, false, "last 30 days", list2);
-			currentAccountLastWeek = new StatTracker(CoreCollector.BattleTag, false, "last 7 days", list3);
+			heroLastMonth = new StatTracker(hoveredHero.Id.ToString("D", CultureInfo.InvariantCulture), false, "last 30 days", last30DayKeys);
+			heroLastWeek = new StatTracker(hoveredHero.Id.ToString("D", CultureInfo.InvariantCulture), false, "last 7 days", last7DayKeys);
+			currentAccountLastMonth = new StatTracker(CoreCollector.BattleTag, false, "last 30 days", last30DayKeys);
+			currentAccountLastWeek = new StatTracker(CoreCollector.BattleTag, false, "last 7 days", last7DayKeys);
 		}
 		else
 		{
-			hero0 = null;
+			trackedHero = null;
 			currentAccountTotal = null;
 			currentAccountLastMonth = null;
 			currentAccountLastWeek = null;
 			currentAccountYesterday = null;
 			currentAccountToday = null;
 			tracker = null;
-			statTracker6 = null;
-			statTracker7 = null;
-			statTracker8 = null;
-			statTracker9 = null;
+			heroLastMonth = null;
+			heroLastWeek = null;
+			heroYesterday = null;
+			heroToday = null;
 		}
 	}
 }

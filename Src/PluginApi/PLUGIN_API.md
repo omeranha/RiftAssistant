@@ -212,7 +212,7 @@ These cannot be renamed. Each needs a small rewrite, and [PORTING.md](PORTING.md
 | `IBrush.StrokeStyle.DashStyle` | `IBrush.DashStyle` |
 | `Hud.Texture.BuffFrameTexture.Draw(...)`, `DebuffFrameTexture.Draw(...)` | `Assistant.Texture.DrawBuffFrame(x, y, width, height, harmful, opacity)` draws the frame with brushes |
 | `Hud.Queue` and `IQueueItem` | Keep your own list and drop the items whose time has passed |
-| `IItem.Perfection`, `IItem.Perfections`, `IItemPerfection` | None. The affix ranges are in `item.Affixes[i].Mods` (`Min`, `Max`, `Attribute`, `Modifier`) and the rolled values in `item.StatList2` (key `attribute.Code + "#" + modifier`) |
+| `IItem.Perfection`, `IItem.Perfections`, `IItemPerfection` | None. The affix ranges are in `item.Affixes[i].Mods` (`Min`, `Max`, `Attribute`, `Modifier`) and the rolled values in `item.StatsByCode` (key `attribute.Code + "#" + modifier`) |
 | `IAttribute.GetDescription(modifier)`, `OrderIndexPrimary`, `GetModLowestOrderIndex(mod)` | None. The attribute descriptions are not part of the game data this application reads |
 | `ISkillEffect`, `ISkillEffectRule`, `ITownBanner` | None |
 | `SharpDX.RectangleF.Center` | `System.Drawing.RectangleF` has no `Center`: `rect.X + rect.Width / 2` and `rect.Y + rect.Height / 2` |

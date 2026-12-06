@@ -13,7 +13,7 @@ public class Item : Actor
 
 	public bool HasUniqueId;
 
-	public readonly Dictionary<string, ItemStat> StatList2 = new Dictionary<string, ItemStat>();
+	public readonly Dictionary<string, ItemStat> StatsByCode = new Dictionary<string, ItemStat>();
 
 	public SnoItem SnoItem { get; }
 
@@ -77,7 +77,7 @@ public class Item : Actor
 
 	public string RareName { get; set; }
 
-	public IEnumerable<ItemStat> StatList => StatList2.Values;
+	public IEnumerable<ItemStat> StatList => StatsByCode.Values;
 
 	public ItemKeepDecision KeepDecision { get; internal set; }
 
@@ -201,8 +201,8 @@ public class Item : Actor
 
 	public int SocketCount => GetStatInt("sock");
 
-	public Item(uint acdId2, uint annId2, SnoItem snoItem)
-		: base(acdId2, annId2, snoItem.SnoActor)
+	public Item(uint acdId, uint annId, SnoItem snoItem)
+		: base(acdId, annId, snoItem.SnoActor)
 	{
 		SnoItem = snoItem;
 	}
@@ -213,24 +213,24 @@ public class Item : Actor
 		{
 			return null;
 		}
-		SnoSocketedEffect? snoSocketedEffect = null;
-		SnoSocketedEffect? snoSocketedEffect2 = null;
+		SnoSocketedEffect? matchingEffect = null;
+		SnoSocketedEffect? genericEffect = null;
 		foreach (SnoSocketedEffect socketedEffect in SnoItem.SocketedEffects)
 		{
 			if (socketedEffect.SnoItemType == null)
 			{
-				snoSocketedEffect2 = socketedEffect;
+				genericEffect = socketedEffect;
 			}
 			else if (SocketedInto.SnoItem.SnoItemType == socketedEffect.SnoItemType)
 			{
-				snoSocketedEffect = socketedEffect;
+				matchingEffect = socketedEffect;
 			}
 		}
-		if (snoSocketedEffect == null)
+		if (matchingEffect == null)
 		{
-			snoSocketedEffect = snoSocketedEffect2;
+			matchingEffect = genericEffect;
 		}
-		return snoSocketedEffect;
+		return matchingEffect;
 	}
 
 	public void UpdateUniqueId()
@@ -239,7 +239,7 @@ public class Item : Actor
 		{
 			return;
 		}
-		string[] obj = new string[7]
+		string[] idParts = new string[7]
 		{
 			Location.ToString(),
 			SnoItem.Sno.ToString("D", CultureInfo.InvariantCulture),
@@ -250,8 +250,8 @@ public class Item : Actor
 			null
 		};
 		SnoItemAffix[]? affixes = Affixes;
-		obj[6] = ((affixes != null) ? affixes.Length : 0).ToString("D", CultureInfo.InvariantCulture);
-		ItemUniqueId = string.Concat(obj);
+		idParts[6] = ((affixes != null) ? affixes.Length : 0).ToString("D", CultureInfo.InvariantCulture);
+		ItemUniqueId = string.Concat(idParts);
 		if (ItemsInSocket != null)
 		{
 			for (int i = 0; i < ItemsInSocket.Length; i++)
@@ -264,30 +264,30 @@ public class Item : Actor
 
 	public int CountsIntoSet(uint setId)
 	{
-		return StatList2.GetValueOrDefault("Set_Item_Count#" + setId.ToString("D", CultureInfo.InvariantCulture))?.IntegerValue.Value ?? 0;
+		return StatsByCode.GetValueOrDefault("Set_Item_Count#" + setId.ToString("D", CultureInfo.InvariantCulture))?.IntegerValue.Value ?? 0;
 	}
 
 	public void AddStat(ItemStat itemStat)
 	{
-		StatList2[itemStat.Id] = itemStat;
+		StatsByCode[itemStat.Id] = itemStat;
 	}
 
-	public int GetStatInt(string string_2, int int_5 = 0)
+	public int GetStatInt(string code, int defaultValue = 0)
 	{
-		ItemStat? itemStat = StatList2.GetValueOrDefault(string_2);
+		ItemStat? itemStat = StatsByCode.GetValueOrDefault(code);
 		if (itemStat == null)
 		{
-			return int_5;
+			return defaultValue;
 		}
 		return (itemStat as ItemStat).IntegerValue.GetValueOrDefault();
 	}
 
-	public uint GetStatUInt(string string_2, uint uint_10 = 0u)
+	public uint GetStatUInt(string code, uint defaultValue = 0u)
 	{
-		ItemStat? itemStat = StatList2.GetValueOrDefault(string_2);
+		ItemStat? itemStat = StatsByCode.GetValueOrDefault(code);
 		if (itemStat == null)
 		{
-			return uint_10;
+			return defaultValue;
 		}
 		return (uint)(itemStat as ItemStat).IntegerValue.GetValueOrDefault();
 	}

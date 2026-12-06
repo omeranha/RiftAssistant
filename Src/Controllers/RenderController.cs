@@ -66,11 +66,11 @@ public partial class RenderController
 	public IEnumerable<UiElement> BuffBarUiElements
 	{
 		get {
-			string string_ = "Root.NormalLayer.buffs_backgroundScreen.buff_icon_wrapper.buff ";
-			List<string> list = new List<string>(30);
-			CoreCollector.UiElements.BuffIconWrapper.CollectChildPaths(string_, list);
-			for (int i = 0; i < list.Count; i++) {
-				string path = list[i];
+			string childPathPrefix = "Root.NormalLayer.buffs_backgroundScreen.buff_icon_wrapper.buff ";
+			List<string> childPaths = new List<string>(30);
+			CoreCollector.UiElements.BuffIconWrapper.CollectChildPaths(childPathPrefix, childPaths);
+			for (int i = 0; i < childPaths.Count; i++) {
+				string path = childPaths[i];
 				yield return CoreCollector.UiElements.CreateTemporary(path);
 			}
 		}
@@ -120,21 +120,21 @@ public partial class RenderController
 		UiElement? uiElement = null;
 		switch (path) {
 			case "*portrait-p3":
-				uiElement = CoreCollector.UiElements.uiElements145[3];
+				uiElement = CoreCollector.UiElements.PartyPortraitFrames[3];
 				break;
 			case "*portrait-p2":
-				uiElement = CoreCollector.UiElements.uiElements145[2];
+				uiElement = CoreCollector.UiElements.PartyPortraitFrames[2];
 				break;
 			case "*portrait-p1":
-				uiElement = CoreCollector.UiElements.uiElements145[1];
+				uiElement = CoreCollector.UiElements.PartyPortraitFrames[1];
 				break;
 			case "*portrait-p0":
-				uiElement = CoreCollector.UiElements.uiElements145[0];
+				uiElement = CoreCollector.UiElements.PartyPortraitFrames[0];
 				break;
 			case "*portrait-bottom": {
-					uiElement = CoreCollector.UiElements.uiElements145[0];
-					for (int i = 0; i < CoreCollector.UiElements.uiElements145.Length && CoreCollector.UiElements.uiElements145[i].Visible; i++) {
-						uiElement = CoreCollector.UiElements.uiElements145[i];
+					uiElement = CoreCollector.UiElements.PartyPortraitFrames[0];
+					for (int i = 0; i < CoreCollector.UiElements.PartyPortraitFrames.Length && CoreCollector.UiElements.PartyPortraitFrames[i].Visible; i++) {
+						uiElement = CoreCollector.UiElements.PartyPortraitFrames[i];
 					}
 					break;
 				}
@@ -159,8 +159,8 @@ public partial class RenderController
 		if (key == ActionKey.Heal) {
 			return CoreCollector.UiElements.GamePotion;
 		}
-		if (key >= ActionKey.LeftSkill && (int)key < CoreCollector.UiElements.uiElements144.Length) {
-			return CoreCollector.UiElements.uiElements144[(int)key];
+		if (key >= ActionKey.LeftSkill && (int)key < CoreCollector.UiElements.SkillButtons.Length) {
+			return CoreCollector.UiElements.SkillButtons[(int)key];
 		}
 		return null;
 	}
@@ -172,7 +172,7 @@ public partial class RenderController
 
 	public void GetMinimapCoordinates(float x, float y, out float mapX, out float mapY)
 	{
-		Overlay.Instance.ToMinimapCoordinates(x, y, bool_0: true, out mapX, out mapY);
+		Overlay.Instance.ToMinimapCoordinates(x, y, applyRotation: true, out mapX, out mapY);
 	}
 
 	public bool IsConfirmationDialogVisible()
@@ -241,7 +241,7 @@ public partial class RenderController
 
 	[LibraryImport("gdi32.dll")]
 	[return: MarshalAs(UnmanagedType.Bool)]
-	private static partial bool BitBlt(IntPtr memDC, int int_2, int int_3, int width, int height, IntPtr windowDC, int int_6, int int_7, int int_8);
+	private static partial bool BitBlt(IntPtr memDC, int destX, int destY, int width, int height, IntPtr windowDC, int srcX, int srcY, int rasterOp);
 
 	[LibraryImport("gdi32.dll")]
 	private static partial IntPtr CreateCompatibleBitmap(IntPtr windowDC, int width, int height);

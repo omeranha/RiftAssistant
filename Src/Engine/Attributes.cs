@@ -151,12 +151,12 @@ internal sealed class Attributes
 		AddProcessor(103, "bound_to_acdid", "Item_Bound_To_ACD", uint.MaxValue, null, 0);
 	}
 
-	private void AddProcessor(byte byte_0, string string_0, string code, uint maxValue, double? nullable_0, int int_0)
+	private void AddProcessor(byte compactId, string shortCode, string code, uint maxValue, double? multiplier, int roundDecimals)
 	{
 		AcdAttribute? attributeByCode = GetAttributeByCode(code);
 		if (attributeByCode != null)
 		{
-			AttributeProcessor attributeProcessor = new AttributeProcessor(byte_0, string_0, attributeByCode, maxValue, nullable_0, int_0);
+			AttributeProcessor attributeProcessor = new AttributeProcessor(compactId, shortCode, attributeByCode, maxValue, multiplier, roundDecimals);
 			attributeProcessorsByKey.Add(attributeProcessor.Code, attributeProcessor);
 			attributeByCode.AddProcessor(attributeProcessor);
 		}
