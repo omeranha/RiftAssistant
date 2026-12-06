@@ -24,35 +24,35 @@ internal class ItemCollector
 
 	public readonly List<Item> ItemsInStash = new List<Item>();
 
-	public readonly List<Item> list_1 = new List<Item>();
+	public readonly List<Item> FloorItems = new List<Item>();
 
-	public WorldCoordinate? floorCoordinate;
+	public WorldCoordinate? NearestLootCoordinate;
 
-	public Item? Item_0;
+	public Item? NearestLegendary;
 
-	public double CentralXyDistanceToMe;
+	public double NearestLootCentralDistance;
 
-	public double ZDistanceToMeAbsolute;
+	public double NearestLootZDistance;
 
 	public readonly List<Item> ItemsInInventory = new List<Item>();
 
-	public Item? Item_1;
+	public Item? InfernalMachineOnFloor;
 
-	public Item? Item_2;
+	public Item? DemonOrganOnFloor;
 
-	public readonly List<Item> list_3 = new List<Item>();
+	public readonly List<Item> MerchantItems = new List<Item>();
 
 	public int InventorySpaceUsed;
 
-	public bool bool_0;
+	public bool HasPotionInInventory;
 
-	public int[] int_1 = new int[20];
+	public int[] StashTabUsedSpace = new int[20];
 
 	private readonly Dictionary<uint, Item> itemsByAnnId = new Dictionary<uint, Item>(1000);
 
-	private readonly List<Item> list_4 = new List<Item>();
+	private readonly List<Item> rereadItems = new List<Item>();
 
-	private readonly List<Item> second = new List<Item>();
+	private readonly List<Item> socketChangedItems = new List<Item>();
 
 	private readonly Dictionary<uint, Item> changedItems = new Dictionary<uint, Item>();
 
@@ -68,105 +68,105 @@ internal class ItemCollector
 
 	public EventHandler<LootGenerated> OnLootGenerated {  get; set; }
 
-	internal void ClearItems(bool bool_1)
+	internal void ClearItems(bool forgetKnownItems)
 	{
-		if (bool_1) {
+		if (forgetKnownItems) {
 			itemsByAnnId.Clear();
 		}
 		Items.Clear();
-		Item_1 = null;
-		Item_2 = null;
+		InfernalMachineOnFloor = null;
+		DemonOrganOnFloor = null;
 		ItemsInStash.Clear();
-		list_1.Clear();
-		floorCoordinate = null;
-		Item_0 = null;
-		CentralXyDistanceToMe = 0.0;
-		ZDistanceToMeAbsolute = 0.0;
+		FloorItems.Clear();
+		NearestLootCoordinate = null;
+		NearestLegendary = null;
+		NearestLootCentralDistance = 0.0;
+		NearestLootZDistance = 0.0;
 		ItemsInInventory.Clear();
-		list_3.Clear();
+		MerchantItems.Clear();
 		InventorySpaceUsed = 0;
-		Array.Clear(int_1, 0, int_1.Length);
+		Array.Clear(StashTabUsedSpace, 0, StashTabUsedSpace.Length);
 	}
 
 	internal void Collect()
 	{
-		ClearItems(bool_1: false);
-		bool flag = false;
+		ClearItems(forgetKnownItems: false);
+		bool refreshStats = false;
 		if (refreshTimer.ElapsedMilliseconds >= 1000) {
-			flag = true;
+			refreshStats = true;
 			refreshTimer.Restart();
 		}
-		list_4.Clear();
-		second.Clear();
+		rereadItems.Clear();
+		socketChangedItems.Clear();
 		changedItems.Clear();
-		bool_0 = false;
+		HasPotionInInventory = false;
 		for (int i = 0; i <= CoreCollector.D3Memory.ACDContainer.MaxIndex; i++) {
 			CoreCollector.ACDCollector.SetIndex(i);
-			r_ACD struct7_ = CoreCollector.ACDCollector.Buffer_ACDs[CoreCollector.ACDCollector.AcdIndexCur];
-			uint annId = struct7_.AnnId;
-			if (struct7_.GameBalanceType != 2 || struct7_.ActorRarity != -1) {
+			r_ACD acd = CoreCollector.ACDCollector.Buffer_ACDs[CoreCollector.ACDCollector.AcdIndexCur];
+			uint annId = acd.AnnId;
+			if (acd.GameBalanceType != 2 || acd.ActorRarity != -1) {
 				continue;
 			}
-			uint acdId = struct7_.AcdId;
+			uint acdId = acd.AcdId;
 			if (acdId == uint.MaxValue) {
 				continue;
 			}
-			ItemLocation itemLocation = (ItemLocation)struct7_.ItemLocation;
-			if (itemLocation == ItemLocation.MerchantBuyback || itemLocation >= ItemLocation.VendorToken || (itemLocation == ItemLocation.Floor && struct7_.SWorldID_Encrypted == 0)) {
+			ItemLocation itemLocation = (ItemLocation)acd.ItemLocation;
+			if (itemLocation == ItemLocation.MerchantBuyback || itemLocation >= ItemLocation.VendorToken || (itemLocation == ItemLocation.Floor && acd.SWorldID_Encrypted == 0)) {
 				continue;
 			}
 			Item? item = itemsByAnnId.GetValueOrDefault(annId);
-			SnoItem? snoItem = ((item == null) ? SnoData.Items.GetBySno(struct7_.GBID) : item.SnoItem);
-			if (snoItem == null || (itemLocation == ItemLocation.Floor && struct7_.PositionX == 0f && double.IsNaN(struct7_.PositionY))) {
+			SnoItem? snoItem = ((item == null) ? SnoData.Items.GetBySno(acd.GBID) : item.SnoItem);
+			if (snoItem == null || (itemLocation == ItemLocation.Floor && acd.PositionX == 0f && double.IsNaN(acd.PositionY))) {
 				continue;
 			}
-			bool flag2 = item != null;
+			bool known = item != null;
 			if (snoItem.Kind == ItemKind.potion && itemLocation == ItemLocation.Inventory) {
-				bool_0 = true;
+				HasPotionInInventory = true;
 			}
 			bool decideKeep = false;
-			bool flag4 = struct7_.Unidentified == 1;
-			if (item != null && item.Unidentified && !flag4) {
+			bool unidentified = acd.Unidentified == 1;
+			if (item != null && item.Unidentified && !unidentified) {
 				decideKeep = true;
-				if (struct7_.affix_list_ptr == 0L) {
+				if (acd.affix_list_ptr == 0L) {
 					continue;
 				}
-				if (!CoreCollector.ACDCollector.EnsureAttributeMap() || !ReadItem(struct7_, item, snoItem, bool_1: true)) {
+				if (!CoreCollector.ACDCollector.EnsureAttributeMap() || !ReadItem(acd, item, snoItem, reread: true)) {
 					continue;
 				}
-				list_4.Add(item);
+				rereadItems.Add(item);
 			}
 			if (item == null) {
 				decideKeep = true;
 				item = new Item(acdId, annId, snoItem) {
-					Unidentified = flag4
+					Unidentified = unidentified
 				};
-				list_4.Add(item);
-				if (!CoreCollector.ACDCollector.EnsureAttributeMap() || !ReadItem(struct7_, item, snoItem, bool_1: false)) {
+				rereadItems.Add(item);
+				if (!CoreCollector.ACDCollector.EnsureAttributeMap() || !ReadItem(acd, item, snoItem, reread: false)) {
 					continue;
 				}
 			} else {
 				if (item.AcdId != acdId) {
 					item.SetAcdId(acdId);
 				}
-				if (flag && ((item.Location >= ItemLocation.Inventory && item.Location <= ItemLocation.Neck) || (CoreCollector.ActorCollector.IActor_1 != null && item.SnoItem.MainGroupCode == "gems_unique"))) {
-					if (!CoreCollector.ACDCollector.EnsureAttributeMap() || !ReadItem(struct7_, item, snoItem, bool_1: true)) {
+				if (refreshStats && ((item.Location >= ItemLocation.Inventory && item.Location <= ItemLocation.Neck) || (CoreCollector.ActorCollector.IActor_1 != null && item.SnoItem.MainGroupCode == "gems_unique"))) {
+					if (!CoreCollector.ACDCollector.EnsureAttributeMap() || !ReadItem(acd, item, snoItem, reread: true)) {
 						continue;
 					}
-					list_4.Add(item);
+					rereadItems.Add(item);
 				}
 			}
-			bool flag5 = flag2 && item.Unidentified;
-			ItemLocation itemLocation2 = (flag2 ? item.Location : ItemLocation.Inventory);
+			bool wasUnidentified = known && item.Unidentified;
+			ItemLocation previousLocation = (known ? item.Location : ItemLocation.Inventory);
 			item.Location = itemLocation;
 			if (itemLocation == ItemLocation.Inventory) {
 				item.SeenInInventory = true;
 			}
-			if (item.Quality == ItemQuality.Legendary && item.SnoItem.MainGroupCode == "gems_unique" && !flag4) {
-				flag4 = item.GetStatInt("unidentified") == 1;
+			if (item.Quality == ItemQuality.Legendary && item.SnoItem.MainGroupCode == "gems_unique" && !unidentified) {
+				unidentified = item.GetStatInt("unidentified") == 1;
 			}
-			item.Unidentified = flag4;
-			if (flag2 && (itemLocation != itemLocation2 || flag4 != flag5)) {
+			item.Unidentified = unidentified;
+			if (known && (itemLocation != previousLocation || unidentified != wasUnidentified)) {
 				changedItems[item.AcdId] = item;
 			}
 			if (decideKeep) {
@@ -175,36 +175,36 @@ internal class ItemCollector
 			if (itemLocation == ItemLocation.Floor) {
 				item.InventoryX = -1;
 				item.InventoryY = -1;
-				item.SetPosition(struct7_.PositionX, struct7_.PositionY, struct7_.PositionZ);
-				uint sSceneID_Encrypted = struct7_.SSceneID_Encrypted;
-				uint sWorldID_Encrypted = struct7_.SWorldID_Encrypted;
+				item.SetPosition(acd.PositionX, acd.PositionY, acd.PositionZ);
+				uint sSceneID_Encrypted = acd.SSceneID_Encrypted;
+				uint sWorldID_Encrypted = acd.SWorldID_Encrypted;
 				ActorCollector.EnsureSceneContext(item, sWorldID_Encrypted, sSceneID_Encrypted);
 				if (sWorldID_Encrypted == 0) {
 					continue;
 				}
 				if (item.SnoItem != null && (item.SnoItem.Sno == 483403932 || item.SnoItem.Sno == 3087229753u || item.SnoItem.Sno == 2050794135 || item.SnoItem.Sno == 113551449)) {
-					Item_1 = item;
+					InfernalMachineOnFloor = item;
 				}
 				if (item.SnoItem != null && (item.SnoItem.Sno == 1102953247 || item.SnoItem.Sno == 2029265596 || item.SnoItem.Sno == 2670343450u || item.SnoItem.Sno == 3336787100u)) {
-					Item_2 = item;
+					DemonOrganOnFloor = item;
 				}
 			} else {
-				if (flag2 && (item.InventoryX != struct7_.ItemSlotX || item.InventoryY != struct7_.ItemSlotY)) {
+				if (known && (item.InventoryX != acd.ItemSlotX || item.InventoryY != acd.ItemSlotY)) {
 					changedItems[item.AcdId] = item;
 				}
-				item.InventoryX = struct7_.ItemSlotX;
-				item.InventoryY = struct7_.ItemSlotY;
+				item.InventoryX = acd.ItemSlotX;
+				item.InventoryY = acd.ItemSlotY;
 			}
-			uint uInt32_ = item.SocketHostAcdId;
-			item.SocketHostAcdId = struct7_.SocketHostAcdId;
-			if (flag2 && uInt32_ != item.SocketHostAcdId) {
-				Items.TryGetValue(uInt32_, out var item2);
-				if (item2 != null && !second.Contains(item2)) {
-					second.Add(item2 as Item);
+			uint previousSocketHostAcdId = item.SocketHostAcdId;
+			item.SocketHostAcdId = acd.SocketHostAcdId;
+			if (known && previousSocketHostAcdId != item.SocketHostAcdId) {
+				Items.TryGetValue(previousSocketHostAcdId, out var previousHost);
+				if (previousHost != null && !socketChangedItems.Contains(previousHost)) {
+					socketChangedItems.Add(previousHost as Item);
 				}
-				Items.TryGetValue(item.SocketHostAcdId, out var item3);
-				if (item3 != null && !second.Contains(item3)) {
-					second.Add(item3 as Item);
+				Items.TryGetValue(item.SocketHostAcdId, out var newHost);
+				if (newHost != null && !socketChangedItems.Contains(newHost)) {
+					socketChangedItems.Add(newHost as Item);
 				}
 			}
 			Items[acdId] = item;
@@ -218,67 +218,67 @@ internal class ItemCollector
 						break;
 					case ItemLocation.Stash: {
 							ItemsInStash.Add(item);
-							int num = item.InventoryY / 10;
-							if (num < int_1.Length) {
-								int_1[num] += item.SnoItem.ItemWidth * item.SnoItem.ItemHeight;
+							int tabIndex = item.InventoryY / 10;
+							if (tabIndex < StashTabUsedSpace.Length) {
+								StashTabUsedSpace[tabIndex] += item.SnoItem.ItemWidth * item.SnoItem.ItemHeight;
 							}
 							break;
 						}
 					case ItemLocation.Floor:
-						list_1.Add(item);
+						FloorItems.Add(item);
 						break;
 					case ItemLocation.MerchantAvaibleItemsForPurchase:
 					case ItemLocation.Merchant:
-						list_3.Add(item);
+						MerchantItems.Add(item);
 						break;
 				}
 			}
 			if (itemLocation == ItemLocation.Floor && !(item.CentralXyDistanceToMe < 200.0)) {
 				continue;
 			}
-			if (flag2) {
-				if (flag5 && !flag4 && itemLocation == ItemLocation.Inventory) {
+			if (known) {
+				if (wasUnidentified && !unidentified && itemLocation == ItemLocation.Inventory) {
 					OnItemIdentified?.Invoke(this, item);
 				}
-				if (itemLocation2 == itemLocation) {
+				if (previousLocation == itemLocation) {
 					continue;
 				}
-				if (itemLocation2 == ItemLocation.Floor && itemLocation == ItemLocation.Inventory) {
-					item.bool_10 = true;
+				if (previousLocation == ItemLocation.Floor && itemLocation == ItemLocation.Inventory) {
+					item.PickedUp = true;
 					try {
 						OnItemPicked?.Invoke(this, new ItemLocationChanged {
 							Item = item
 						});
-					} catch (Exception exception) {
-						Logger.LogException(exception.ToString());
+					} catch (Exception ex) {
+						Logger.LogException(ex.ToString());
 					}
 					continue;
 				}
 				try {
 					OnItemLocationChanged?.Invoke(this, new ItemLocationChanged {
 						Item = item,
-						From = itemLocation2,
+						From = previousLocation,
 						To = itemLocation
 					});
-				} catch (Exception exception2) {
-					Logger.LogException(exception2.ToString());
+				} catch (Exception ex) {
+					Logger.LogException(ex.ToString());
 				}
 				continue;
 			}
 			itemsByAnnId[annId] = item;
 			if (itemLocation == ItemLocation.Inventory && CoreCollector.IsInTown && CoreCollector.UiElements.ShopDialogMainPagePanel.Visible) {
-				string? text = CoreCollector.UiElements.GoldText.ReadText();
-				if (text != null && text.Contains("{icon:x1_shard}")) {
-					int statInt = item.GetStatInt("picked_up_time", -1);
-					if (statInt > -1 && statInt > CoreCollector.D3Memory.GameTick - 240) {
-						item.Boolean_1 = true;
+				string? goldText = CoreCollector.UiElements.GoldText.ReadText();
+				if (goldText != null && goldText.Contains("{icon:x1_shard}")) {
+					int pickedUpTime = item.GetStatInt("picked_up_time", -1);
+					if (pickedUpTime > -1 && pickedUpTime > CoreCollector.D3Memory.GameTick - 240) {
+						item.IsGambled = true;
 						try {
 							OnLootGenerated?.Invoke(this, new LootGenerated {
 								item = item,
 								gambled = true
 							});
-						} catch (Exception exception3) {
-							Logger.LogException(exception3.ToString());
+						} catch (Exception ex) {
+							Logger.LogException(ex.ToString());
 						}
 					}
 				}
@@ -289,84 +289,81 @@ internal class ItemCollector
 						item = item,
 						gambled = false
 					});
-				} catch (Exception exception4) {
-					Logger.LogException(exception4.ToString());
+				} catch (Exception ex) {
+					Logger.LogException(ex.ToString());
 				}
 			}
 		}
-		foreach (Item item5 in list_1.Where((Item item4) => item4.Quality == ItemQuality.Legendary && item4.SnoItem.Sno != 2603730171u)) {
-			if (floorCoordinate == null || item5.CentralXyDistanceToMe < CentralXyDistanceToMe) {
-				floorCoordinate = item5.FloorCoordinate;
-				CentralXyDistanceToMe = item5.CentralXyDistanceToMe;
-				ZDistanceToMeAbsolute = item5.ZDistanceToMeAbsolute;
-				Item_0 = item5;
+		foreach (Item legendary in FloorItems.Where(candidate => candidate.Quality == ItemQuality.Legendary && candidate.SnoItem.Sno != 2603730171u)) {
+			if (NearestLootCoordinate == null || legendary.CentralXyDistanceToMe < NearestLootCentralDistance) {
+				NearestLootCoordinate = legendary.FloorCoordinate;
+				NearestLootCentralDistance = legendary.CentralXyDistanceToMe;
+				NearestLootZDistance = legendary.ZDistanceToMeAbsolute;
+				NearestLegendary = legendary;
 			}
 		}
-		foreach (Item item6 in list_4.Concat(second)) {
-			changedItems[item6.AcdId] = item6;
+		foreach (Item reread in rereadItems.Concat(socketChangedItems)) {
+			changedItems[reread.AcdId] = reread;
 		}
 		if (changedItems.Count > 0) {
-			foreach (Item item9 in changedItems.Values) {
-				item9.method_45();
+			foreach (Item changed in changedItems.Values) {
+				changed.UpdateUniqueId();
 			}
 		}
-		foreach (Item item10 in Items.Values) {
-			if (item10.Location != ItemLocation.Floor && item10.Location != ItemLocation.Merchant && item10.Location != ItemLocation.MerchantAvaibleItemsForPurchase && item10.Location != ItemLocation.MerchantBuyback) {
-				Item item4 = item10 as Item;
-				if (item4 != null && !item4.bool_12) {
-					(item10 as Item)?.method_45();
-				}
+		foreach (Item owned in Items.Values) {
+			if (owned.Location != ItemLocation.Floor && owned.Location != ItemLocation.Merchant && owned.Location != ItemLocation.MerchantAvaibleItemsForPurchase && owned.Location != ItemLocation.MerchantBuyback && !owned.HasUniqueId) {
+				owned.UpdateUniqueId();
 			}
 		}
 	}
 
-	private bool ReadItem(r_ACD acd, Item item, SnoItem snoItem, bool bool_1)
+	private bool ReadItem(r_ACD acd, Item item, SnoItem snoItem, bool reread)
 	{
 		if (!ReadItemStats(item, snoItem)) {
 			Logger.LogException("can't read item stats");
 			return false;
 		}
-		ReadItemAffixes(item, bool_1);
+		ReadItemAffixes(item, reread);
 		if ((int)item.Quality >= 6 && (int)item.Quality <= 8) {
-			if (acd.rare_item_stringlist_id != uint.MaxValue && (item.RareName == null || bool_1)) {
-				string? text = null;
-				string? text2 = null;
+			if (acd.rare_item_stringlist_id != uint.MaxValue && (item.RareName == null || reread)) {
+				string? prefix = null;
+				string? suffix = null;
 				if (acd.rare_item_prefix_or_suffix == 0) {
-					text = SnoData.Strings.GetStringByIndex(acd.rare_item_stringlist_id, acd.rare_item_stringlist_index);
+					prefix = SnoData.Strings.GetStringByIndex(acd.rare_item_stringlist_id, acd.rare_item_stringlist_index);
 					if (snoItem.SuffixStringSno != 0) {
-						text2 = SnoData.Strings.GetStringByIndex(snoItem.SuffixStringSno, acd.rare_item_otherlist_index);
+						suffix = SnoData.Strings.GetStringByIndex(snoItem.SuffixStringSno, acd.rare_item_otherlist_index);
 					}
 				} else {
-					text2 = SnoData.Strings.GetStringByIndex(acd.rare_item_stringlist_id, acd.rare_item_stringlist_index);
+					suffix = SnoData.Strings.GetStringByIndex(acd.rare_item_stringlist_id, acd.rare_item_stringlist_index);
 					if (snoItem.PrefixStringSno != 0) {
-						text = SnoData.Strings.GetStringByIndex(snoItem.PrefixStringSno, acd.rare_item_otherlist_index);
+						prefix = SnoData.Strings.GetStringByIndex(snoItem.PrefixStringSno, acd.rare_item_otherlist_index);
 					}
 				}
-				item.RareName = (text + " " + text2).Trim();
+				item.RareName = (prefix + " " + suffix).Trim();
 			}
-		} else if ((int)item.Quality >= 3 && (int)item.Quality <= 5 && item.Affixes != null && (item.RareName == null || bool_1)) {
+		} else if ((int)item.Quality >= 3 && (int)item.Quality <= 5 && item.Affixes != null && (item.RareName == null || reread)) {
 			if (item.Affixes.Length == 1) {
-				SnoItemAffix? snoItemAffix = item.Affixes[0];
-				if (snoItemAffix.BaseAffixId != uint.MaxValue) {
-					snoItemAffix = SnoData.Items.GetSnoItemAffix(snoItemAffix.BaseAffixId);
+				SnoItemAffix? affix = item.Affixes[0];
+				if (affix.BaseAffixId != uint.MaxValue) {
+					affix = SnoData.Items.GetSnoItemAffix(affix.BaseAffixId);
 				}
-				if (snoItemAffix != null && snoItemAffix.NameLocalized != null) {
-					item.RareName = (snoItemAffix.NameEnglish.StartsWith("of", ignoreCase: false, CultureInfo.InvariantCulture) ? (snoItem.NameLocalized + " " + snoItemAffix.NameLocalized) : (snoItemAffix.NameLocalized + " " + snoItem.NameLocalized));
+				if (affix != null && affix.NameLocalized != null) {
+					item.RareName = (affix.NameEnglish.StartsWith("of", ignoreCase: false, CultureInfo.InvariantCulture) ? (snoItem.NameLocalized + " " + affix.NameLocalized) : (affix.NameLocalized + " " + snoItem.NameLocalized));
 				} else {
 					Trace.WriteLine("???");
 				}
 			}
 			if (item.Affixes.Length == 2) {
-				SnoItemAffix? snoItemAffix2 = item.Affixes[0];
-				if (snoItemAffix2.BaseAffixId != uint.MaxValue) {
-					snoItemAffix2 = SnoData.Items.GetSnoItemAffix(snoItemAffix2.BaseAffixId);
+				SnoItemAffix? firstAffix = item.Affixes[0];
+				if (firstAffix.BaseAffixId != uint.MaxValue) {
+					firstAffix = SnoData.Items.GetSnoItemAffix(firstAffix.BaseAffixId);
 				}
-				SnoItemAffix? snoItemAffix3 = item.Affixes[1];
-				if (snoItemAffix3.BaseAffixId != uint.MaxValue) {
-					snoItemAffix3 = SnoData.Items.GetSnoItemAffix(snoItemAffix3.BaseAffixId);
+				SnoItemAffix? secondAffix = item.Affixes[1];
+				if (secondAffix.BaseAffixId != uint.MaxValue) {
+					secondAffix = SnoData.Items.GetSnoItemAffix(secondAffix.BaseAffixId);
 				}
-				if (snoItemAffix2 != null && snoItemAffix3 != null && snoItemAffix2.NameLocalized != null && snoItemAffix3.NameLocalized != null) {
-					item.RareName = (snoItemAffix3.NameEnglish.StartsWith("of", ignoreCase: false, CultureInfo.InvariantCulture) ? (snoItemAffix2.NameLocalized + " " + snoItem.NameLocalized + " " + snoItemAffix3.NameLocalized) : (snoItemAffix3.NameLocalized + " " + snoItem.NameLocalized + " " + snoItemAffix2.NameLocalized));
+				if (firstAffix != null && secondAffix != null && firstAffix.NameLocalized != null && secondAffix.NameLocalized != null) {
+					item.RareName = (secondAffix.NameEnglish.StartsWith("of", ignoreCase: false, CultureInfo.InvariantCulture) ? (firstAffix.NameLocalized + " " + snoItem.NameLocalized + " " + secondAffix.NameLocalized) : (secondAffix.NameLocalized + " " + snoItem.NameLocalized + " " + firstAffix.NameLocalized));
 				} else {
 					Trace.WriteLine("???");
 				}
@@ -378,174 +375,174 @@ internal class ItemCollector
 		return true;
 	}
 
-	private bool ReadItemStats(Item item2, SnoItem snoItem)
+	private bool ReadItemStats(Item item, SnoItem snoItem)
 	{
-		if (item2 == null) {
+		if (item == null) {
 			return false;
 		}
-		item2.StatList2.Clear();
-		item2.AddStat(new ItemStat("name", snoItem.NameLocalized));
-		item2.AddStat(new ItemStat("ilvl", snoItem.Level, snoItem.Level));
-		double num = -1.0;
-		double num2 = -1.0;
-		double num3 = -1.0;
-		double num4 = -1.0;
-		double num5 = -1.0;
-		double val = -1.0;
-		double num6 = -1.0;
-		double num7 = -1.0;
-		double num8 = -1.0;
-		double num9 = -1.0;
-		item2.Quantity = -1L;
+		item.StatList2.Clear();
+		item.AddStat(new ItemStat("name", snoItem.NameLocalized));
+		item.AddStat(new ItemStat("ilvl", snoItem.Level, snoItem.Level));
+		double damageLow = -1.0;
+		double damageHigh = -1.0;
+		double attacksPerSecond = -1.0;
+		double offhandDamageLow = -1.0;
+		double offhandDamageAdd = -1.0;
+		double vitality = -1.0;
+		double mainStat = -1.0;
+		double allResist = -1.0;
+		double anyResist = -1.0;
+		double armor = -1.0;
+		item.Quantity = -1L;
 		attributeEntries.Clear();
 		if (!CoreCollector.ACDCollector.ReadAttributeEntries(attributeEntries)) {
 			return false;
 		}
 		for (int i = 0; i < attributeEntries.Count; i++) {
-			r_AttributeEntry r_AttributeEntry2 = attributeEntries[i];
-			int num10 = (int)(r_AttributeEntry2.uint_0 & 0xFFF);
-			if (num10 <= 0 || num10 >= SnoData.Attributes.ByIndex.Count) {
+			r_AttributeEntry entry = attributeEntries[i];
+			int attributeIndex = (int)(entry.uint_0 & 0xFFF);
+			if (attributeIndex <= 0 || attributeIndex >= SnoData.Attributes.ByIndex.Count) {
 				continue;
 			}
-			AcdAttribute acdAttribute = SnoData.Attributes.ByIndex[num10];
+			AcdAttribute acdAttribute = SnoData.Attributes.ByIndex[attributeIndex];
 			if (acdAttribute == null) {
-				Logger.LogException("itemstats read error, unknown attribute id: " + num10);
+				Logger.LogException("itemstats read error, unknown attribute id: " + attributeIndex);
 				continue;
 			}
-			uint uint_0 = r_AttributeEntry2.uint_0 >> 12;
-			bool flag = false;
-			foreach (AttributeProcessor item in acdAttribute.Processors.Where((AttributeProcessor attributeProcessor) => attributeProcessor.Modifier == uint.MaxValue || attributeProcessor.Modifier == uint_0)) {
-				flag = true;
-				double val2 = ((acdAttribute.ValueType == AttributeValueType._int) ? ((double)r_AttributeEntry2.quantity) : ((double)r_AttributeEntry2.float_0));
-				double num11 = Math.Min(2147483647.0, Math.Max(-2147483648.0, val2));
-				item2.AddStat(new ItemStat(acdAttribute, uint_0, num11, r_AttributeEntry2.quantity));
+			uint modifier = entry.uint_0 >> 12;
+			bool processed = false;
+			foreach (AttributeProcessor processor in acdAttribute.Processors.Where((AttributeProcessor attributeProcessor) => attributeProcessor.Modifier == uint.MaxValue || attributeProcessor.Modifier == modifier)) {
+				processed = true;
+				double value = ((acdAttribute.ValueType == AttributeValueType._int) ? ((double)entry.quantity) : ((double)entry.float_0));
+				double clamped = Math.Min(2147483647.0, Math.Max(-2147483648.0, value));
+				item.AddStat(new ItemStat(acdAttribute, modifier, clamped, entry.quantity));
 				if (acdAttribute.ValueType == AttributeValueType._int) {
-					int val3 = item.ProcessInt(r_AttributeEntry2.quantity);
-					val2 = Math.Min(int.MaxValue, Math.Max(int.MinValue, val3));
-					item2.AddStat(new ItemStat(item, val2, val3));
+					int processedInt = processor.ProcessInt(entry.quantity);
+					value = Math.Min(int.MaxValue, Math.Max(int.MinValue, processedInt));
+					item.AddStat(new ItemStat(processor, value, processedInt));
 				} else {
-					double val4 = item.ProcessDouble(r_AttributeEntry2.float_0);
-					val2 = Math.Min(2147483647.0, Math.Max(-2147483648.0, val4));
-					item2.AddStat(new ItemStat(item, val2, 0));
+					double processedDouble = processor.ProcessDouble(entry.float_0);
+					value = Math.Min(2147483647.0, Math.Max(-2147483648.0, processedDouble));
+					item.AddStat(new ItemStat(processor, value, 0));
 				}
-				string code = item.Code;
+				string code = processor.Code;
 				switch (code) {
 					case "dmg_hi":
-						num2 = val2;
+						damageHigh = value;
 						break;
 					case "anyres":
-						num8 = val2;
+						anyResist = value;
 						break;
 					case "e_armor":
-						num9 = val2;
+						armor = value;
 						break;
 					case "dmg_lo":
-						num = val2;
+						damageLow = value;
 						break;
 					case "quantity_lo":
-						item2.Quantity = r_AttributeEntry2.quantity;
+						item.Quantity = entry.quantity;
 						break;
 					case "offh_dmg_add":
-						num5 = val2;
+						offhandDamageAdd = value;
 						break;
 					case "offh_dmg_lo":
-						num4 = val2;
+						offhandDamageLow = value;
 						break;
 					case "allres":
-						num7 = val2;
+						allResist = value;
 						break;
 					case "vita":
-						val = val2;
+						vitality = value;
 						break;
 					case "as_weap":
-						num3 = val2;
+						attacksPerSecond = value;
 						break;
 					case "int":
 					case "str":
 					case "dex":
-						if (num6 == -1.0 || val2 > num6) {
-							num6 = val2;
+						if (mainStat == -1.0 || value > mainStat) {
+							mainStat = value;
 						}
 						break;
 				}
 			}
-			if (!flag) {
+			if (!processed) {
 				if (acdAttribute.ValueType == AttributeValueType._int) {
-					item2.AddStat(new ItemStat(acdAttribute, uint_0, r_AttributeEntry2.quantity, r_AttributeEntry2.quantity));
+					item.AddStat(new ItemStat(acdAttribute, modifier, entry.quantity, entry.quantity));
 				} else {
-					float num13 = Math.Min(2.1474836E+09f, Math.Max(-2.1474836E+09f, r_AttributeEntry2.float_0));
-					item2.AddStat(new ItemStat(acdAttribute, uint_0, num13));
+					float clampedFloat = Math.Min(2.1474836E+09f, Math.Max(-2.1474836E+09f, entry.float_0));
+					item.AddStat(new ItemStat(acdAttribute, modifier, clampedFloat));
 				}
 				switch (acdAttribute.Code) {
 					case "EnchantedAffixCount":
-						item2.EnchantedAffixCounter = r_AttributeEntry2.quantity;
+						item.EnchantedAffixCounter = entry.quantity;
 						break;
 					case "EnchantedAffixNew":
-						item2.EnchantedAffixNew = (uint)r_AttributeEntry2.quantity;
+						item.EnchantedAffixNew = (uint)entry.quantity;
 						break;
 					case "EnchantedAffixOld":
-						item2.EnchantedAffixOriginal = (uint)r_AttributeEntry2.quantity;
+						item.EnchantedAffixOriginal = (uint)entry.quantity;
 						break;
 				}
 			}
 		}
-		if (num > 0.0 && num2 > 0.0 && num3 > -1.0) {
-			double num14 = Math.Round((num + num2) * num3 / 2.0, MidpointRounding.AwayFromZero);
-			item2.AddStat(new ItemStat("dps", num14));
+		if (damageLow > 0.0 && damageHigh > 0.0 && attacksPerSecond > -1.0) {
+			double dps = Math.Round((damageLow + damageHigh) * attacksPerSecond / 2.0, MidpointRounding.AwayFromZero);
+			item.AddStat(new ItemStat("dps", dps));
 		}
-		if (num4 > -1.0 || num5 > -1.0) {
-			double num15 = Math.Round(((num4 == -1.0) ? 0.0 : num4) + ((num5 == -1.0) ? 0.0 : num5) / 2.0, MidpointRounding.AwayFromZero);
-			item2.AddStat(new ItemStat("dps", num15));
+		if (offhandDamageLow > -1.0 || offhandDamageAdd > -1.0) {
+			double offhandDps = Math.Round(((offhandDamageLow == -1.0) ? 0.0 : offhandDamageLow) + ((offhandDamageAdd == -1.0) ? 0.0 : offhandDamageAdd) / 2.0, MidpointRounding.AwayFromZero);
+			item.AddStat(new ItemStat("dps", offhandDps));
 		}
-		if (num6 > 0.0) {
-			item2.AddStat(new ItemStat("main_stat", num6));
-			item2.AddStat(new ItemStat("main_stat_vita", num6 + Math.Max(0.0, val)));
+		if (mainStat > 0.0) {
+			item.AddStat(new ItemStat("main_stat", mainStat));
+			item.AddStat(new ItemStat("main_stat_vita", mainStat + Math.Max(0.0, vitality)));
 		}
-		if (num7 > 0.0 || num9 > 0.0) {
-			double num16 = 0.0;
-			if (num7 > 0.0) {
-				num16 += num7;
+		if (allResist > 0.0 || armor > 0.0) {
+			double resistWithArmor = 0.0;
+			if (allResist > 0.0) {
+				resistWithArmor += allResist;
 			}
-			if (num9 > 0.0) {
-				num16 += (double)Convert.ToInt32(Math.Round(num9 / 10.0, MidpointRounding.AwayFromZero));
+			if (armor > 0.0) {
+				resistWithArmor += (double)Convert.ToInt32(Math.Round(armor / 10.0, MidpointRounding.AwayFromZero));
 			}
-			item2.AddStat(new ItemStat("allres_armor", num16));
+			item.AddStat(new ItemStat("allres_armor", resistWithArmor));
 		}
-		if (num7 > 0.0 || num9 > 0.0 || num8 > 0.0) {
-			double num17 = 0.0;
-			if (num7 > 0.0) {
-				num17 += num7;
+		if (allResist > 0.0 || armor > 0.0 || anyResist > 0.0) {
+			double resistWithAnyResist = 0.0;
+			if (allResist > 0.0) {
+				resistWithAnyResist += allResist;
 			}
-			if (num9 > 0.0) {
-				num17 += (double)Convert.ToInt32(Math.Round(num9 / 10.0, MidpointRounding.AwayFromZero));
+			if (armor > 0.0) {
+				resistWithAnyResist += (double)Convert.ToInt32(Math.Round(armor / 10.0, MidpointRounding.AwayFromZero));
 			}
-			if (num8 > 0.0) {
-				num17 += num8;
+			if (anyResist > 0.0) {
+				resistWithAnyResist += anyResist;
 			}
-			item2.AddStat(new ItemStat("allres_anyres", num17));
+			item.AddStat(new ItemStat("allres_anyres", resistWithAnyResist));
 		}
-		item2.Seed = item2.GetStatInt("seed");
-		item2.Quality = (ItemQuality)item2.GetStatInt("quality");
+		item.Seed = item.GetStatInt("seed");
+		item.Quality = (ItemQuality)item.GetStatInt("quality");
 		return true;
 	}
 
-	private void ReadItemAffixes(Item item, bool bool_1)
+	private void ReadItemAffixes(Item item, bool reread)
 	{
-		if (item.Unidentified && !bool_1) {
+		if (item.Unidentified && !reread) {
 			return;
 		}
-		List<SnoItemAffix>? list = null;
+		List<SnoItemAffix>? affixes = null;
 		for (long affixListPtr = CoreCollector.ACDCollector.Buffer_ACDs[CoreCollector.ACDCollector.AcdIndexCur].affix_list_ptr; affixListPtr != 0L; affixListPtr = GameWindowManager.Read<long>(affixListPtr + IntPtr.Size * 2)) {
-			uint enchantedAffixNew = GameWindowManager.Read<uint>(affixListPtr);
-			if (item.EnchantedAffixOriginal != 0 && item.EnchantedAffixOriginal == enchantedAffixNew) {
-				enchantedAffixNew = item.EnchantedAffixNew;
+			uint affixId = GameWindowManager.Read<uint>(affixListPtr);
+			if (item.EnchantedAffixOriginal != 0 && item.EnchantedAffixOriginal == affixId) {
+				affixId = item.EnchantedAffixNew;
 			}
-			SnoItemAffix? snoItemAffix = SnoData.Items.GetSnoItemAffix(enchantedAffixNew);
-			if (snoItemAffix != null) {
-				(list ?? (list = new List<SnoItemAffix>())).Add(snoItemAffix);
+			SnoItemAffix? affix = SnoData.Items.GetSnoItemAffix(affixId);
+			if (affix != null) {
+				(affixes ?? (affixes = new List<SnoItemAffix>())).Add(affix);
 			}
 		}
-		item.Affixes = list?.ToArray();
+		item.Affixes = affixes?.ToArray();
 	}
 
 }

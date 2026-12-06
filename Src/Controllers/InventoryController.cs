@@ -49,7 +49,7 @@ public class InventoryController
 
 	public int GetStashTabUsedSpace(int pageIndex, int tabIndex)
 	{
-		return CoreCollector.ItemCollector.int_1[tabIndex + pageIndex * MaxStashTabCountPerPage];
+		return CoreCollector.ItemCollector.StashTabUsedSpace[tabIndex + pageIndex * MaxStashTabCountPerPage];
 	}
 
 	public UiElement GetStashPageUiElement(int index)

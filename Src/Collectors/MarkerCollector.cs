@@ -261,10 +261,10 @@ internal class MarkerCollector
 				}
 				markers.Add(marker4);
 				float num9 = CoreCollector.LocalPlayer.FloorCoordinate.XYDistanceTo(item2.marker0.worldPlace.X, item2.marker0.worldPlace.Y);
-				if (CoreCollector.ItemCollector.floorCoordinate == null || CoreCollector.ItemCollector.CentralXyDistanceToMe > (double)num9) {
-					CoreCollector.ItemCollector.floorCoordinate = marker4.FloorCoordinate;
-					CoreCollector.ItemCollector.CentralXyDistanceToMe = num9;
-					CoreCollector.ItemCollector.ZDistanceToMeAbsolute = CoreCollector.LocalPlayer.FloorCoordinate.ZDiffTo(marker4.FloorCoordinate);
+				if (CoreCollector.ItemCollector.NearestLootCoordinate == null || CoreCollector.ItemCollector.NearestLootCentralDistance > (double)num9) {
+					CoreCollector.ItemCollector.NearestLootCoordinate = marker4.FloorCoordinate;
+					CoreCollector.ItemCollector.NearestLootCentralDistance = num9;
+					CoreCollector.ItemCollector.NearestLootZDistance = CoreCollector.LocalPlayer.FloorCoordinate.ZDiffTo(marker4.FloorCoordinate);
 				}
 			}
 		}

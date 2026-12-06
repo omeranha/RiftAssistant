@@ -9,9 +9,9 @@ namespace RiftAssistant.Model;
 public class Item : Actor
 {
 
-	public bool bool_10;
+	public bool PickedUp;
 
-	public bool bool_12;
+	public bool HasUniqueId;
 
 	public readonly Dictionary<string, ItemStat> StatList2 = new Dictionary<string, ItemStat>();
 
@@ -71,7 +71,7 @@ public class Item : Actor
 
 	public Item[] ItemsInSocket { get; set; }
 
-	public bool Boolean_1 { get; set; }
+	public bool IsGambled { get; set; }
 
 	public string ItemUniqueId { get; set; }
 
@@ -233,7 +233,7 @@ public class Item : Actor
 		return snoSocketedEffect;
 	}
 
-	public void method_45()
+	public void UpdateUniqueId()
 	{
 		if (Location == ItemLocation.Floor || Location == ItemLocation.Merchant || Location == ItemLocation.MerchantAvaibleItemsForPurchase || Location == ItemLocation.MerchantBuyback)
 		{
@@ -259,7 +259,7 @@ public class Item : Actor
 				ItemUniqueId = ItemUniqueId + "sock" + ItemsInSocket[i].AcdId.ToString("D", CultureInfo.InvariantCulture);
 			}
 		}
-		bool_12 = true;
+		HasUniqueId = true;
 	}
 
 	public int CountsIntoSet(uint setId)

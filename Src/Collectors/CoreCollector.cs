@@ -160,7 +160,7 @@ internal static class CoreCollector
 		QuestManager.Clear();
 		MarkerCollector.ClearMarkers(bool_0: true);
 		ActorCollector.ClearActors();
-		ItemCollector.ClearItems(bool_1: true);
+		ItemCollector.ClearItems(forgetKnownItems: true);
 		ActorCollector.ResetCollections(bool_4: true);
 		ActorCollector.ClearMonsters();
 		foreach (UiElement value in UiElements.All.Values) {
