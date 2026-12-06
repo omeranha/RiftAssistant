@@ -2,7 +2,7 @@
 
 Plugins are `.cs` files in the `plugins` folder next to the executable (`bin` and `obj` folders directly inside it are ignored). The plugin sources are in the `plugins` folder of the repository and are copied next to the executable on build. They are compiled with Roslyn at startup (cached by source hash) and reloaded at runtime: from the tray menu or the **Plugins** window, and automatically when a `.cs` file in the folder changed and the game window gets focus again (setting **Reload plugins when files change**, on by default). A failed reload keeps the loaded plugins, shows `Error reloading plugins` in the overlay and logs the errors; a compile error at startup closes the application. A compile error is logged to `logs/exceptions.txt` in `%LOCALAPPDATA%\RiftAssistant`. Settings files such as `settings/settings.json` live in that folder too.
 
-Differences from the original TurboHUD plugin API are listed at the end.
+The API is that of TurboHUD with different names in some places and some members missing. TurboHUD plugins have to be ported, see [Differences from the TurboHUD plugin API](#differences-from-the-turbohud-plugin-api). [PORTING.md](PORTING.md) is a step by step guide for porting a plugin, written for people and for AI assistants.
 
 ## Writing a plugin
 
@@ -83,16 +83,18 @@ Implement the interfaces a plugin needs. Handlers run only while the plugin is e
 | `IPortalFoundHandler` | `OnPortalFound(Portal portal)` | A portal appeared |
 | `ISkillCooldownHandler` | `OnCooldown(Skill playerSkill, bool expired)` | A skill went on cooldown or came back |
 | `IChatLineChangedHandler` | `OnChatLineChanged(string currentLine, string previousLine)` | The last chat line changed |
-| `IKeyEventHandler` | `OnKeyEvent(InputEvent keyEvent)` | A keyboard key went down or up while the game is in front |
-| `InputEventHandler` | `OnInputEvent(InputEvent inputEventEvent)` | Like `IKeyEventHandler`, and also for the left, right and middle mouse buttons |
-| `IMouseClickBlocker` | `MouseClickShouldBeBlocked(MouseButtons button, int x, int y)` | Before a click reaches the game; return true to swallow it |
+| `IKeyEventHandler` | `OnKeyEvent(InputEvent keyEvent)` | A keyboard key went down or up while the game is in front. Runs on the raw input thread |
+| `InputEventHandler` | `OnInputEvent(InputEvent inputEventEvent)` | Like `IKeyEventHandler`, and also for the left and right mouse buttons (`Vk.LBUTTON`, `Vk.RBUTTON`). Runs on the raw input thread |
+| `IMouseClickBlocker` | `MouseClickShouldBeBlocked(MouseButtons button, int x, int y)` | Before a click reaches the game; return true to swallow it. Runs on the mouse hook thread |
 | `IItemKeepDecisionHandler` | `CalculateItemKeepDecision(Item item, ItemKeepDecision previousDecision)` | When the keep decision of an item is computed |
 
-Other interfaces in the `Plugins` namespace: `IMouseClickHandler` (`MouseDown(Vk)` and `MouseUp(Vk)`), `IClickableActor` (click bookkeeping for `AutoLoot`-style plugins), `ITransparent` and `ITransparentCollection` (`Opacity`), `IUIComponent` and `IMenuOption` (settings menu rows), `IPerfCounter`, `IStatTracker`, `IPluginSettings`, `IBrush` and `IFont`.
+Other interfaces in the `Plugins` namespace: `IClickableActor` (click bookkeeping for `AutoLoot`-style plugins), `ITransparent` and `ITransparentCollection` (`Opacity`), `IUIComponent` and `IMenuOption` (settings menu rows), `IPerfCounter`, `IStatTracker`, `IPluginSettings`, `IBrush` and `IFont`.
 
 Notes:
 
-- `InputEvent` is a struct: `Key` (`Vk`), `Down`, modifier flags, `Is(Vk, bool down)`.
+- `InputEvent` is a struct: `Key` (`Vk`), `Down`, `Shift`, `Ctrl`, `Alt`, `Is(Vk, bool down)` and `Is(Vk, bool down, bool shift, bool ctrl, bool alt)`, which compares the key, `Down` and the three modifiers.
+- `IMouseClickHandler` (`MouseDown(Vk)` and `MouseUp(Vk)`) is declared but nothing calls it. Use `InputEventHandler` for mouse buttons.
+- Plugins are not sorted: `BasePlugin.Order` has no effect, and the handlers of an interface run in the order the plugins were loaded.
 - `IMouseClickBlocker`: `x` and `y` are relative to the game window. A blocked press also blocks its release. The handler runs on the mouse hook thread and must return quickly.
 - `IItemKeepDecisionHandler` handlers are chained in plugin order.
 
@@ -149,34 +151,153 @@ Every item is re-evaluated when a filter changes and when the plugins are reload
 
 The values are stored in `stat_tracker/` and the "today" trackers start fresh at midnight.
 
-## Differences from the original API
+## Differences from the TurboHUD plugin API
 
-| Original | Now |
+Plugins written for TurboHUD 1.4.3.0 do not compile here without changes. The game model is the same and almost every member has the same name, so most of a port is renaming. This section lists every difference. [PORTING.md](PORTING.md) turns the list into steps, rewrite rules and code templates, written so that a person or an AI assistant can follow them.
+
+Checked against the 113 source files of the TurboHUD `Default` and `Enhanced` plugin folders and against community plugins: after the renames in [Names and types](#names-and-types), [Members that are renamed or moved](#members-that-are-renamed-or-moved) and [Drawing and SharpDX](#drawing-and-sharpdx), every compile error that is left is for a member in [Members and interfaces that do not exist](#members-and-interfaces-that-do-not-exist).
+
+### Names and types
+
+| TurboHUD | Here |
 |---|---|
-| `Turbo.Plugins`, `Turbo.Plugins.Default`, `Turbo.SNO` namespaces | `Plugins`, `Plugins.Default`; the SNO types live in `RiftAssistant.Sno` |
-| `IController`, `IItem`, `IActor`, `IMonster`, `IPlayer`, `IPlayerSkill`, `IWorldCoordinate`, `ITexture`, `IUiElement`, `ISno*` | The concrete classes `Controller`, `Item`, `Actor`, `Monster`, `Player`, `Skill`, `WorldCoordinate`, `Texture`, `UiElement`, `Sno*` |
-| `IKeyEvent`, `Assistant.Input.CreateKeyEvent(...)` with DirectInput keys | `InputEvent` with `Vk` keys: `keyEvent.Is(Vk.F6, true)` |
-| `IWatch`, `Assistant.Time.CreateWatch()` | `System.Diagnostics.Stopwatch` |
-| `IPlugin.PerformanceCounters` | `Assistant.Stat.GetPluginCounters(plugin)` |
-| `Assistant.Window.GroundRectangle`, `Assistant.Window.CreateWorldCoordinate(...)` | Static: `Window.GroundRectangle`, `Window.CreateWorldCoordinate(...)` |
-| `Assistant.MyBattleTag` | `Assistant.BattleTag` |
-| `Assistant.TextLog`, `Assistant.Time` | `Logger` (global) and `DateTime` |
-| `Assistant.Render.CaptureScreenToFile(folder, name)` | `Assistant.Render.ScreenshotToFile(name)` |
-| `IPlugin.Load(IController)` | `IPlugin.Load()`; `BasePlugin` forwards to `Load(Controller)` |
-| `SharpDX.RectangleF`, `SharpDX.Vector2` | `System.Drawing.RectangleF`, `System.Numerics.Vector2`. `RectangleF` has no `Center`, use `X + Width / 2` and `Y + Height / 2` |
-| `SharpDX.Direct2D1.DashStyle`, `CapStyle`, `FigureBegin`, `FigureEnd` | The enums of the same names in `RiftAssistant.Rendering`, which need no `using` |
-| `IBrush.StrokeStyle` | `IBrush.DashStyle` |
-| `Texture.BuffFrameTexture`, `Texture.DebuffFrameTexture` | `Assistant.Texture.DrawBuffFrame(x, y, width, height, harmful, opacity)`, which draws the frame with brushes |
-| Direct2D `PathGeometry` and its sink | `RiftAssistant.Rendering.PathGeometry` and `GeometrySink`, with `BeginFigure`, `AddLine`, `EndFigure` and `Close` |
-| DirectWrite `TextLayout` | `RiftAssistant.Rendering.TextLayout`, with `Metrics.Width` and `Metrics.Height`; dispose it only when it comes from `GetTextLayoutManualDispose` |
-| `BasePlugin.ValueToString` implementation in plugins | Delegates to `Formatting.ValueToString` |
+| Namespaces `Turbo.Plugins`, `Turbo.Plugins.Default`, `Turbo.Plugins.<Author>` | `Plugins`, `Plugins.Default`, `Plugins.<Author>`. The handler interfaces and `IPlugin` are in `Plugins`, which every plugin imports |
+| `using Turbo.SNO;` and `using Turbo.Plugins;` | Delete them. The SNO types live in `RiftAssistant.Sno` and every `RiftAssistant.*` namespace and `Plugins` are imported for all plugins |
+| `Hud` (the property of `BasePlugin` and of helper classes such as `TopLabelDecorator`) | `Assistant` |
+| `IController` and the controller interfaces | `Controller`, `GameController`, `RenderController`, `TextureController`, `SnoController`, `SceneRevealController`, `InventoryController`, `InputController`, `SoundController`, `StatController`, `TrackerController` |
+| `IActor`, `IItem`, `IMonster`, `IPlayer`, `IPlayerSkill`, `IHero`, `IHeadStone`, `IPortal`, `IShrine`, `IMonsterPack`, `IBanner`, `IMarker`, `ISceneHint`, `IWaypoint`, `IQuest`, `IBuff`, `IScene`, `IItemStat` | `Actor`, `Item`, `Monster`, `Player`, `Skill`, `Hero`, `HeadStone`, `Portal`, `Shrine`, `MonsterPack`, `Banner`, `Marker`, `SceneHint`, `Waypoint`, `Quest`, `Buff`, `Scene`, `ItemStat` |
+| `IClickableActor` | `MapObject` (the class behind chests, doors and shrines). The `IClickableActor` interface that exists here only has the click members, and `Game.NormalChests`, `ResplendentChests` and `Doors` return arrays of it. Cast an element to `MapObject` to read the actor members |
+| `IWorldCoordinate`, `IScreenCoordinate`, `IWindow`, `ITexture`, `IUiElement` | `WorldCoordinate`, `ScreenCoordinate`, `Window`, `Texture`, `UiElement` |
+| `IPlayerOffenseInfo`, `IPlayerDefenseInfo`, `IPlayerDamageInfo`, `IPlayerStatInfo`, `IPlayerMaterialInfo`, `IPlayerPowerInfo`, `IPlayerArmorySet`, `IHeroClassDefinition` | `PlayerOffense`, `PlayerDefense`, `PlayerDamage`, `PlayerStats`, `PlayerMaterialInfo`, `PlayerPowerInfo`, `PlayerArmorySet`, `HeroClassDefinition` |
+| `IBarbarianPowerInfo`, `ICrusaderPowerInfo`, `IDemonHunterPowerInfo`, `IMonkPowerInfo`, `INecromancerPowerInfo`, `IWitchDoctorPowerInfo`, `IWizardPowerInfo`, `ILegendaryGemInfo`, `ILegendaryPowerInfo` | The same names without the `I` |
+| `ISnoAct`, `ISnoActor`, `ISnoArea`, `ISnoItem`, `ISnoItemAffix`, `ISnoItemAffixGroup`, `ISnoItemAffixGroupLink`, `ISnoItemList`, `ISnoItemMod`, `ISnoItemType`, `ISnoMonster`, `ISnoMonsterAffix`, `ISnoPower`, `ISnoPowerList`, `ISnoQuest`, `ISnoQuestList`, `ISnoQuestStep`, `ISnoScene`, `ISnoSocketedEffect`, `ISnoWorld` | The same names without the `I` |
+| `IAttribute`, `IAttributeList`, `IAttributeProcessor` | `AcdAttribute`, `AttributeList`, `AttributeProcessor` |
+| `IWatch`, `Hud.Time.CreateWatch()` | `System.Diagnostics.Stopwatch`. `TimerTest(milliseconds)` is an extension method with the same meaning |
+| `IBrush`, `IFont`, `ITransparent`, `ITransparentCollection`, `IPerfCounter`, `IStatTracker`, `IStatTrackerCore` and the handler interfaces | Not renamed |
+| `IPlugin.Load(IController hud)` | `Load(Controller assistant)`, which `BasePlugin` provides as `virtual`. `IPlugin` itself only has `Enabled` and `Load()`, so a class that implements `IPlugin` directly must derive from `BasePlugin` instead |
+| Enums (`ActorKind`, `ItemQuality`, `ClipState`, `WorldLayer`, `ValueFormat`, ...) and the generated lists (`ActorSnoEnum`, `SnoPowerList`, ...) | The same names and members |
+
+### Members that are renamed or moved
+
+| TurboHUD | Here |
+|---|---|
+| `Hud.Game.Me` | `Assistant.Game.LocalPlayer` |
+| `Hud.MyBattleTag` | `Assistant.BattleTag` |
+| `Hud.Window.GroundRectangle`, `Center`, `CreateScreenCoordinate(...)`, `CreateWorldCoordinate(...)`, `CalculateMidPointByDistance(...)` | Static members of the type: `Window.GroundRectangle`, `Window.Center`, `Window.CreateWorldCoordinate(...)`. The other `Hud.Window` members (`Size`, `Offset`, `IsForeground`, `CursorX`, `WorldToScreenCoordinate`, `CalculateMidPointByRatio`, ...) are instance members as before |
+| `screenCoordinate.Window`, `worldCoordinate.Window` | `Assistant.Window` |
+| `Hud.Time.Now` | `DateTime.Now` |
+| `Hud.Time.CreateWatch()`, `Hud.Time.CreateAndStartWatch()` | `new Stopwatch()`, `Stopwatch.StartNew()` |
+| `Hud.Debug(text)` | `Logger.Info(text)` |
+| `Hud.TextLog.LogParagonLevel()`, `ExceptionCount` | `Logger.LogParagonLevel()`, `Logger.ExceptionCount` |
+| `Hud.Render.CaptureScreenToFile(folder, fileName)` | `Assistant.Render.ScreenshotToFile(fileName)`. The file goes to the `screenshots` folder, and a sub folder is not created |
+| `Hud.Input.IsKeyDown(Keys.X)` | `Assistant.Input.IsKeyDown(Vk.X)`. `Vk` has the same values as `System.Windows.Forms.Keys`, so `(Vk)(int)keys` also works |
+| `ITexture.Draw(SharpDX.RectangleF rect, opacity)` | `Texture.Draw(System.Drawing.RectangleF rect, opacity)` |
+| `IWatch` members `Start`, `Stop`, `Reset`, `Restart`, `IsRunning`, `ElapsedMilliseconds` | The same members of `Stopwatch` |
+| `IPlayerOffenseInfo.PlainDamageBonuses` (`List<Tuple<ISnoPower, float>>`) | `List<(SnoPower, float)>`. `Item1` and `Item2` work on both |
+| `IActor.LastSpeak` | `Item.LastSpeak` and `Monster.LastSpeak` exist, other actors have none. `Assistant.Sound.LastSpeak` is the `Stopwatch` of the speech engine |
+
+### Members and interfaces that do not exist
+
+These cannot be renamed. Each needs a small rewrite, and [PORTING.md](PORTING.md) has a template for every one.
+
+| TurboHUD | What to do here |
+|---|---|
+| `ICustomizer.Customize()`. It runs once after all plugins are loaded | There is no such phase, and plugins are not sorted. `Load` runs for each plugin in file order, so `GetPlugin<T>()` in `Load` only finds the plugins that loaded before. Run the code once from the first `BeforeRender()` instead |
+| `IAfterCollectHandler.AfterCollect()` | Use `IBeforeRenderHandler.BeforeRender()`. It runs once per frame before painting, and only while the overlay is drawn (the game window is in front and the overlay is not hidden) |
+| `IKeyEventHandler.OnKeyEvent(IKeyEvent keyEvent)` | `IKeyEventHandler.OnKeyEvent(InputEvent keyEvent)`. `InputEvent` has `Key` (a `Vk`), `Down`, `Shift`, `Ctrl`, `Alt` and `Is(...)` |
+| `IKeyEvent`, `Hud.Input.CreateKeyEvent(isPressed, Key, ctrl, alt, shift)`, `IsPressed`, `ControlPressed`, `AltPressed`, `ShiftPressed`, `SharpDX.DirectInput.Key` | `InputEvent`. `keyEvent.Matches(CreateKeyEvent(isPressed, key, ctrl, alt, shift))` becomes `keyEvent.Is(Vk, isPressed, shift, ctrl, alt)` (the modifier order differs). `IsPressed` is `Down`, `ControlPressed` is `Ctrl`, `AltPressed` is `Alt` and `ShiftPressed` is `Shift`. Key names are mapped in [Input](#input) |
+| `IMouseClickHandler.MouseDown(MouseButtons)`, `MouseUp(MouseButtons)` | The interface exists here with `Vk` parameters, but nothing calls it. Implement `InputEventHandler` and check `Vk.LBUTTON` or `Vk.RBUTTON`. The middle button is not reported |
+| `Hud.TextLog.Log(fileName, text, appendTimeStamp, append)` and `Delete(fileName)` | `Logger.Info(text)` writes `info.txt`. For a file of your own use `System.IO.File` in `%LOCALAPPDATA%\RiftAssistant\logs` (`Program` is internal) |
+| `plugin.PerformanceCounters` | `Assistant.Stat.GetPluginCounters(plugin)` |
+| `IBrush.StrokeStyle.DashStyle` | `IBrush.DashStyle` |
+| `Hud.Texture.BuffFrameTexture.Draw(...)`, `DebuffFrameTexture.Draw(...)` | `Assistant.Texture.DrawBuffFrame(x, y, width, height, harmful, opacity)` draws the frame with brushes |
+| `Hud.Queue` and `IQueueItem` | Keep your own list and drop the items whose time has passed |
+| `IItem.Perfection`, `IItem.Perfections`, `IItemPerfection` | None. The affix ranges are in `item.Affixes[i].Mods` (`Min`, `Max`, `Attribute`, `Modifier`) and the rolled values in `item.StatList2` (key `attribute.Code + "#" + modifier`) |
+| `IAttribute.GetDescription(modifier)`, `OrderIndexPrimary`, `GetModLowestOrderIndex(mod)` | None. The attribute descriptions are not part of the game data this application reads |
+| `ISkillEffect`, `ISkillEffectRule`, `ITownBanner` | None |
+| `SharpDX.RectangleF.Center` | `System.Drawing.RectangleF` has no `Center`: `rect.X + rect.Width / 2` and `rect.Y + rect.Height / 2` |
+| `GeometrySink.AddArc(ArcSegment)`, `ArcSegment`, `ArcSize`, `SweepDirection`, `Size2F` | Draw the arc as a polyline with `AddLine` (template in PORTING.md) |
+| `TextLayout.SetFontSize(size, new TextRange(...))` | None. Create a second `IFont` with that size |
+| `PlayerTopBuffListPlugin`, `PlayerBottomBuffListPlugin`, `PlayerLeftBuffListPlugin`, `PlayerRightBuffListPlugin`, `TopLeftBuffListPlugin`, `TopRightBuffListPlugin`, `MiniMapLeftBuffListPlugin`, `MiniMapRightBuffListPlugin`, `ConventionOfElementsBuffListPlugin`, `CheatDeathBuffFeederPlugin` | They are merged into the single `BuffLists` plugin, whose lists are edited in the settings menu, so `RuleCalculator.Rules.Add(...)` customizations have no target. A plugin that needs its own list can copy one of the original classes: `BuffPainter`, `BuffRuleCalculator`, `BuffRule` and `BuffPaintInfo` exist in `Plugins.Default` |
+| `Newtonsoft.Json`, `SharpDX.Color`, `SharpDX.Matrix`, SharpDX bitmaps and the rest of SharpDX that is not in the next section | Not available. `System.Text.Json` is |
+
+### Drawing and SharpDX
+
+The overlay is drawn with Vortice.Windows, so a plugin cannot use SharpDX, and every `using SharpDX...;` line has to go. Types that plugins used are replaced as follows.
+
+| TurboHUD | Here |
+|---|---|
+| `SharpDX.Vector2` | `System.Numerics.Vector2` (`new Vector2(x, y)`, `.X`, `.Y`) |
+| `SharpDX.RectangleF` (`new RectangleF(x, y, w, h)`) | `System.Drawing.RectangleF`, which has `X`, `Y`, `Width`, `Height`, `Left`, `Top`, `Right` and `Bottom` |
+| `SharpDX.Direct2D1.DashStyle`, `CapStyle`, `FigureBegin`, `FigureEnd` | The enums with the same names in `RiftAssistant.Rendering`, which every plugin imports. `DashStyle.Custom` does not exist |
+| `Hud.Render.CreateBrush(a, r, g, b, width, DashStyle, CapStyle, CapStyle)` | The same call |
+| `Hud.Render.CreateGeometry()`, `PathGeometry`, `GeometrySink` | The same names in `RiftAssistant.Rendering`. The sink has `BeginFigure(Vector2, FigureBegin)`, `AddLine(Vector2)`, `EndFigure(FigureEnd)`, `Close()` and `Dispose()`. It has no `AddArc`, `AddBezier` or `AddQuadraticBezier` |
+| `SharpDX.DirectWrite.TextLayout` from `IFont.GetTextLayout(text)` | `RiftAssistant.Rendering.TextLayout` with `Metrics.Width` and `Metrics.Height`. Dispose it only when it came from `GetTextLayoutManualDispose` |
+| `IBrush.DrawGeometry(SharpDX.Direct2D1.Geometry)` | `IBrush.DrawGeometry(PathGeometry)` |
+
+### Input
+
+`IKeyEventHandler` and `InputEventHandler` receive `InputEvent` values with `Vk` keys, which are Windows virtual-key codes. TurboHUD used DirectInput `Key` values, which are the scan codes of the physical keys. Both names are the same for letters, digits and function keys.
+
+| `SharpDX.DirectInput.Key` | `Vk` |
+|---|---|
+| `A` to `Z`, `D0` to `D9`, `F1` to `F15` | The same name |
+| `Escape`, `Tab`, `Back`, `Return`, `Space`, `Capital`, `Pause`, `ScrollLock`, `NumberLock` | `ESCAPE`, `TAB`, `BACK`, `RETURN`, `SPACE`, `CAPITAL`, `PAUSE`, `SCROLL`, `NUMLOCK` |
+| `LeftControl`, `RightControl`, `LeftShift`, `RightShift`, `LeftAlt`, `RightAlt`, `LeftWindowsKey`, `RightWindowsKey`, `Applications` | `LCONTROL`, `RCONTROL`, `LSHIFT`, `RSHIFT`, `LMENU`, `RMENU`, `LWIN`, `RWIN`, `APPS` |
+| `Home`, `End`, `PageUp`, `PageDown`, `Insert`, `Delete`, `PrintScreen` | `HOME`, `END`, `PRIOR`, `NEXT`, `INSERT`, `DELETE`, `SNAPSHOT` |
+| `Up`, `Down`, `Left`, `Right` | `UP`, `DOWN`, `LEFT`, `RIGHT` |
+| `NumberPad0` to `NumberPad9`, `Add`, `Subtract`, `Multiply`, `Divide`, `Decimal` | `NUMPAD0` to `NUMPAD9`, `ADD`, `SUBTRACT`, `MULTIPLY`, `DIVIDE`, `DECIMAL` |
+| `NumberPadEnter` | `RETURN` (the numpad Enter key is not told apart from Enter) |
+| `Grave`, `Minus`, `Equals`, `LeftBracket`, `RightBracket`, `Backslash`, `Semicolon`, `Apostrophe`, `Comma`, `Period`, `Slash` | `OEM_3`, `OEM_MINUS`, `OEM_PLUS`, `OEM_4`, `OEM_6`, `OEM_5`, `OEM_1`, `OEM_7`, `OEM_COMMA`, `OEM_PERIOD`, `OEM_2` (the keys of a US keyboard) |
+
+`Vk` follows the keyboard layout and `Key` followed the physical position, so a key bound to `Key.Q` can be a different letter on an AZERTY keyboard. The other keys of `Key` (the Japanese keyboard keys and the media keys) have no `Vk` that this application reports.
+
+### Loading plugins
+
+- A TurboHUD plugin is a `.cs` file in `plugins\Default`, `plugins\Enhanced` or `plugins\User`. Here every `.cs` file under `plugins`, in any sub folder, is compiled into one assembly. Copy the files you port into `plugins` or `plugins/User`, and do not copy the `Default` and `Enhanced` folders: their plugins are already there as the ported set, under the class names in [Plugins of this repository](#plugins-of-this-repository).
+- The code is compiled for .NET 10 (C# preview), not .NET Framework 4.7.2. Code that uses an API that .NET removed does not compile.
+- `Order` is not used. The handlers of an interface run in the order the plugins were loaded, which follows the order of the files in the folder.
+- `IPlugin` classes are created with a public parameterless constructor, as in TurboHUD. Enabled states and plugin settings are saved by class name, so a class name must not be used twice in different namespaces.
+
+### Behavior
+
+- `Hud.Game.Items`, `Actors`, `Monsters`, `AliveMonsters`, `Players`, `Quests` and the other collections of `Game` are arrays, and TurboHUD returned `IEnumerable<T>`. `var items = Assistant.Game.Items; items = items.Where(...);` does not compile, assign to an `IEnumerable<Item>` variable instead.
+- `IKeyEventHandler` and `InputEventHandler` run on the raw input thread, and `IMouseClickBlocker` runs on the mouse hook thread. The painters, `IBeforeRenderHandler` and the event handlers run on the main thread. A key handler should only set a flag or a field and leave the work to `BeforeRender` or a painter.
+- Numbers from `BasePlugin.ValueToString` use the suffixes `K`, `M`, `B`, `T` and `Qa`, TurboHUD used `k`, `M`, `bn`, `tr` and `qd`.
+- `Hud.Time.Now` could be corrected with an NTP server, `DateTime.Now` is the clock of the PC.
+- Stat trackers are read-only (see [Stat trackers](#stat-trackers)).
+
+### Plugins of this repository
+
+The plugins in `plugins` are the TurboHUD plugins with shorter class names. Code that customizes one of them with `RunOnPlugin<T>()`, `GetPlugin<T>()` or `TogglePlugin<T>()` has to use the name in the right column.
+
+| TurboHUD class | Class here |
+|---|---|
+| `BountyTablePlugin`, `DamageBonusPlugin`, `DebugPlugin`, `ExperienceOverBarPlugin`, `GameInfoPlugin`, `NetworkLatencyPlugin`, `NotifyAtRiftPercentagePlugin`, `ParagonCapturePlugin`, `PortraitBottomStatsPlugin`, `ResourceOverGlobePlugin`, `RiftPlugin`, `WaypointQuestsPlugin`, `UiElementClickBlockerPlugin` | The same name without `Plugin`: `BountyTable`, `DamageBonus`, `Debug`, ... |
+| `ChestPlugin`, `ClickableChestGizmoPlugin`, `CursedEventPlugin`, `DeadBodyPlugin`, `GlobePlugin`, `OculusPlugin`, `RackPlugin` | `Chest`, `ClickableChestGizmo`, `CursedEvent`, `DeadBody`, `Globe`, `Oculus`, `Rack` |
+| `PortalPlugin` | `Portals` |
+| `CooldownSoundPlayerPlugin`, `GroundLabelDecoratorPainterPlugin` | `CooldownSoundPlayer`, `GroundLabelDecoratorPainter` |
+| `BloodShardPlugin`, `InventoryAndStashPlugin`, `InventoryFreeSpacePlugin`, `InventoryKanaiCubedItemsPlugin`, `InventoryMaterialCountPlugin`, `StashPreviewPlugin`, `StashUsedSpacePlugin` | `BloodShard`, `InventoryAndStash`, `InventoryFreeSpace`, `InventoryKanaiCubedItems`, `InventoryMaterialCount`, `StashPreview`, `StashUsedSpace` |
+| `CosmeticItemsPlugin`, `HoveredItemInfoPlugin`, `ItemsPlugin`, `PickupRangePlugin` | `CosmeticItems`, `HoveredItemInfo`, `Items`, `PickupRange` |
+| `AttributeLabelListPlugin`, `TopExperienceStatistics` | `AttributeLabelList`, `TopExperienceStatistics` (unchanged) |
+| `MarkerPlugin`, `SceneHintPlugin` | `Markers`, `SceneHints` |
+| `DangerousMonsterPlugin`, `EliteMonsterAffixPlugin`, `EliteMonsterSkillPlugin`, `ExplosiveMonsterPlugin`, `GoblinPlugin`, `MonsterRiftProgressionColoringPlugin`, `StandardMonsterPlugin`, `TopMonsterHealthBarPlugin` | `DangerousMonster`, `EliteMonsterAffix`, `EliteMonsterSkill`, `ExplosiveMonster`, `Goblin`, `MonsterRiftProgressionColoring`, `StandardMonster`, `TopMonsterHealthBar` |
+| `MonsterPackPlugin` | `MonsterPacks` |
+| `BannerPlugin` | `Banners` |
+| `OtherPlayersPlugin` | `AlivePlayerNames` |
+| `HeadStonePlugin` | `DeadPlayerNames` |
+| `MultiplayerExperienceRangePlugin`, `PlayerSkillPlugin`, `SkillRangeHelperPlugin` | `MultiplayerExperienceRange`, `PlayerSkill`, `SkillRangeHelper` |
+| `OriginalHealthPotionSkillPlugin`, `OriginalSkillBarPlugin`, `UiHiddenPlayerSkillBarPlugin` | `OriginalHealthPotionSkill`, `OriginalSkillBar`, `UiHiddenPlayerSkillBar` |
+| The ten buff list plugins | `BuffLists`, see above |
+| `BasePlugin`, `ValueFormat`, the decorators, shape painters, faders, `WorldDecoratorCollection`, `TopLabelDecorator`, `BuffPainter`, `SkillPainter`, `HorizontalAlign` and the other helper classes | The same names, in `Plugins.Default`. Their constructors take a `Controller` and they expose `Assistant` instead of `Hud` |
 
 ## Porting an original plugin
 
-1. Replace the namespaces and interface types using the table above.
-2. Remove `using Turbo.SNO;` and similar lines. Plugin compilation imports every `RiftAssistant.*` namespace and `Plugins` globally, so no using directives are needed for the game types.
-3. Replace `IWatch` with `Stopwatch` and DirectInput keys with `Vk`.
-4. Compile. Every remaining error is an API gap listed in this document or a real gap to report.
+[PORTING.md](PORTING.md) has the full procedure with rewrite rules, templates and a table of compile errors with their fixes. In short:
+
+1. Rename the namespaces, `Hud` and the `I*` types as above, delete the `using Turbo.*` and `using SharpDX.*` lines, and add `using Vector2 = System.Numerics.Vector2;` or `using RectangleF = System.Drawing.RectangleF;` where `Vector2` or `RectangleF` is used without a namespace.
+2. Apply the member renames, then rewrite what is under [Members and interfaces that do not exist](#members-and-interfaces-that-do-not-exist).
+3. Build `plugins/Plugins.csproj`, or start the application and read `logs/exceptions.txt`. Every remaining error is a row in the tables above or a real gap to report.
 
 ## Plugin set status
 

@@ -5,7 +5,7 @@ A Diablo 3 (Diablo III) overlay for Windows. It reads the game's memory, draws o
 ## Features
 
 * Overlay panels: lobby heroes, player info, portrait stats (DPS, EHP), skill cooldowns, health and resource bars, cursor hints and a session stat tracker
-* Plugins: `.cs` files compiled with Roslyn at startup and reloadable at runtime, see [Src/PluginApi/PLUGIN_API.md](Src/PluginApi/PLUGIN_API.md)
+* Plugins: `.cs` files compiled with Roslyn at startup and reloadable at runtime, see [Src/PluginApi/PLUGIN_API.md](Src/PluginApi/PLUGIN_API.md). TurboHUD plugins have to be ported, see [Src/PluginApi/PORTING.md](Src/PluginApi/PORTING.md)
 * Item filter that marks items as keep or sell, edited in its own menu
 * In-game settings menu, tray icon and configurable hotkeys
 
