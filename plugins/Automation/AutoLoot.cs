@@ -45,6 +45,17 @@ public class AutoLoot : BasePlugin, IKeyEventHandler, IBeforeRenderHandler, IIte
 	[PluginSetting("Maximum distance (yards)", Min = 5, Max = 200, Step = 5)]
 	public int MaxDistance { get; set; } = 60;
 
+	[PluginSetting("Loot when standing still", Group = "Automatic looting")]
+	public bool AutoLootWhenStill { get; set; } = true;
+
+	[PluginSetting("Standing still time (ms)", Min = 250, Max = 10000, Step = 250, Group = "Automatic looting")]
+	public int StandStillMs { get; set; } = 1500;
+
+	[PluginSetting("No enemies within (yards)", Min = 0, Max = 100, Step = 5, Group = "Automatic looting")]
+	public int EnemyRadius { get; set; } = 30;
+
+	private const float StillToleranceYards = 0.5f;
+
 	private readonly HashSet<Item> tried = [];
 	private readonly Stopwatch clock = Stopwatch.StartNew();
 
@@ -55,6 +66,10 @@ public class AutoLoot : BasePlugin, IKeyEventHandler, IBeforeRenderHandler, IIte
 	private long stepStarted;
 	private long waitLimit;
 	private bool inventoryFull;
+	private bool automaticRun;
+	private long stillSince = -1;
+	private float stillX;
+	private float stillY;
 	private (int X, int Y) originalMouse;
 
 	public AutoLoot()
@@ -85,10 +100,13 @@ public class AutoLoot : BasePlugin, IKeyEventHandler, IBeforeRenderHandler, IIte
 			}
 		}
 
-		if (step == Step.Idle)
+		if (step == Step.Idle) {
+			if (AutoLootWhenStill)
+				TryAutomaticStart();
 			return;
+		}
 
-		if (!CanLoot()) {
+		if (!CanLoot() || (automaticRun && EnemyNearby())) {
 			Stop();
 			return;
 		}
@@ -111,9 +129,45 @@ public class AutoLoot : BasePlugin, IKeyEventHandler, IBeforeRenderHandler, IIte
 		if (!CanLoot())
 			return;
 
+		tried.Clear();
+		automaticRun = false;
+		BeginRun();
+	}
+
+	// Items an automatic run already tried stay skipped while they lie on the floor, so an item that cannot be picked up is not clicked again every time the hero stands still.
+	private void TryAutomaticStart()
+	{
+		if (!CanLoot()) {
+			stillSince = -1;
+			return;
+		}
+
+		var position = Assistant.Game.LocalPlayer.FloorCoordinate;
+		var now = clock.ElapsedMilliseconds;
+		if (stillSince < 0 || position.XYDistanceTo(stillX, stillY) > StillToleranceYards) {
+			stillX = position.X;
+			stillY = position.Y;
+			stillSince = now;
+			return;
+		}
+
+		if (now - stillSince < StandStillMs)
+			return;
+
+		stillSince = now;
+		if (EnemyNearby())
+			return;
+
+		var floor = Assistant.Game.Items.Where(item => item.Location == ItemLocation.Floor).ToHashSet();
+		tried.RemoveWhere(item => !floor.Contains(item));
+		automaticRun = true;
+		BeginRun();
+	}
+
+	private void BeginRun()
+	{
 		var position = Assistant.Input.GetMousePosition();
 		originalMouse = (position.X, position.Y);
-		tried.Clear();
 		inventoryFull = false;
 		SelectNext();
 	}
@@ -126,6 +180,17 @@ public class AutoLoot : BasePlugin, IKeyEventHandler, IBeforeRenderHandler, IIte
 		step = Step.Idle;
 		target = null;
 		pickedItem = null;
+		automaticRun = false;
+		stillSince = -1;
+	}
+
+	private bool EnemyNearby()
+	{
+		if (EnemyRadius <= 0)
+			return false;
+
+		var me = Assistant.Game.LocalPlayer.FloorCoordinate;
+		return Assistant.Game.AliveMonsters.Any(monster => monster.IsAlive && monster.FloorCoordinate.XYDistanceTo(me) <= EnemyRadius);
 	}
 
 	private bool CanLoot()
