@@ -24,6 +24,12 @@ public static class MenuRows
 	public static IUIComponent Button(string label, Action click) => new MenuActionButton(() => label, click);
 
 	public static IUIComponent Entry(string title, uint textureId, bool highlight, IReadOnlyList<MenuChip> chips, Action? remove) => new MenuEntryRow(title, textureId, highlight, chips, remove);
+
+	public static IUIComponent Text(string label, Func<string> get, Action<string> set) => new SettingTextRow(label, get, set);
+
+	public static IUIComponent Chips(IReadOnlyList<MenuChip> chips) => new MenuChipRow(chips);
+
+	public static IUIComponent Dropdown(string text, uint textureId, Action click) => new MenuDropdownRow(text, textureId, click);
 }
 
 internal static class MenuIcon
@@ -95,6 +101,60 @@ internal sealed class MenuEntryRow(string title, uint textureId, bool highlight,
 	}
 
 	private RectangleF RemoveSlot() => Slot(Bounds.Width - RemoveWidth - 4, RemoveWidth, 4);
+}
+
+internal sealed class MenuChipRow(IReadOnlyList<MenuChip> chips) : MenuRow(24)
+{
+	private const float Gap = 3f;
+
+	protected override void DrawRow(float x, float y)
+	{
+		for (int i = 0; i < chips.Count; i++) {
+			MenuStyle.DrawColoredBox(ChipSlot(i), chips[i].Label, MenuColor.Positive, chips[i].Get());
+		}
+	}
+
+	public override bool HandleInput(int mouseX, int mouseY, bool isMouseClicked)
+	{
+		if (!isMouseClicked) return false;
+
+		for (int i = 0; i < chips.Count; i++) {
+			if (!Contains(ChipSlot(i), mouseX, mouseY)) continue;
+
+			chips[i].Set(!chips[i].Get());
+			return true;
+		}
+
+		return false;
+	}
+
+	private RectangleF ChipSlot(int index)
+	{
+		float width = (Bounds.Width - (chips.Count - 1) * Gap) / chips.Count;
+		return Slot(index * (width + Gap), width, 1);
+	}
+}
+
+internal sealed class MenuDropdownRow(string text, uint textureId, Action click) : MenuRow(30)
+{
+	private const float IconSize = 24f;
+
+	protected override void DrawRow(float x, float y)
+	{
+		DrawBackground(x, y);
+		MenuIcon.Draw(textureId, x + 4, y + (Bounds.Height - IconSize) / 2f, IconSize, false);
+		float textLeft = x + IconSize + 14;
+		MenuStyle.DrawText(MenuStyle.FontOf(MenuColor.White, bold: true), text, textLeft, y, Bounds.Height, Bounds.Width - IconSize - 40);
+		MenuStyle.DrawTextRight(MenuStyle.FontOf(MenuColor.Muted, bold: true), "v", x + Bounds.Width - 10, y, Bounds.Height);
+	}
+
+	public override bool HandleInput(int mouseX, int mouseY, bool isMouseClicked)
+	{
+		if (!isMouseClicked) return false;
+
+		click();
+		return true;
+	}
 }
 
 internal sealed class PickerRow(PickerItem item, Action<PickerItem> click) : MenuRow(28)
