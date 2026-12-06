@@ -1,5 +1,3 @@
-#nullable enable annotations
-#nullable disable warnings
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -53,7 +51,7 @@ internal static class StatTrackerStorage
 	private static readonly Dictionary<string, StatTrackerSnapshot> Pending = [];
 	private static readonly Dictionary<string, StatTrackerSnapshot> LastWritten = [];
 	private static readonly AutoResetEvent WorkAvailable = new(false);
-	private static Thread writerThread;
+	private static Thread? writerThread;
 
 	public static string PathFor(string id, string key)
 	{
@@ -141,7 +139,7 @@ internal static class StatTrackerStorage
 
 				bool written = TryWriteFile(path, snapshot);
 				lock (Gate) {
-					if (written) LastWritten[path] = snapshot;
+					if (written) LastWritten[path] = snapshot!;
 					if (Pending.TryGetValue(path, out var current) && ReferenceEquals(current, snapshot)) Pending.Remove(path);
 				}
 			}
@@ -151,7 +149,7 @@ internal static class StatTrackerStorage
 	private static bool TryWriteFile(string path, StatTrackerSnapshot? snapshot)
 	{
 		try {
-			Directory.CreateDirectory(Path.GetDirectoryName(path));
+			Directory.CreateDirectory(Path.GetDirectoryName(path)!);
 			string temporaryPath = path + ".tmp";
 			File.WriteAllText(temporaryPath, JsonSerializer.Serialize(snapshot, JsonOptions), Encoding.UTF8);
 			File.Move(temporaryPath, path, true);

@@ -1,5 +1,3 @@
-#nullable enable annotations
-#nullable disable warnings
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -20,7 +18,7 @@ namespace RiftAssistant.PluginHost;
 internal class PluginHandler
 {
 	private AssemblyLoadContext? loadContext;
-	private WeakReference loadContextReference;
+	private WeakReference? loadContextReference;
 	private const int MaxListedErrors = 6;
 	private const string PluginGlobalUsings = "global using RiftAssistant; global using RiftAssistant.Collectors; global using RiftAssistant.Controllers; global using RiftAssistant.Engine; global using RiftAssistant.Input; global using RiftAssistant.Memory; global using RiftAssistant.Model; global using RiftAssistant.Modules; global using RiftAssistant.PluginHost; global using RiftAssistant.Rendering; global using RiftAssistant.Sno; global using RiftAssistant.Tracking; global using Plugins;";
 
@@ -45,7 +43,7 @@ internal class PluginHandler
 		overlay.PaintTop_AfterClip += (_, _) => Dispatch<IInGameTopPainter>(h => h.PaintTopInGame(ClipState.AfterClip));
 		overlay.BeforeRender += (_, _) => Dispatch<IBeforeRenderHandler>(h => h.BeforeRender());
 
-		CoreCollector.OnNewArea += (_, _) => Dispatch<INewAreaHandler>(h => h.OnNewArea(true, CoreCollector.LocalPlayer.SnoArea));
+		CoreCollector.OnNewArea += (_, _) => Dispatch<INewAreaHandler>(h => h.OnNewArea(true, CoreCollector.LocalPlayer.SnoArea!));
 		CoreCollector.OnFalseNewArea += (_, area) => Dispatch<INewAreaHandler>(h => h.OnNewArea(false, area));
 
 		var items = CoreCollector.ItemCollector;
@@ -68,10 +66,10 @@ internal class PluginHandler
 	{
 		var paths = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 		foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies()) {
-			if (!assembly.IsDynamic && !string.IsNullOrWhiteSpace(assembly.Location) && File.Exists(assembly.Location)) paths.TryAdd(assembly.GetName().Name, assembly.Location);
+			if (!assembly.IsDynamic && !string.IsNullOrWhiteSpace(assembly.Location) && File.Exists(assembly.Location)) paths.TryAdd(assembly.GetName().Name!, assembly.Location);
 		}
 
-		foreach (string path in ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES") ?? "").Split(Path.PathSeparator)) {
+		foreach (string path in ((string?)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES") ?? "").Split(Path.PathSeparator)) {
 			if (path.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) && File.Exists(path)) paths.TryAdd(Path.GetFileNameWithoutExtension(path), path);
 		}
 
@@ -147,7 +145,7 @@ internal class PluginHandler
 			try {
 				action(handler);
 			} catch (Exception ex) {
-				Logger.LogException($"[Plugin: {handler.GetType().Name}] {typeof(T).Name} failed: {ex}");
+				Logger.LogException($"[Plugin: {handler!.GetType().Name}] {typeof(T).Name} failed: {ex}");
 			}
 
 			if (handler is IPlugin plugin) {
@@ -391,7 +389,7 @@ internal class PluginHandler
 		Logger.Info($"PluginContext unloaded: {!loadContextReference?.IsAlive}");
 	}
 
-	public T GetPlugin<T>() where T : IPlugin
+	public T? GetPlugin<T>() where T : IPlugin
 	{
 		lock (pluginLock) {
 			foreach (IPlugin item in Plugins) {

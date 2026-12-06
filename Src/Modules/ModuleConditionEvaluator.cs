@@ -1,5 +1,3 @@
-#nullable enable annotations
-#nullable disable warnings
 namespace RiftAssistant.Modules;
 
 internal class ModuleConditionEvaluator
@@ -12,9 +10,9 @@ internal class ModuleConditionEvaluator
 
 	private readonly bool onlyIdle;
 
-	private readonly SnoPower[] requiredBuffPowers;
+	private readonly SnoPower?[]? requiredBuffPowers;
 
-	private readonly int[] requiredBuffStacks;
+	private readonly int[]? requiredBuffStacks;
 
 	public ModuleConditionEvaluator(Conditions? conditions)
 	{
@@ -30,7 +28,7 @@ internal class ModuleConditionEvaluator
 		string activeBuffsStr = conditions.ActiveBuffs;
 		if (activeBuffsStr != null) {
 			string[] buffsArray = activeBuffsStr.Split(',');
-			requiredBuffPowers = new SnoPower[buffsArray.Length];
+			requiredBuffPowers = new SnoPower?[buffsArray.Length];
 			requiredBuffStacks = new int[buffsArray.Length];
 
 			for (int i = 0; i < buffsArray.Length; i++) {
@@ -110,10 +108,10 @@ internal class ModuleConditionEvaluator
 		if (requiredBuffPowers != null) {
 			bool hasRequiredBuff = false;
 			for (int i = 0; i < requiredBuffPowers.Length; i++) {
-				SnoPower snoPower = requiredBuffPowers[i];
+				SnoPower snoPower = requiredBuffPowers[i]!;
 				Buff? buff = CoreCollector.LocalPlayer.Powers.GetBuff(snoPower.Sno);
 				if (buff != null && buff.Active) {
-					int iconIndex = requiredBuffStacks[i];
+					int iconIndex = requiredBuffStacks![i];
 					if (iconIndex == -1 || buff.IconCounts[iconIndex] >= 1) {
 						hasRequiredBuff = true;
 						break;

@@ -1,5 +1,3 @@
-#nullable enable annotations
-#nullable disable warnings
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -55,11 +53,11 @@ public sealed class SnoItem
 
 	public ItemCraftQuality CraftQuality { get; }
 
-	public SnoItemMod[] Mods { get; set; }
+	public SnoItemMod[]? Mods { get; set; }
 
-	public SnoItemAffixGroupLink[] AffixGroups { get; set; }
+	public SnoItemAffixGroupLink[] AffixGroups { get; set; } = null!;
 
-	public List<SnoSocketedEffect> SocketedEffects { get; set; }
+	public List<SnoSocketedEffect>? SocketedEffects { get; set; }
 
 	public bool CanKanaiCube { get; set; }
 
@@ -145,47 +143,45 @@ public sealed class SnoItem
 				Kind = ItemKind.loot;
 				break;
 			default:
-				if (MainGroupCode != null) {
-					if (MainGroupCode == "potion") {
-						Kind = ItemKind.potion;
-					}
-					if (MainGroupCode == "uber") {
-						Kind = ItemKind.uberstuff;
-					}
-					if (MainGroupCode == "gems") {
-						Kind = ItemKind.gem;
-					}
-					if (MainGroupCode == "consumable") {
-						Kind = ItemKind.craft;
-					}
-					if (MainGroupCode == "craftmats") {
-						Kind = ItemKind.craft;
-					}
-					if (MainGroupCode == "crafttomes") {
-						Kind = ItemKind.craft;
-					}
-					if (MainGroupCode == "craftpages") {
-						Kind = ItemKind.craft;
-					}
-					if (MainGroupCode == "plans") {
-						Kind = ItemKind.craft;
-					}
-					if (MainGroupCode == "gold") {
-						Kind = ItemKind.goldcoin;
-					}
-					if (MainGroupCode == "healthglobe") {
-						Kind = ItemKind.healthglobe;
-					}
-					if (MainGroupCode == "powerglobe") {
-						Kind = ItemKind.powerglobe;
-					}
-					if (MainGroupCode == "rift_orb") {
-						Kind = ItemKind.rift_orb;
-					}
+				if (MainGroupCode == "potion") {
+					Kind = ItemKind.potion;
+				}
+				if (MainGroupCode == "uber") {
+					Kind = ItemKind.uberstuff;
+				}
+				if (MainGroupCode == "gems") {
+					Kind = ItemKind.gem;
+				}
+				if (MainGroupCode == "consumable") {
+					Kind = ItemKind.craft;
+				}
+				if (MainGroupCode == "craftmats") {
+					Kind = ItemKind.craft;
+				}
+				if (MainGroupCode == "crafttomes") {
+					Kind = ItemKind.craft;
+				}
+				if (MainGroupCode == "craftpages") {
+					Kind = ItemKind.craft;
+				}
+				if (MainGroupCode == "plans") {
+					Kind = ItemKind.craft;
+				}
+				if (MainGroupCode == "gold") {
+					Kind = ItemKind.goldcoin;
+				}
+				if (MainGroupCode == "healthglobe") {
+					Kind = ItemKind.healthglobe;
+				}
+				if (MainGroupCode == "powerglobe") {
+					Kind = ItemKind.powerglobe;
+				}
+				if (MainGroupCode == "rift_orb") {
+					Kind = ItemKind.rift_orb;
 				}
 				break;
 		}
-		if (SnoItemType.Code == "Book") {
+		if (SnoItemType!.Code == "Book") {
 			Kind = ItemKind.book;
 		}
 	}
@@ -200,6 +196,6 @@ public sealed class SnoItem
 
 	public override string ToString()
 	{
-		return Sno.ToString("D", CultureInfo.InvariantCulture) + " " + Code + "(" + Level.ToString("D", CultureInfo.InvariantCulture) + ") " + SnoItemType.ToString() + "[" + NameLocalized + "]";
+		return Sno.ToString("D", CultureInfo.InvariantCulture) + " " + Code + "(" + Level.ToString("D", CultureInfo.InvariantCulture) + ") " + SnoItemType!.ToString() + "[" + NameLocalized + "]";
 	}
 }

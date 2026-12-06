@@ -1,5 +1,3 @@
-#nullable enable annotations
-#nullable disable warnings
 using System.Collections.Generic;
 
 namespace RiftAssistant.Engine;

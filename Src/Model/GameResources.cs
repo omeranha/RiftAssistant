@@ -1,5 +1,3 @@
-#nullable enable annotations
-#nullable disable warnings
 using System.ComponentModel;
 using System.Globalization;
 using System.Resources;
@@ -8,20 +6,20 @@ namespace RiftAssistant.Model;
 
 internal class GameResources
 {
-	private static ResourceManager manager;
-	private static CultureInfo cultureInfo;
+	private static ResourceManager? manager;
+	private static CultureInfo? cultureInfo;
 
 	[EditorBrowsable(EditorBrowsableState.Advanced)]
 	internal static ResourceManager ResourceManager
 	{
 		get {
-			manager ??= new ResourceManager(typeof(GameResources).FullName, typeof(GameResources).Assembly);
+			manager ??= new ResourceManager(typeof(GameResources).FullName!, typeof(GameResources).Assembly);
 			return manager;
 		}
 	}
 
 	[EditorBrowsable(EditorBrowsableState.Advanced)]
-	internal static CultureInfo CultureInfo
+	internal static CultureInfo? CultureInfo
 	{
 		get {
 			return cultureInfo;

@@ -65,14 +65,14 @@ public class Controller
 		gameController = new GameController();
 	}
 
-	public T GetPlugin<T>() where T : class, IPlugin
+	public T? GetPlugin<T>() where T : class, IPlugin
 	{
 		return Core.PluginHandler.GetPlugin<T>();
 	}
 
 	public void RunOnPlugin<T>(Action<T> action) where T : class, IPlugin
 	{
-		T plugin = Core.PluginHandler.GetPlugin<T>();
+		T? plugin = Core.PluginHandler.GetPlugin<T>();
 		if (plugin != null) {
 			action(plugin);
 		}
@@ -80,7 +80,7 @@ public class Controller
 
 	public void TogglePlugin<T>(bool enabled) where T : class, IPlugin
 	{
-		T plugin = Core.PluginHandler.GetPlugin<T>();
+		T? plugin = Core.PluginHandler.GetPlugin<T>();
 		if (plugin != null) {
 			plugin.Enabled = enabled;
 		}

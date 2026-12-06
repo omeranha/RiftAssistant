@@ -1,5 +1,3 @@
-#nullable enable annotations
-#nullable disable warnings
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -20,7 +18,7 @@ internal class SceneMapRenderer
 
 	private float scaleFactor = 1f;
 
-	private string lastAreaGroupInfo;
+	private string? lastAreaGroupInfo;
 
 	private float boundsMinX;
 
@@ -74,7 +72,7 @@ internal class SceneMapRenderer
 	private bool CalculateMapBounds(out float minX, out float maxX, out float minY, out float maxY)
 	{
 		IEnumerable<Scene> activeScenes = CoreCollector.SceneCollector.GetScenes(CoreCollector.LocalPlayer.WorldId);
-		SnoArea? currentArea = CoreCollector.LocalPlayer.SnoArea;
+		SnoArea currentArea = CoreCollector.LocalPlayer.SnoArea!;
 		bool mapUpdated = false;
 
 		minX = float.MaxValue;
@@ -150,7 +148,7 @@ internal class SceneMapRenderer
 		}
 
 		scene.LoadNavCells();
-		foreach (var cell in scene.NavCells) {
+		foreach (var cell in scene.NavCells!) {
 			graphics.FillRectangle(brush, (offsetX - cell.MaxX) * zoom, (offsetY + cell.MinY) * zoom, (cell.MaxX - cell.MinX) * zoom, (cell.MaxY - cell.MinY) * zoom);
 		}
 
@@ -173,7 +171,7 @@ internal class SceneMapRenderer
 		}
 
 		IEnumerable<Scene> activeScenes = CoreCollector.SceneCollector.GetScenes(CoreCollector.LocalPlayer.WorldId);
-		SnoArea? currentArea = CoreCollector.LocalPlayer.SnoArea;
+		SnoArea currentArea = CoreCollector.LocalPlayer.SnoArea!;
 
 		int bitmapWidth = Convert.ToInt32((maxX - minX) * currentZoom);
 		int bitmapHeight = Convert.ToInt32((maxY - minY) * currentZoom);
@@ -205,8 +203,8 @@ internal class SceneMapRenderer
 						SceneKey cacheKey = new(offsetX, offsetY);
 
 						if (!renderedSceneCache.Contains(cacheKey)) {
-							if (sceneInfo is SnoWorldSceneInfoStatic) {
-								SnoScene? snoScene = (sceneInfo as SnoWorldSceneInfoStatic).SnoScene;
+							if (sceneInfo is SnoWorldSceneInfoStatic staticSceneInfo) {
+								SnoScene? snoScene = staticSceneInfo.SnoScene;
 								DrawScene(offsetX, offsetY, sceneInfo.W, sceneInfo.H, snoScene as SnoScene, graphics);
 								renderedSceneCache.Add(cacheKey);
 							} else if (Overlay.Instance.ActiveMapMode != MapMode.PermaMap) {
@@ -224,7 +222,7 @@ internal class SceneMapRenderer
 			lastRenderMaxY = maxY;
 
 			if (maxBitmapSize == -1) {
-				maxBitmapSize = (int)Overlay.Instance.renderTarget.MaximumBitmapSize;
+				maxBitmapSize = (int)Overlay.Instance.renderTarget!.MaximumBitmapSize;
 				int fallbackSize = 1024;
 				if (maxBitmapSize < 1024) {
 					Logger.LogException("Direct2D warning: MaximumBitmapSize=" + maxBitmapSize.ToString("D", CultureInfo.InvariantCulture) + ", automatically increasing the texture size to " + fallbackSize.ToString("D", CultureInfo.InvariantCulture));
@@ -268,7 +266,7 @@ internal class SceneMapRenderer
 	{
 		if (CoreCollector.IsInTown) return true;
 
-		var area = CoreCollector.LocalPlayer.SnoArea;
+		var area = CoreCollector.LocalPlayer.SnoArea!;
 		foreach (var scene in CoreCollector.SceneCollector.GetScenes(CoreCollector.LocalPlayer.WorldId)) {
 			if (scene.SnoArea != null && scene.SnoArea.AreaGroupInWorld != area.AreaGroupInWorld) {
 				continue;
@@ -290,7 +288,7 @@ internal class SceneMapRenderer
 			return;
 		}
 
-		var renderTarget = overlay.renderTarget;
+		var renderTarget = overlay.renderTarget!;
 		var player = CoreCollector.LocalPlayer;
 		float playerX = player.FloorCoordinate.X;
 		float playerY = player.FloorCoordinate.Y;

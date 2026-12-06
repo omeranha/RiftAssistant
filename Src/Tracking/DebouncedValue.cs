@@ -1,5 +1,3 @@
-#nullable enable annotations
-#nullable disable warnings
 using System.Diagnostics;
 
 namespace RiftAssistant.Tracking;
@@ -8,9 +6,9 @@ internal class DebouncedValue<T>(T initialValue, int delayMs = 1000)
 {
 	private T currentValue = initialValue;
 
-	private T pendingValue;
+	private T pendingValue = default!;
 
-	private Stopwatch pendingTimer;
+	private Stopwatch? pendingTimer;
 
 	public int DelayMs { get; set; } = delayMs;
 
@@ -26,17 +24,17 @@ internal class DebouncedValue<T>(T initialValue, int delayMs = 1000)
 
 	private T GetValue()
 	{
-		Stopwatch stopwatch = pendingTimer;
-		if (stopwatch != null && IsRunning(stopwatch) && GetElapsedMilliseconds(pendingTimer) >= DelayMs) {
+		Stopwatch? stopwatch = pendingTimer;
+		if (stopwatch != null && IsRunning(stopwatch) && GetElapsedMilliseconds(stopwatch) >= DelayMs) {
 			currentValue = pendingValue;
-			StopTimer(pendingTimer);
+			StopTimer(stopwatch);
 		}
 		return currentValue;
 	}
 
 	private void SetValue(T newValue)
 	{
-		if (!pendingValue.Equals(newValue)) {
+		if (!pendingValue!.Equals(newValue)) {
 			if (pendingTimer == null) {
 				pendingTimer = StartNewTimer();
 			} else {
@@ -50,7 +48,7 @@ internal class DebouncedValue<T>(T initialValue, int delayMs = 1000)
 	{
 		currentValue = newValue;
 		pendingValue = newValue;
-		Stopwatch stopwatch = pendingTimer;
+		Stopwatch? stopwatch = pendingTimer;
 		if (stopwatch != null) {
 			StopTimer(stopwatch);
 		}

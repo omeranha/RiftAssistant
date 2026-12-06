@@ -1,5 +1,3 @@
-#nullable enable annotations
-#nullable disable warnings
 using System.Collections.Generic;
 using System.IO;
 using RiftAssistant.GameFiles;
@@ -96,7 +94,7 @@ internal sealed class Strings
 		Language = LoadLanguage();
 		using (DataReader dataReader = new DataReader(File.ReadAllBytes(GameDataCache.PathOf("strings_" + Language + ".bin"))))
 		{
-			while (dataReader.Stream.Position < dataReader.Stream.Length)
+			while (dataReader.Stream!.Position < dataReader.Stream.Length)
 			{
 				uint key = dataReader.ReadUInt32();
 				dataReader.ReadString();
@@ -126,7 +124,7 @@ internal sealed class Strings
 			stringsByEnumAndIdEnglish = new Dictionary<StringListSnoEnum, Dictionary<uint, string>>();
 			stringsByCodeEnglish = new Dictionary<string, string>();
 			using DataReader englishReader = new DataReader(englishBytes);
-			while (englishReader.Stream.Position < englishReader.Stream.Length)
+			while (englishReader.Stream!.Position < englishReader.Stream.Length)
 			{
 				uint englishListKey = englishReader.ReadUInt32();
 				englishReader.ReadString();

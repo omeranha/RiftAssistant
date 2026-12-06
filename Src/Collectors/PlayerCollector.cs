@@ -1,5 +1,3 @@
-#nullable enable annotations
-#nullable disable warnings
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -102,7 +100,7 @@ internal class PlayerCollector
 						player.BattleTagAbovePortrait = temporary.ReadText(Encoding.UTF8, removeColors: true);
 						string? battleTagAbovePortrait = player.BattleTagAbovePortrait;
 						if (battleTagAbovePortrait != null && battleTagAbovePortrait.Contains("\n")) {
-							player.BattleTagAbovePortrait = player.BattleTagAbovePortrait.Substring(player.BattleTagAbovePortrait.IndexOf("\n") + 1);
+							player.BattleTagAbovePortrait = battleTagAbovePortrait.Substring(battleTagAbovePortrait.IndexOf("\n") + 1);
 						}
 						player.HasBattleTag = true;
 					}
@@ -110,7 +108,7 @@ internal class PlayerCollector
 						CoreCollector.FloatingNumberManager.Clear(player);
 					}
 					for (ActionKey actionKey = ActionKey.LeftSkill; actionKey <= ActionKey.Skill4; actionKey++) {
-						Skill skill = player.SkillSlots[(int)actionKey];
+						Skill? skill = player.SkillSlots[(int)actionKey];
 						SnoPower? snoPower = skill?.SnoPower;
 						uint powerSno = 0u;
 						int rune = 0;
@@ -143,9 +141,9 @@ internal class PlayerCollector
 						if (rune == -1) {
 							rune = 255;
 						}
-						if (snoPower == null || snoPower.Sno != powerSno || skill.Rune != rune) {
+						if (snoPower == null || snoPower.Sno != powerSno || skill!.Rune != rune) {
 							snoPower = SnoData.Powers.GetBySno(powerSno);
-							player.SkillSlots[(int)actionKey] = ((snoPower == null) ? null : new Skill(player, snoPower, (byte)rune, actionKey));
+							player.SkillSlots[(int)actionKey] = ((snoPower == null) ? null! : new Skill(player, snoPower, (byte)rune, actionKey));
 						}
 					}
 					player.UsedPassives.Clear();
@@ -155,7 +153,7 @@ internal class PlayerCollector
 							uint sno = passiveSnos[i];
 							SnoPower? passive = SnoData.Powers.GetBySno(sno);
 							if (player.PassiveSnoPowers[i] != passive) {
-								player.PassiveSnoPowers[i] = passive;
+								player.PassiveSnoPowers[i] = passive!;
 							}
 							if (passive != null) {
 								player.UsedPassives.Add(passive);

@@ -1,5 +1,3 @@
-#nullable enable annotations
-#nullable disable warnings
 using System.Collections.Generic;
 using System.IO;
 using RiftAssistant.GameFiles;
@@ -17,29 +15,29 @@ internal static class SnoData
 
 	private static readonly Dictionary<ulong, TextureIndexEntry> textureIndexEntriesBySnoAndAnimState = [];
 
-	public static Strings Strings { get; private set; }
+	public static Strings Strings { get; private set; } = null!;
 
-	public static Attributes Attributes { get; private set; }
+	public static Attributes Attributes { get; private set; } = null!;
 
-	public static Areas Areas { get; private set; }
+	public static Areas Areas { get; private set; } = null!;
 
-	public static Actors Actors { get; private set; }
+	public static Actors Actors { get; private set; } = null!;
 
-	public static Monsters Monsters { get; private set; }
+	public static Monsters Monsters { get; private set; } = null!;
 
-	public static Classes Classes { get; private set; }
+	public static Classes Classes { get; private set; } = null!;
 
-	public static Powers Powers { get; private set; }
+	public static Powers Powers { get; private set; } = null!;
 
-	public static Items Items { get; private set; }
+	public static Items Items { get; private set; } = null!;
 
-	public static Experience Experience { get; private set; }
+	public static Experience Experience { get; private set; } = null!;
 
-	public static Worlds Worlds { get; private set; }
+	public static Worlds Worlds { get; private set; } = null!;
 
-	public static Quests Quests { get; private set; }
+	public static Quests Quests { get; private set; } = null!;
 
-	public static Scenes Scenes { get; private set; }
+	public static Scenes Scenes { get; private set; } = null!;
 
 	public static TextureIndexEntry? GetTextureIndexEntry(uint key)
 	{
@@ -81,7 +79,7 @@ internal static class SnoData
 	private static void LoadResourceIndex()
 	{
 		using DataReader dataReader = new(File.ReadAllBytes(GameDataCache.PathOf("resource_index.bin")));
-		while (dataReader.Stream.Position < dataReader.Stream.Length) {
+		while (dataReader.Stream!.Position < dataReader.Stream.Length) {
 			ulong key = dataReader.ReadUInt64();
 			uint textureId = dataReader.ReadUInt32();
 			int atlasPosition = dataReader.ReadPackedInt32();
@@ -105,7 +103,7 @@ internal static class SnoData
 	private static void LoadPowerTagMap()
 	{
 		using DataReader dataReader = new DataReader(File.ReadAllBytes(GameDataCache.PathOf("tagmap_powers.bin")));
-		while (dataReader.Stream.Position < dataReader.Stream.Length) {
+		while (dataReader.Stream!.Position < dataReader.Stream.Length) {
 			uint tagId = dataReader.ReadUInt32();
 			string tagName = dataReader.ReadString();
 			if (GeneralTagMapEntries.TryAdd(tagId, tagName)) {

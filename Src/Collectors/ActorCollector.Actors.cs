@@ -1,5 +1,3 @@
-#nullable enable annotations
-#nullable disable warnings
 using System;
 using System.Collections.Generic;
 
@@ -9,7 +7,7 @@ internal partial class ActorCollector
 {
 	private static void ReadMonsterAffixes(r_ACD acd, Monster monster)
 	{
-		List<SnoMonsterAffix> affixSnoList = monster.AffixSnoList;
+		List<SnoMonsterAffix>? affixSnoList = monster.AffixSnoList;
 		affixSnoList?.Clear();
 		SnoMonsterAffix? monsterAffix = SnoData.Monsters.GetMonsterAffix(acd.monster_affix_id_0);
 		if (monsterAffix != null) {
@@ -191,7 +189,7 @@ internal partial class ActorCollector
 
 	private bool TrackSpecialActor(Actor actor)
 	{
-		if (actor.SnoActor.Sno == ActorSnoEnum._p1_lr_tieredrift_nephalem) {
+		if (actor.SnoActor!.Sno == ActorSnoEnum._p1_lr_tieredrift_nephalem) {
 			CoreCollector.ACDCollector.ReadAnimation(out var animation, out var _);
 			if (animation == AnimSnoEnum._p1_omninpc_female_lr_tieredrift_nephalem_idle_01) {
 				IdleUrshi = actor;
@@ -254,18 +252,18 @@ internal partial class ActorCollector
 				actor.IsDisabled = true;
 			}
 			if (!actor.IsDisabled && !actor.IsOperated) {
-				Doors.Add(actor as IClickableActor);
+				Doors.Add((actor as IClickableActor)!);
 			}
 			return true;
 		}
 		if (actor is TownBanner) {
 			TownBanner? townBanner = actor as TownBanner;
-			TownBanners[townBanner.Index] = townBanner;
+			TownBanners[townBanner!.Index] = townBanner;
 			townBanner.Usable = CoreCollector.ACDCollector.ReadDoubleAttribute(SnoData.Attributes.Map.Attribute__Banner_Usable, 1048575u, 0.0) == 1.0;
 		}
 		if (actor is HeadStone) {
 			HeadStone? headStone = actor as HeadStone;
-			HeadStones.Add(headStone);
+			HeadStones.Add(headStone!);
 			return true;
 		}
 		if (actor.SnoActor.Kind == ActorKind.QuestActivate) {

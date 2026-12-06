@@ -1,5 +1,3 @@
-#nullable enable annotations
-#nullable disable warnings
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -197,7 +195,7 @@ internal sealed class ModuleStatTracker : Module
 		for (int row = 0; row < visibleTrackers.Count; row++) {
 			var tracker = visibleTrackers[row];
 			var cells = visibleCells[row];
-			var rowTitleFont = TitleFontOf(tracker.Title);
+			var rowTitleFont = TitleFontOf(tracker.Title!);
 			var titleLayout = rowTitleFont.GetTextLayout(tracker.Title);
 			rowTitleFont.DrawText(titleLayout, tableX - titleLayout.Metrics.Width - cellPadding, currentRowY + (rowHeight - titleLayout.Metrics.Height) / 2f);
 
@@ -205,7 +203,7 @@ internal sealed class ModuleStatTracker : Module
 			var rowFill = hovered ? hoverFill : row % 2 == 0 ? rowFillA : rowFillB;
 
 			currentColumnX = tableX;
-			string townTime = tracker.SnoArea != null ? "" : tracker.AlwaysRunning ? "-" : cells.TownTime;
+			string? townTime = tracker.SnoArea != null ? "" : tracker.AlwaysRunning ? "-" : cells.TownTime;
 			DrawCell(0, IsEmptyValue(townTime) ? dimFont : valueFont, townTime, rowHeight, Alignment.Right, 1, rowFill);
 			DrawCell(1, IsEmptyValue(cells.PlayTime) ? dimFont : rateFont, cells.PlayTime, rowHeight, Alignment.Right, 1, hovered ? hoverFill : timeFill);
 			for (int i = 0; i < columns.Length; i++) {
@@ -218,7 +216,7 @@ internal sealed class ModuleStatTracker : Module
 		}
 	}
 
-	private static bool IsEmptyValue(string text)
+	private static bool IsEmptyValue(string? text)
 	{
 		if (string.IsNullOrEmpty(text) || text == "-" || text == "0m 00s") return true;
 
@@ -321,7 +319,7 @@ internal sealed class ModuleStatTracker : Module
 		}
 
 		foreach (var tracker in visibleTrackers) {
-			var font = TitleFontOf(tracker.Title);
+			var font = TitleFontOf(tracker.Title!);
 			titleColumnWidth = Math.Max(titleColumnWidth, Measure(font, tracker.Title) + cellPadding * 2);
 		}
 	}
@@ -385,7 +383,7 @@ internal sealed class ModuleStatTracker : Module
 
 			AddTracker(run.RunStatTracker);
 			foreach (var area in run.VisitedAreas) {
-				if (area.SnoArea.IsTown) continue;
+				if (area.SnoArea!.IsTown) continue;
 
 				area.AreaStats.Title = area.AreaNameLocalized;
 				area.AreaStats.SnoArea = area.SnoArea;
@@ -462,8 +460,8 @@ internal sealed class ModuleStatTracker : Module
 
 	private sealed class RowCells(int columnCount)
 	{
-		public readonly string[] Totals = new string[columnCount];
-		public readonly string[] Rates = new string[columnCount];
+		public readonly string?[] Totals = new string?[columnCount];
+		public readonly string?[] Rates = new string?[columnCount];
 		public string? TownTime = "";
 		public string? PlayTime = "";
 		public int Generation;

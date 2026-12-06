@@ -1,5 +1,3 @@
-#nullable enable annotations
-#nullable disable warnings
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -29,9 +27,9 @@ internal class Overlay
 
 	private Matrix3x2 matrix3x2_0;
 
-	public ID3D11Device device;
+	public ID3D11Device device = null!;
 
-	public IDXGISwapChain swapChain;
+	public IDXGISwapChain swapChain = null!;
 
 	public IDXGISurface? surface;
 
@@ -45,7 +43,7 @@ internal class Overlay
 
 	private int lastPaintGate = -1;
 
-	public static Overlay Instance { get; private set; }
+	public static Overlay Instance { get; private set; } = null!;
 
 	internal readonly PerSecCounter RenderCounter = new();
 
@@ -79,65 +77,65 @@ internal class Overlay
 
 	public float MinimapOffsetY;
 
-	public EventHandler PaintTop_BeforeClip;
+	public EventHandler? PaintTop_BeforeClip;
 
-	public EventHandler PaintTop_AfterClip;
+	public EventHandler? PaintTop_AfterClip;
 
-	public EventHandler PaintTop_Inventory;
+	public EventHandler? PaintTop_Inventory;
 
-	public EventHandler PaintWorld_Ground;
+	public EventHandler? PaintWorld_Ground;
 
-	public EventHandler PaintWorld_Map;
+	public EventHandler? PaintWorld_Map;
 
-	public EventHandler BeforeRender;
+	public EventHandler? BeforeRender;
 
-	public RenderFont font1;
+	public RenderFont font1 = null!;
 
-	public RenderFont font2;
+	public RenderFont font2 = null!;
 
-	public RenderFont renderFont;
+	public RenderFont renderFont = null!;
 
-	public RenderFont renderFont3;
+	public RenderFont renderFont3 = null!;
 
-	public RenderFont renderFont4;
+	public RenderFont renderFont4 = null!;
 
-	public RenderFont renderFont5;
+	public RenderFont renderFont5 = null!;
 
-	public RenderFont renderFont6;
+	public RenderFont renderFont6 = null!;
 
-	public RenderFont renderFont7;
+	public RenderFont renderFont7 = null!;
 
-	public RenderFont font4;
+	public RenderFont font4 = null!;
 
-	public RenderFont font3;
+	public RenderFont font3 = null!;
 
-	public RenderFont renderFont10;
+	public RenderFont renderFont10 = null!;
 
-	public RenderFont renderFont11;
+	public RenderFont renderFont11 = null!;
 
-	public RenderFont StatusMessage;
+	public RenderFont StatusMessage = null!;
 
-	public RenderFont renderFont13;
+	public RenderFont renderFont13 = null!;
 
-	public RenderFont renderFont14;
+	public RenderFont renderFont14 = null!;
 
-	public RenderFont renderFont15;
+	public RenderFont renderFont15 = null!;
 
 
 	public readonly List<UiElement> clipElements = [];
 
 	public SceneMapRenderer mapRenderer = new();
 
-	internal ModulePlayerInfo playerInfoModule;
+	internal ModulePlayerInfo playerInfoModule = null!;
 
-	internal ModulePortraitPlayerStats portraitPlayerStatsModule;
+	internal ModulePortraitPlayerStats portraitPlayerStatsModule = null!;
 
-	internal ModulePortraits portraitsModule;
+	internal ModulePortraits portraitsModule = null!;
 
-	public ModuleStatTracker ModuleStatTracker;
+	public ModuleStatTracker? ModuleStatTracker;
 
-	internal ModuleCursorHint cursorHintModule;
-	internal ModuleLobbyHeroes lobbyHeroesModule;
+	internal ModuleCursorHint cursorHintModule = null!;
+	internal ModuleLobbyHeroes lobbyHeroesModule = null!;
 
 	public Dictionary<string, string> class112_0 = new Dictionary<string, string>();
 
@@ -164,7 +162,7 @@ internal class Overlay
 
 	public void DrawRotatedMap()
 	{
-		Matrix3x2 transform = renderTarget.Transform;
+		Matrix3x2 transform = renderTarget!.Transform;
 		Matrix3x2 matrix3x = Matrix3x2.CreateRotation(-(float)Math.PI / 4f);
 		Matrix3x2 matrix3x2 = Matrix3x2.CreateTranslation(mapCenterX, mapCenterY);
 		matrix3x2_0 = transform * matrix3x * matrix3x2;
@@ -245,13 +243,13 @@ internal class Overlay
 
 	private void PushClip(float x, float y, float width, float height)
 	{
-		renderTarget.PushAxisAlignedClip(new RawRectF(x, y, x + width, y + height), AntialiasMode.PerPrimitive);
+		renderTarget!.PushAxisAlignedClip(new RawRectF(x, y, x + width, y + height), AntialiasMode.PerPrimitive);
 	}
 
 	public void BeginClip(float opacity = 1f)
 	{
 		var size = GameWindowManager.Window.Size;
-		var layer = renderTarget.CreateLayer(new Size(size.Width, size.Height));
+		var layer = renderTarget!.CreateLayer(new Size(size.Width, size.Height));
 		var layerParameters = new LayerParameters {
 			ContentBounds = new RawRectF(0f, 0f, size.Width, size.Height),
 			Opacity = opacity
@@ -262,8 +260,8 @@ internal class Overlay
 
 	public void EndClip()
 	{
-		renderTarget.PopLayer();
-		clipLayer.Dispose();
+		renderTarget!.PopLayer();
+		clipLayer!.Dispose();
 		clipLayer = null;
 	}
 
@@ -294,21 +292,21 @@ internal class Overlay
 				height = CoreCollector.UiElements.InGameBottomHudUiElement.rectangle.Top;
 			}
 			PushClip(uiElement.rectangle.Left, uiElement.rectangle.Top, uiElement.rectangle.Width, height);
-			renderTarget.Clear(Transparent);
+			renderTarget!.Clear(Transparent);
 			renderTarget.PopAxisAlignedClip();
 		}
 	}
 
 	public ID2D1Bitmap ToDirect2DBitmap(System.Drawing.Bitmap? bitmap)
 	{
-		BitmapData bitmapData = bitmap.LockBits(new System.Drawing.Rectangle(0, 0, bitmap.Width, bitmap.Height), ImageLockMode.ReadOnly, System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
+		BitmapData bitmapData = bitmap!.LockBits(new System.Drawing.Rectangle(0, 0, bitmap.Width, bitmap.Height), ImageLockMode.ReadOnly, System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
 		var bitmapProperties = new BitmapProperties(new Vortice.DCommon.PixelFormat(Format.B8G8R8A8_UNorm, Vortice.DCommon.AlphaMode.Premultiplied));
-		var result = renderTarget.CreateBitmap(new SizeI(bitmap.Width, bitmap.Height), bitmapData.Scan0, (uint)bitmapData.Stride, bitmapProperties);
+		var result = renderTarget!.CreateBitmap(new SizeI(bitmap.Width, bitmap.Height), bitmapData.Scan0, (uint)bitmapData.Stride, bitmapProperties);
 		bitmap.UnlockBits(bitmapData);
 		return result;
 	}
 
-	public void DisposeRenders(params IDisposable[]? barBackground)
+	public void DisposeRenders(params IDisposable?[] barBackground)
 	{
 		for (int i = 0; i < barBackground.Length; i++) {
 			barBackground[i]?.Dispose();
@@ -384,8 +382,10 @@ internal class Overlay
 			BufferUsage = Usage.RenderTargetOutput,
 			Flags = SwapChainFlags.None
 		};
-		D3D11.D3D11CreateDeviceAndSwapChain(null, DriverType.Hardware, DeviceCreationFlags.BgraSupport, [featureLevel], swapChainDescription, out swapChain, out device, out _, out var immediateContext).CheckError();
-		immediateContext.Dispose();
+		D3D11.D3D11CreateDeviceAndSwapChain(null, DriverType.Hardware, DeviceCreationFlags.BgraSupport, [featureLevel], swapChainDescription, out var newSwapChain, out var newDevice, out _, out var immediateContext).CheckError();
+		swapChain = newSwapChain!;
+		device = newDevice!;
+		immediateContext!.Dispose();
 	}
 
 	private void RegisterClipElements()
@@ -480,7 +480,7 @@ internal class Overlay
 		}
 
 		InitializeModulesFromConfig(settings);
-		if (keepStatTrackerVisibility) ModuleStatTracker.Show = statTrackerVisible;
+		if (keepStatTrackerVisibility) ModuleStatTracker!.Show = statTrackerVisible;
 	}
 
 	internal void InitializeModulesFromConfig(Settings settings)
@@ -538,7 +538,7 @@ internal class Overlay
 			mapHalfSize = mapSize / 2f;
 			RenderCounter.StartMeasure();
 			long phaseMark = Stopwatch.GetTimestamp();
-			renderTarget.BeginDraw();
+			renderTarget!.BeginDraw();
 			renderTarget.Clear(Transparent);
 			cursorHintModule.SetHint(null, null);
 			BeforeRender?.Invoke(this, EventArgs.Empty);
@@ -633,7 +633,7 @@ internal class Overlay
 		}
 
 		try {
-			renderTarget.EndDraw();
+			renderTarget!.EndDraw();
 		} catch (SharpGenException) {
 		}
 	}

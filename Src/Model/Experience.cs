@@ -1,5 +1,3 @@
-#nullable enable annotations
-#nullable disable warnings
 using System.IO;
 using RiftAssistant.GameFiles;
 
@@ -19,7 +17,7 @@ internal sealed class Experience
 		byte[] fileBytes = File.ReadAllBytes(GameDataCache.PathOf("experience_paragon.bin"));
 		int level = 0;
 		using DataReader dataReader = new DataReader(fileBytes);
-		while (dataReader.Stream.Position < dataReader.Stream.Length)
+		while (dataReader.Stream!.Position < dataReader.Stream.Length)
 		{
 			level++;
 			if (level >= ParagonExpLevel.Length)

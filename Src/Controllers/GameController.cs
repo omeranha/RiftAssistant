@@ -1,5 +1,3 @@
-#nullable enable annotations
-#nullable disable warnings
 using System.Linq;
 
 namespace RiftAssistant.Controllers;
@@ -96,7 +94,7 @@ public class GameController
 
 	public int InventorySpaceUsed => CoreCollector.ItemCollector.InventorySpaceUsed;
 
-	public double ExperiencePerHourToday => CoreCollector.CurrentHeroToday.GainedExperiencePerHourPlay;
+	public double ExperiencePerHourToday => CoreCollector.CurrentHeroToday!.GainedExperiencePerHourPlay;
 
 	public Monster? SelectedMonster1 => CoreCollector.ActorCollector.SelectedMonster1;
 

@@ -1,5 +1,3 @@
-#nullable enable annotations
-#nullable disable warnings
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -28,7 +26,7 @@ internal sealed class Areas
 	{
 		using (DataReader dataReader = new DataReader(File.ReadAllBytes(GameDataCache.PathOf("acts.bin"))))
 		{
-			while (dataReader.Stream.Position < dataReader.Stream.Length)
+			while (dataReader.Stream!.Position < dataReader.Stream.Length)
 			{
 				uint actSno = dataReader.ReadUInt32();
 				int actNumber = dataReader.ReadPackedInt32();
@@ -43,7 +41,7 @@ internal sealed class Areas
 				}
 			}
 		}
-		string[] lines = SnoResourceHelper.GetLevelAreas().Split('\n');
+		string[] lines = SnoResourceHelper.GetLevelAreas()!.Split('\n');
 		foreach (string line in lines)
 		{
 			if (line.StartsWith("//", ignoreCase: false, CultureInfo.InvariantCulture) || string.IsNullOrEmpty(line))
@@ -91,7 +89,7 @@ internal static class Custom
 			_id = id;
 		}
 
-		public override bool Equals(object obj) => obj is UnknownSnoArea other && _id == other._id;
+		public override bool Equals(object? obj) => obj is UnknownSnoArea other && _id == other._id;
 
 		public override int GetHashCode() => _id.GetHashCode();
 	}
@@ -158,7 +156,7 @@ internal class Map
 
 	private long bucketsAddress;
 
-	internal long[] Buckets;
+	internal long[]? Buckets;
 
 	private int mask;
 
@@ -166,7 +164,7 @@ internal class Map
 
 	private r_Map[] maps = new r_Map[1];
 
-	public readonly Allocator allocator;
+	public readonly Allocator? allocator;
 
 	public long Address { get; private set; }
 
@@ -338,7 +336,7 @@ internal sealed class Scenes
 	{
 		using (DataReader dataReader = new DataReader(File.ReadAllBytes(GameDataCache.PathOf("scene.bin"))))
 		{
-			while (dataReader.Stream.Position < dataReader.Stream.Length)
+			while (dataReader.Stream!.Position < dataReader.Stream.Length)
 			{
 				uint sceneSno = dataReader.ReadUInt32();
 				int navCellBinPosition = (int)dataReader.ReadPackedInt64();
@@ -352,7 +350,7 @@ internal sealed class Scenes
 				allScenes.Add(sceneSno, value);
 			}
 		}
-		string[] lines = SnoResourceHelper.GetSceneHints().Split('\n');
+		string[] lines = SnoResourceHelper.GetSceneHints()!.Split('\n');
 		for (int i = 0; i < lines.Length; i++)
 		{
 			string line = lines[i];
@@ -387,7 +385,7 @@ internal sealed class Worlds
 
 	internal Worlds()
 	{
-		string[] lines = SnoResourceHelper.GetWorlds().Split('\n');
+		string[] lines = SnoResourceHelper.GetWorlds()!.Split('\n');
 		int lineIndex = 0;
 		while (lineIndex < lines.Length)
 		{
@@ -405,8 +403,8 @@ internal sealed class Worlds
 			{
 				uint sno = uint.Parse(columns[i], CultureInfo.InvariantCulture);
 				SnoArea? snoArea = SnoData.Areas.GetSnoArea(sno);
-				snoWorld.SnoAreas.Add(snoArea);
-				(snoArea as SnoArea).SnoWorld = snoWorld;
+				snoWorld.SnoAreas.Add(snoArea!);
+				(snoArea as SnoArea)!.SnoWorld = snoWorld;
 			}
 			line = lines[lineIndex];
 			lineIndex++;
@@ -441,7 +439,7 @@ internal sealed class Worlds
 				{
 					uint candidateSceneSno = uint.Parse(columns[k], CultureInfo.InvariantCulture);
 					SnoScene? candidateScene = SnoData.Scenes.GetScene(candidateSceneSno);
-					snoWorldSceneInfoRandom.SnoScenes.Add(candidateScene);
+					snoWorldSceneInfoRandom.SnoScenes.Add(candidateScene!);
 				}
 			}
 		}

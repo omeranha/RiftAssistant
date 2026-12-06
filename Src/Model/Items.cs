@@ -1,5 +1,3 @@
-#nullable enable annotations
-#nullable disable warnings
 #define TRACE
 using System;
 using System.Collections.Generic;
@@ -57,7 +55,7 @@ internal sealed class Items
 	{
 		using (DataReader dataReader = new DataReader(File.ReadAllBytes(GameDataCache.PathOf("gamebalance_item_types.bin"))))
 		{
-			while (dataReader.Stream.Position < dataReader.Stream.Length)
+			while (dataReader.Stream!.Position < dataReader.Stream.Length)
 			{
 				uint typeId = dataReader.ReadUInt32();
 				string typeCode = dataReader.ReadString();
@@ -72,7 +70,7 @@ internal sealed class Items
 		}
 		using (DataReader affixReader = new DataReader(File.ReadAllBytes(GameDataCache.PathOf("gamebalance_item_affixes.bin"))))
 		{
-			while (affixReader.Stream.Position < affixReader.Stream.Length)
+			while (affixReader.Stream!.Position < affixReader.Stream.Length)
 			{
 				uint affixId = affixReader.ReadUInt32();
 				string code = string.Intern(affixReader.ReadString());
@@ -121,7 +119,7 @@ internal sealed class Items
 				snoItemAffix.Mods = mods;
 			}
 		}
-		string[] lines = SnoResourceHelper.GetItems().Split('\n');
+		string[] lines = SnoResourceHelper.GetItems()!.Split('\n');
 		int lineIndex = 0;
 		while (lineIndex < lines.Length)
 		{
@@ -239,7 +237,7 @@ internal sealed class Items
 				snoItem.Mods[k] = new SnoItemMod(attributeByCode, modModifier, modMin, modMax, null);
 			}
 		}
-		lines = SnoResourceHelper.GetKanaiItems().Split('\n');
+		lines = SnoResourceHelper.GetKanaiItems()!.Split('\n');
 		lineIndex = 0;
 		while (lineIndex < lines.Length)
 		{
@@ -273,13 +271,13 @@ internal sealed class Items
 			}
 		}
 		using DataReader socketedEffectReader = new DataReader(File.ReadAllBytes(GameDataCache.PathOf("gamebalance_item_socketed_effects.bin")));
-		while (socketedEffectReader.Stream.Position < socketedEffectReader.Stream.Length)
+		while (socketedEffectReader.Stream!.Position < socketedEffectReader.Stream.Length)
 		{
 			uint socketedItemSno = socketedEffectReader.ReadUInt32();
 			uint itemTypeSno = socketedEffectReader.ReadUInt32();
 			int effectModCount = socketedEffectReader.ReadPackedInt32();
 			SnoItem? bySno = GetBySno(socketedItemSno);
-			if (bySno.SocketedEffects == null)
+			if (bySno!.SocketedEffects == null)
 			{
 				bySno.SocketedEffects = new List<SnoSocketedEffect>();
 			}

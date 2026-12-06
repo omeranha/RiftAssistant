@@ -1,5 +1,3 @@
-#nullable enable annotations
-#nullable disable warnings
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -36,7 +34,7 @@ internal sealed class Actors
 
 	internal Actors()
 	{
-		string[] lines = SnoResourceHelper.GetActors().Split('\n');
+		string[] lines = SnoResourceHelper.GetActors()!.Split('\n');
 		foreach (string line in lines)
 		{
 			if (!line.StartsWith("//", ignoreCase: false, CultureInfo.InvariantCulture) && !string.IsNullOrEmpty(line))
@@ -54,7 +52,7 @@ internal sealed class Actors
 		}
 		using (DataReader dataReader = new(File.ReadAllBytes(GameDataCache.PathOf("gamebalance_actor_inventory_index.bin"))))
 		{
-			while (dataReader.Stream.Position < dataReader.Stream.Length)
+			while (dataReader.Stream!.Position < dataReader.Stream.Length)
 			{
 				ActorSnoEnum sno = (ActorSnoEnum)dataReader.ReadUInt32();
 				SnoActor? actor = GetActor(sno);

@@ -1,5 +1,3 @@
-#nullable enable annotations
-#nullable disable warnings
 using System.Globalization;
 
 namespace RiftAssistant.Model;
@@ -18,7 +16,7 @@ public class ItemStat
 
 	public int? IntegerValue { get; set; } = null;
 
-	public string StringValue { get; set; }
+	public string? StringValue { get; set; }
 
 	public ItemStat(AcdAttribute attribute, uint modifier, double doubleValue)
 	{
@@ -42,7 +40,7 @@ public class ItemStat
 	public ItemStat(string code, double doubleValue)
 	{
 		Processor = SnoData.Attributes.GetAttributeProcessor(code);
-		Id = Processor.Code;
+		Id = Processor!.Code;
 		Attribute = Processor.Attribute;
 		Modifier = Processor.Modifier;
 		DoubleValue = doubleValue;
@@ -51,7 +49,7 @@ public class ItemStat
 	public ItemStat(string code, double level, int integerValue)
 	{
 		Processor = SnoData.Attributes.GetAttributeProcessor(code);
-		Id = Processor.Code;
+		Id = Processor!.Code;
 		Attribute = Processor.Attribute;
 		Modifier = Processor.Modifier;
 		DoubleValue = level;
@@ -61,7 +59,7 @@ public class ItemStat
 	public ItemStat(string code, string nameLocalized)
 	{
 		Processor = SnoData.Attributes.GetAttributeProcessor(code);
-		Id = Processor.Code;
+		Id = Processor!.Code;
 		Attribute = Processor.Attribute;
 		Modifier = Processor.Modifier;
 		DoubleValue = 0.0;
@@ -72,7 +70,7 @@ public class ItemStat
 	public ItemStat(AttributeProcessor processor, double doubleValue, int integerValue)
 	{
 		Processor = processor;
-		Id = Processor.Code;
+		Id = Processor!.Code;
 		Attribute = Processor.Attribute;
 		Modifier = Processor.Modifier;
 		DoubleValue = doubleValue;

@@ -1,5 +1,3 @@
-#nullable enable annotations
-#nullable disable warnings
 using System;
 using System.Numerics;
 using Vortice;
@@ -46,7 +44,7 @@ internal class RenderBrush : ITransparent, IDisposable, IBrush
 
 	internal RenderBrush(int alpha, int red, int green, int blue, float strokeWidth, DashStyle dashStyle = DashStyle.Solid, CapStyle startCap = CapStyle.Flat, CapStyle endCap = CapStyle.Flat)
 	{
-		brush = alpha > 0 ? new Lazy<ID2D1SolidColorBrush>(() => Overlay.Instance.renderTarget.CreateSolidColorBrush(new Color4(red / 255f, green / 255f, blue / 255f, alpha / 255f))) : null;
+		brush = alpha > 0 ? new Lazy<ID2D1SolidColorBrush>(() => Overlay.Instance.renderTarget!.CreateSolidColorBrush(new Color4(red / 255f, green / 255f, blue / 255f, alpha / 255f))) : null;
 		StrokeWidth = strokeWidth;
 		InitialStrokeWidth = strokeWidth;
 		DashStyle = dashStyle;
@@ -88,9 +86,9 @@ internal class RenderBrush : ITransparent, IDisposable, IBrush
 			var rect = new RawRectF(left, top, left + (float)Math.Round(w), top + (float)Math.Round(h));
 
 			if (realStrokeWidth > 0f) {
-				Overlay.Instance.renderTarget.DrawRectangle(rect, brush.Value, realStrokeWidth, strokeStyle);
+				Overlay.Instance.renderTarget!.DrawRectangle(rect, brush.Value, realStrokeWidth, strokeStyle);
 			} else {
-				Overlay.Instance.renderTarget.FillRectangle(rect, brush.Value);
+				Overlay.Instance.renderTarget!.FillRectangle(rect, brush.Value);
 			}
 		}
 	}
@@ -100,9 +98,9 @@ internal class RenderBrush : ITransparent, IDisposable, IBrush
 		if (brush != null) {
 			float realStrokeWidth = ScaledStrokeWidth;
 			if (realStrokeWidth > 0f) {
-				Overlay.Instance.renderTarget.DrawRectangle(rectangle, brush.Value, realStrokeWidth, strokeStyle);
+				Overlay.Instance.renderTarget!.DrawRectangle(rectangle, brush.Value, realStrokeWidth, strokeStyle);
 			} else {
-				Overlay.Instance.renderTarget.FillRectangle(rectangle, brush.Value);
+				Overlay.Instance.renderTarget!.FillRectangle(rectangle, brush.Value);
 			}
 		}
 	}
@@ -111,7 +109,7 @@ internal class RenderBrush : ITransparent, IDisposable, IBrush
 	{
 		if (brush != null) {
 			float realStrokeWidth = ScaledStrokeWidth;
-			Overlay.Instance.renderTarget.DrawLine(new Vector2(x1, y1), new Vector2(x2, y2), brush.Value, realStrokeWidth + strokeWidthCorrection, strokeStyle);
+			Overlay.Instance.renderTarget!.DrawLine(new Vector2(x1, y1), new Vector2(x2, y2), brush.Value, realStrokeWidth + strokeWidthCorrection, strokeStyle);
 		}
 	}
 
@@ -119,7 +117,7 @@ internal class RenderBrush : ITransparent, IDisposable, IBrush
 	{
 		if (brush != null) {
 			float realStrokeWidth = ScaledStrokeWidth;
-			Overlay.Instance.renderTarget.DrawLine(new Vector2((float)Math.Round(x1) + 0.5f, (float)Math.Round(y1) + 0.5f), new Vector2((float)Math.Round(x2) + 0.5f, (float)Math.Round(y2) + 0.5f), brush.Value, realStrokeWidth + strokeWidthCorrection, strokeStyle);
+			Overlay.Instance.renderTarget!.DrawLine(new Vector2((float)Math.Round(x1) + 0.5f, (float)Math.Round(y1) + 0.5f), new Vector2((float)Math.Round(x2) + 0.5f, (float)Math.Round(y2) + 0.5f), brush.Value, realStrokeWidth + strokeWidthCorrection, strokeStyle);
 		}
 	}
 
@@ -129,7 +127,7 @@ internal class RenderBrush : ITransparent, IDisposable, IBrush
 			GameWindowManager.Window.WorldToScreenCoordinate(x1, y1, z1, out var screenX, out var screenY);
 			GameWindowManager.Window.WorldToScreenCoordinate(x2, y2, z2, out var screenX2, out var screenY2);
 			float realStrokeWidth = ScaledStrokeWidth;
-			Overlay.Instance.renderTarget.DrawLine(new Vector2(screenX, screenY), new Vector2(screenX2, screenY2), brush.Value, realStrokeWidth + strokeWidthCorrection, strokeStyle);
+			Overlay.Instance.renderTarget!.DrawLine(new Vector2(screenX, screenY), new Vector2(screenX2, screenY2), brush.Value, realStrokeWidth + strokeWidthCorrection, strokeStyle);
 		}
 	}
 
@@ -146,9 +144,9 @@ internal class RenderBrush : ITransparent, IDisposable, IBrush
 			var ellipse = new Ellipse(center, r1, r2);
 
 			if (realStrokeWidth > 0f) {
-				Overlay.Instance.renderTarget.DrawEllipse(ellipse, brush.Value, realStrokeWidth + strokeWidthCorrection, strokeStyle);
+				Overlay.Instance.renderTarget!.DrawEllipse(ellipse, brush.Value, realStrokeWidth + strokeWidthCorrection, strokeStyle);
 			} else {
-				Overlay.Instance.renderTarget.FillEllipse(ellipse, brush.Value);
+				Overlay.Instance.renderTarget!.FillEllipse(ellipse, brush.Value);
 			}
 		}
 	}
@@ -158,9 +156,9 @@ internal class RenderBrush : ITransparent, IDisposable, IBrush
 		if (brush != null) {
 			float realStrokeWidth = ScaledStrokeWidth;
 			if (realStrokeWidth > 0f) {
-				Overlay.Instance.renderTarget.DrawGeometry(geometry.Native, brush.Value, realStrokeWidth, strokeStyle);
+				Overlay.Instance.renderTarget!.DrawGeometry(geometry.Native, brush.Value, realStrokeWidth, strokeStyle);
 			} else {
-				Overlay.Instance.renderTarget.FillGeometry(geometry.Native, brush.Value);
+				Overlay.Instance.renderTarget!.FillGeometry(geometry.Native, brush.Value);
 			}
 		}
 	}

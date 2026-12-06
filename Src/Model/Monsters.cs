@@ -1,5 +1,3 @@
-#nullable enable annotations
-#nullable disable warnings
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -43,7 +41,7 @@ internal sealed class Monsters
 		HashSet<uint> hashSet = new HashSet<uint> { 484610u, 484627u, 484628u, 484629u, 484630u, 484631u, 484632u };
 		using (DataReader dataReader = new DataReader(fileBytes))
 		{
-			while (dataReader.Stream.Position < dataReader.Stream.Length)
+			while (dataReader.Stream!.Position < dataReader.Stream.Length)
 			{
 				uint affixId = dataReader.ReadUInt32();
 				string code = dataReader.ReadString();
@@ -55,7 +53,7 @@ internal sealed class Monsters
 				}
 			}
 		}
-		string[] lines = SnoResourceHelper.GetMonsters().Split('\n');
+		string[] lines = SnoResourceHelper.GetMonsters()!.Split('\n');
 		foreach (string line in lines)
 		{
 			if (!line.StartsWith("//", ignoreCase: false, CultureInfo.InvariantCulture) && !string.IsNullOrEmpty(line))

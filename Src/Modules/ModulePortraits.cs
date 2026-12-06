@@ -1,5 +1,3 @@
-#nullable enable annotations
-#nullable disable warnings
 namespace RiftAssistant.Modules;
 
 internal class ModulePortraits : Module
@@ -34,12 +32,12 @@ internal class ModulePortraits : Module
 	private void DrawPortrait(float x, float y, Texture? texture, Texture? texture1, Texture? texture2)
 	{
 		float portraitHeight = (float)GameWindowManager.Window.Size.Height * 0.143f;
-		float portraitWidth = texture.Width / texture.Height * portraitHeight;
+		float portraitWidth = texture!.Width / texture.Height * portraitHeight;
 		float texture2Height = portraitHeight * 0.75f;
-		float texture2Width = texture2.Width / texture2.Height * texture2Height;
+		float texture2Width = texture2!.Width / texture2.Height * texture2Height;
 		texture2.Draw(x + (portraitWidth - texture2Width) * 0.5f, y + (portraitHeight - texture2Height) * 0.9f, texture2Width, texture2Height);
 		float texture1Height = portraitHeight * 0.3f;
-		float texture1Width = texture1.Width / texture1.Height * texture1Height;
+		float texture1Width = texture1!.Width / texture1.Height * texture1Height;
 		texture1.Draw(x + (portraitWidth - texture1Width) * 0.52f, y + (portraitHeight - texture1Height) * 0.49f, texture1Width, texture1Height);
 		texture.Draw(x, y, portraitWidth, portraitHeight);
 	}

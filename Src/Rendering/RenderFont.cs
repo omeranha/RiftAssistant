@@ -1,5 +1,3 @@
-#nullable enable annotations
-#nullable disable warnings
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -20,9 +18,9 @@ public class RenderFont : ITransparent, IFont, IDisposable
 	}
 
 	private readonly Lazy<ID2D1SolidColorBrush> brush;
-	private Lazy<ID2D1SolidColorBrush> shadowBrush;
+	private Lazy<ID2D1SolidColorBrush>? shadowBrush;
 
-	internal IDWriteTextFormat TextFormat { get; private set; }
+	internal IDWriteTextFormat TextFormat { get; private set; } = null!;
 
 	public float baseFontSize;
 
@@ -89,9 +87,9 @@ public class RenderFont : ITransparent, IFont, IDisposable
 		RecreateTextFormat(fontFamily, isBold ? FontWeight.Bold : FontWeight.Normal, isItalic ? Vortice.DirectWrite.FontStyle.Italic : Vortice.DirectWrite.FontStyle.Normal, scaledSize, wordWrap ? WordWrapping.Wrap : WordWrapping.NoWrap);
 
 		var dxColor = new Color4(red / 255f, green / 255f, blue / 255f, alpha / 255f);
-		brush = new Lazy<ID2D1SolidColorBrush>(() => Overlay.Instance.renderTarget.CreateSolidColorBrush(dxColor));
+		brush = new Lazy<ID2D1SolidColorBrush>(() => Overlay.Instance.renderTarget!.CreateSolidColorBrush(dxColor));
 		if (enableShadow) {
-			shadowBrush = new Lazy<ID2D1SolidColorBrush>(() => Overlay.Instance.renderTarget.CreateSolidColorBrush(new Color4(0f, 0f, 0f, 32f / 51f)));
+			shadowBrush = new Lazy<ID2D1SolidColorBrush>(() => Overlay.Instance.renderTarget!.CreateSolidColorBrush(new Color4(0f, 0f, 0f, 32f / 51f)));
 		}
 	}
 
@@ -109,7 +107,7 @@ public class RenderFont : ITransparent, IFont, IDisposable
 
 	public void SetShadowBrush(int alpha, int red, int green, int blue, bool heavy = false)
 	{
-		shadowBrush = new Lazy<ID2D1SolidColorBrush>(() => Overlay.Instance.renderTarget.CreateSolidColorBrush(new Color4(red / 255f, green / 255f, blue / 255f, alpha / 255f)));
+		shadowBrush = new Lazy<ID2D1SolidColorBrush>(() => Overlay.Instance.renderTarget!.CreateSolidColorBrush(new Color4(red / 255f, green / 255f, blue / 255f, alpha / 255f)));
 		HeavyShadow = heavy;
 	}
 
@@ -119,7 +117,7 @@ public class RenderFont : ITransparent, IFont, IDisposable
 		return Math.Max(num, 6f);
 	}
 
-	private IDWriteTextFormat? GetTextFormat()
+	private IDWriteTextFormat GetTextFormat()
 	{
 		float scaledSize = GetScaledFontSize();
 		if (TextFormat == null || TextFormat.FontSize != scaledSize) {
@@ -130,7 +128,7 @@ public class RenderFont : ITransparent, IFont, IDisposable
 
 			RecreateTextFormat(familyName, weight, style, scaledSize, wrapping);
 		}
-		return TextFormat;
+		return TextFormat!;
 	}
 
 	private void RecreateTextFormat(string familyName, FontWeight weight, Vortice.DirectWrite.FontStyle style, float fontSize, WordWrapping wrapping)
@@ -212,34 +210,34 @@ public class RenderFont : ITransparent, IFont, IDisposable
 			TextLayout textLayout = GetTextLayout(text);
 			if (shadowBrush != null) {
 				if (HeavyShadow) {
-					Overlay.Instance.renderTarget.DrawTextLayout(new Vector2(x - 1f, y), textLayout.Native, shadowBrush.Value);
-					Overlay.Instance.renderTarget.DrawTextLayout(new Vector2(x + 1f, y), textLayout.Native, shadowBrush.Value);
-					Overlay.Instance.renderTarget.DrawTextLayout(new Vector2(x, y - 1f), textLayout.Native, shadowBrush.Value);
-					Overlay.Instance.renderTarget.DrawTextLayout(new Vector2(x, y + 1f), textLayout.Native, shadowBrush.Value);
-					Overlay.Instance.renderTarget.DrawTextLayout(new Vector2(x - 1f, y - 1f), textLayout.Native, shadowBrush.Value);
-					Overlay.Instance.renderTarget.DrawTextLayout(new Vector2(x + 1f, y - 1f), textLayout.Native, shadowBrush.Value);
-					Overlay.Instance.renderTarget.DrawTextLayout(new Vector2(x - 1f, y + 1f), textLayout.Native, shadowBrush.Value);
+					Overlay.Instance.renderTarget!.DrawTextLayout(new Vector2(x - 1f, y), textLayout.Native, shadowBrush.Value);
+					Overlay.Instance.renderTarget!.DrawTextLayout(new Vector2(x + 1f, y), textLayout.Native, shadowBrush.Value);
+					Overlay.Instance.renderTarget!.DrawTextLayout(new Vector2(x, y - 1f), textLayout.Native, shadowBrush.Value);
+					Overlay.Instance.renderTarget!.DrawTextLayout(new Vector2(x, y + 1f), textLayout.Native, shadowBrush.Value);
+					Overlay.Instance.renderTarget!.DrawTextLayout(new Vector2(x - 1f, y - 1f), textLayout.Native, shadowBrush.Value);
+					Overlay.Instance.renderTarget!.DrawTextLayout(new Vector2(x + 1f, y - 1f), textLayout.Native, shadowBrush.Value);
+					Overlay.Instance.renderTarget!.DrawTextLayout(new Vector2(x - 1f, y + 1f), textLayout.Native, shadowBrush.Value);
 				}
-				Overlay.Instance.renderTarget.DrawTextLayout(new Vector2(x + 1f, y + 1f), textLayout.Native, shadowBrush.Value);
+				Overlay.Instance.renderTarget!.DrawTextLayout(new Vector2(x + 1f, y + 1f), textLayout.Native, shadowBrush.Value);
 			}
-			Overlay.Instance.renderTarget.DrawTextLayout(new Vector2(x, y), textLayout.Native, brush.Value);
+			Overlay.Instance.renderTarget!.DrawTextLayout(new Vector2(x, y), textLayout.Native, brush.Value);
 			return;
 		}
 
 		var textFormat = GetTextFormat();
 		if (shadowBrush != null) {
 			if (HeavyShadow) {
-				Overlay.Instance.renderTarget.DrawText(text, textFormat, new Rect(x - 1f, y, 2000f, 50f), shadowBrush.Value);
-				Overlay.Instance.renderTarget.DrawText(text, textFormat, new Rect(x + 1f, y, 2000f, 50f), shadowBrush.Value);
-				Overlay.Instance.renderTarget.DrawText(text, textFormat, new Rect(x, y - 1f, 2000f, 50f), shadowBrush.Value);
-				Overlay.Instance.renderTarget.DrawText(text, textFormat, new Rect(x, y + 1f, 2000f, 50f), shadowBrush.Value);
-				Overlay.Instance.renderTarget.DrawText(text, textFormat, new Rect(x - 1f, y - 1f, 2000f, 50f), shadowBrush.Value);
-				Overlay.Instance.renderTarget.DrawText(text, textFormat, new Rect(x + 1f, y - 1f, 2000f, 50f), shadowBrush.Value);
-				Overlay.Instance.renderTarget.DrawText(text, textFormat, new Rect(x - 1f, y + 1f, 2000f, 50f), shadowBrush.Value);
+				Overlay.Instance.renderTarget!.DrawText(text, textFormat, new Rect(x - 1f, y, 2000f, 50f), shadowBrush.Value);
+				Overlay.Instance.renderTarget!.DrawText(text, textFormat, new Rect(x + 1f, y, 2000f, 50f), shadowBrush.Value);
+				Overlay.Instance.renderTarget!.DrawText(text, textFormat, new Rect(x, y - 1f, 2000f, 50f), shadowBrush.Value);
+				Overlay.Instance.renderTarget!.DrawText(text, textFormat, new Rect(x, y + 1f, 2000f, 50f), shadowBrush.Value);
+				Overlay.Instance.renderTarget!.DrawText(text, textFormat, new Rect(x - 1f, y - 1f, 2000f, 50f), shadowBrush.Value);
+				Overlay.Instance.renderTarget!.DrawText(text, textFormat, new Rect(x + 1f, y - 1f, 2000f, 50f), shadowBrush.Value);
+				Overlay.Instance.renderTarget!.DrawText(text, textFormat, new Rect(x - 1f, y + 1f, 2000f, 50f), shadowBrush.Value);
 			}
-			Overlay.Instance.renderTarget.DrawText(text, textFormat, new Rect(x + 1f, y + 1f, 2000f, 50f), shadowBrush.Value);
+			Overlay.Instance.renderTarget!.DrawText(text, textFormat, new Rect(x + 1f, y + 1f, 2000f, 50f), shadowBrush.Value);
 		}
-		Overlay.Instance.renderTarget.DrawText(text, textFormat, new Rect(x, y, 2000f, 50f), brush.Value);
+		Overlay.Instance.renderTarget!.DrawText(text, textFormat, new Rect(x, y, 2000f, 50f), brush.Value);
 	}
 
 	public void DrawText(TextLayout textLayout, ScreenCoordinate coordinate)
@@ -251,17 +249,17 @@ public class RenderFont : ITransparent, IFont, IDisposable
 	{
 		if (shadowBrush != null) {
 			if (HeavyShadow) {
-				Overlay.Instance.renderTarget.DrawTextLayout(new Vector2(x - 1f, y), textLayout.Native, shadowBrush.Value);
-				Overlay.Instance.renderTarget.DrawTextLayout(new Vector2(x + 1f, y), textLayout.Native, shadowBrush.Value);
-				Overlay.Instance.renderTarget.DrawTextLayout(new Vector2(x, y - 1f), textLayout.Native, shadowBrush.Value);
-				Overlay.Instance.renderTarget.DrawTextLayout(new Vector2(x, y + 1f), textLayout.Native, shadowBrush.Value);
-				Overlay.Instance.renderTarget.DrawTextLayout(new Vector2(x - 1f, y - 1f), textLayout.Native, shadowBrush.Value);
-				Overlay.Instance.renderTarget.DrawTextLayout(new Vector2(x + 1f, y - 1f), textLayout.Native, shadowBrush.Value);
-				Overlay.Instance.renderTarget.DrawTextLayout(new Vector2(x - 1f, y + 1f), textLayout.Native, shadowBrush.Value);
+				Overlay.Instance.renderTarget!.DrawTextLayout(new Vector2(x - 1f, y), textLayout.Native, shadowBrush.Value);
+				Overlay.Instance.renderTarget!.DrawTextLayout(new Vector2(x + 1f, y), textLayout.Native, shadowBrush.Value);
+				Overlay.Instance.renderTarget!.DrawTextLayout(new Vector2(x, y - 1f), textLayout.Native, shadowBrush.Value);
+				Overlay.Instance.renderTarget!.DrawTextLayout(new Vector2(x, y + 1f), textLayout.Native, shadowBrush.Value);
+				Overlay.Instance.renderTarget!.DrawTextLayout(new Vector2(x - 1f, y - 1f), textLayout.Native, shadowBrush.Value);
+				Overlay.Instance.renderTarget!.DrawTextLayout(new Vector2(x + 1f, y - 1f), textLayout.Native, shadowBrush.Value);
+				Overlay.Instance.renderTarget!.DrawTextLayout(new Vector2(x - 1f, y + 1f), textLayout.Native, shadowBrush.Value);
 			}
-			Overlay.Instance.renderTarget.DrawTextLayout(new Vector2(x + 1f, y + 1f), textLayout.Native, shadowBrush.Value);
+			Overlay.Instance.renderTarget!.DrawTextLayout(new Vector2(x + 1f, y + 1f), textLayout.Native, shadowBrush.Value);
 		}
-		Overlay.Instance.renderTarget.DrawTextLayout(new Vector2(x, y), textLayout.Native, brush.Value);
+		Overlay.Instance.renderTarget!.DrawTextLayout(new Vector2(x, y), textLayout.Native, brush.Value);
 	}
 
 	internal static void CleanupCache(bool forceClearAll)

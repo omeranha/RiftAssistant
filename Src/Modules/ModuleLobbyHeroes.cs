@@ -1,5 +1,3 @@
-#nullable enable annotations
-#nullable disable warnings
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -145,9 +143,9 @@ internal class ModuleLobbyHeroes : Module
 			TextLayout nameLayout = ((transparent == nameFont) ? nameLayouts[drawIndex] : transparent.GetTextLayout(nameTexts[drawIndex]));
 			int nameDrawY = nameY;
 			transparent.DrawText(nameLayout, nameX, nameDrawY);
-			string classCode = listedHero.ClassDefinition.Code.ToLowerInvariant();
+			string classCode = listedHero.ClassDefinition!.Code.ToLowerInvariant();
 			Texture? portraitTexture = TextureManager.GetTextureByName("Portrait_" + classCode.Substring(0, 1).ToUpperInvariant() + classCode.Substring(1) + (listedHero.IsMale ? "_Male" : "_Female"));
-			portraitTexture.Draw(rectangle);
+			portraitTexture!.Draw(rectangle);
 			TextLayout levelLayout = levelFont.GetTextLayout(listedHero.Level.ToString("D", CultureInfo.InvariantCulture));
 			levelFont.DrawText(levelLayout, rectangle.Left, rectangle.Top + (float)iconSize * 0.1f);
 			TextLayout paragonLayout = paragonLevelFont.GetTextLayout(listedHero.ParagonLevel.ToString("D", CultureInfo.InvariantCulture));
@@ -156,13 +154,13 @@ internal class ModuleLobbyHeroes : Module
 			{
 				RectangleF seasonIconRect = new RectangleF(rectangle.Left + (float)iconSize * 0.6f, rectangle.Bottom - (float)iconSize * 0.5f, (float)iconSize * 0.6f, (float)iconSize * 0.6f);
 				Texture? seasonIcon = TextureManager.GetTextureByName("BattleNet_SeasonIcon");
-				seasonIcon.Draw(seasonIconRect, 2f);
+				seasonIcon!.Draw(seasonIconRect, 2f);
 			}
 			if (listedHero.Hardcore)
 			{
 				RectangleF hardcoreIconRect = new RectangleF(rectangle.Left, rectangle.Bottom - (float)iconSize * 0.5f, (float)iconSize * 0.6f, (float)iconSize * 0.6f);
 				Texture? hardcoreIcon = TextureManager.GetTextureByName("BattleNet_HardcoreIcon");
-				hardcoreIcon.Draw(hardcoreIconRect, 2f);
+				hardcoreIcon!.Draw(hardcoreIconRect, 2f);
 			}
 			nameX += nameLayouts[drawIndex].Metrics.Width + nameSpacing;
 		}
@@ -171,8 +169,8 @@ internal class ModuleLobbyHeroes : Module
 		{
 			int playedHours = hoveredHero.PlayedSeconds / 60 / 60;
 			int playedMinutes = (hoveredHero.PlayedSeconds - playedHours * 60 * 60) / 60;
-			string lastPlayedText = SnoData.Strings.GetStringByCode(StringListSnoEnum._bnet_heroselect, "LastAct").Replace("{s1}", hoveredHero.LastPlayedDT.ToString("yyyy.MM.dd HH:mm", CultureInfo.InvariantCulture)) + "  |  " + SnoData.Strings.GetStringByCode(StringListSnoEnum._bnet_heroselect, "TimePlayed").Replace("{s1}", playedHours.ToString("D", CultureInfo.InvariantCulture) + " h, " + playedMinutes.ToString("D", CultureInfo.InvariantCulture) + " m");
-			string lastQuestText = ((hoveredHero.QuestStep != null) ? SnoData.Strings.GetStringByCode(StringListSnoEnum._bnet_tooltips, "QuestSelectorQuestLastPlayed").Replace("{s1}", hoveredHero.QuestStep.SnoQuest.NameLocalized + " / " + hoveredHero.QuestStep.BnetTitleLocalized) : "");
+			string lastPlayedText = SnoData.Strings.GetStringByCode(StringListSnoEnum._bnet_heroselect, "LastAct")!.Replace("{s1}", hoveredHero.LastPlayedDT.ToString("yyyy.MM.dd HH:mm", CultureInfo.InvariantCulture)) + "  |  " + SnoData.Strings.GetStringByCode(StringListSnoEnum._bnet_heroselect, "TimePlayed")!.Replace("{s1}", playedHours.ToString("D", CultureInfo.InvariantCulture) + " h, " + playedMinutes.ToString("D", CultureInfo.InvariantCulture) + " m");
+			string lastQuestText = ((hoveredHero.QuestStep != null) ? SnoData.Strings.GetStringByCode(StringListSnoEnum._bnet_tooltips, "QuestSelectorQuestLastPlayed")!.Replace("{s1}", hoveredHero.QuestStep.SnoQuest.NameLocalized + " / " + hoveredHero.QuestStep.BnetTitleLocalized) : "");
 			TextLayout lastPlayedLayout = detailFont.GetTextLayout(lastPlayedText);
 			TextLayout lastQuestLayout = detailFont.GetTextLayout(lastQuestText);
 			float textX = ((float)GameWindowManager.Window.Size.Width - lastPlayedLayout.Metrics.Width - padding * 2f) / 2f;

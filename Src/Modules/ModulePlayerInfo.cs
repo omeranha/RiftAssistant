@@ -1,5 +1,3 @@
-#nullable enable annotations
-#nullable disable warnings
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -90,7 +88,7 @@ internal class ModulePlayerInfo : Module
 				float arcRadius = localPlayer.RadiusScaled * radiusScale + 2.3f;
 				int arcSweepDegrees = 20;
 				float arcRotation = (float)(-77 + i * 30) / 360f;
-				if (playerSkill.SnoPower.NormalIconTextureId == 0) {
+				if (playerSkill.SnoPower!.NormalIconTextureId == 0) {
 					continue;
 				}
 				Texture? texture = TextureManager.GetTextureById(playerSkill.SnoPower.NormalIconTextureId);

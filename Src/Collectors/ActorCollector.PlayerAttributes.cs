@@ -1,5 +1,3 @@
-#nullable enable annotations
-#nullable disable warnings
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -1150,7 +1148,7 @@ internal partial class ActorCollector
 			} else {
 				long paragonExpAtLevelStart = SnoData.Experience.ParagonTableTotal[player.CurrentLevelParagon];
 				long paragonExpForLevel = SnoData.Experience.ParagonExpLevel[player.CurrentLevelParagon + 1];
-				long paragonExpToNextLevel = (paragonExpNextHigh << 32) + paragonExpNextLow.Value;
+				long paragonExpToNextLevel = (paragonExpNextHigh << 32) + paragonExpNextLow!.Value;
 				long paragonExpInLevel = paragonExpForLevel - paragonExpToNextLevel;
 				long paragonTotalExp = paragonExpAtLevelStart + paragonExpInLevel;
 				if (paragonExpInLevel >= 0 && paragonExpForLevel >= 0) {

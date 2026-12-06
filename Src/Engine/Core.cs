@@ -1,5 +1,3 @@
-#nullable enable annotations
-#nullable disable warnings
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -19,17 +17,17 @@ public static class Core
 
 	public static Settings Settings => SettingsManager.Current;
 
-	public static IReadOnlyList<Hotkey> HotkeyList { get; private set; }
+	public static IReadOnlyList<Hotkey> HotkeyList { get; private set; } = null!;
 
-	public static Controller Controller { get; private set; }
+	public static Controller Controller { get; private set; } = null!;
 
-	public static SettingsMenu SettingsMenu { get; set; }
+	public static SettingsMenu SettingsMenu { get; set; } = null!;
 
-	internal static SettingsButton SettingsButton { get; private set; }
+	internal static SettingsButton SettingsButton { get; private set; } = null!;
 
 	internal static PluginListMenu PluginListMenu => SettingsMenu.PluginList;
 
-	internal static PluginHandler PluginHandler { get; private set; }
+	internal static PluginHandler PluginHandler { get; private set; } = null!;
 
 	private static readonly CancellationTokenSource shutdown = new();
 
@@ -51,7 +49,7 @@ public static class Core
 
 		CoreCollector.OnNewArea += (_, _) => {
 			Overlay.Instance.mapRenderer.ResetRenderer();
-			Overlay.Instance.ModuleStatTracker.Show = false;
+			Overlay.Instance.ModuleStatTracker!.Show = false;
 		};
 
 		CoreCollector.GameStateReset += (_, _) => {
@@ -105,21 +103,21 @@ public static class Core
 		Overlay.Instance.ApplySettings(Settings);
 	}
 
-	private static void ProcessLoot(object sender, LootGenerated e)
+	private static void ProcessLoot(object? sender, LootGenerated e)
 	{
 		if (e.item.SnoItem.Kind == ItemKind.goldcoin) {
 			uint amount = e.item.Amount;
 			string goldKey = e.item.FloorCoordinate.ToStringCompactPrecise() + "/" + amount.ToString("D", CultureInfo.InvariantCulture);
-			if (!CoreCollector.RunTracker.TrackedStrings.Contains(goldKey)) {
+			if (!CoreCollector.RunTracker!.TrackedStrings.Contains(goldKey)) {
 				foreach (StatTracker tracker in CoreCollector.Trackers) {
 					tracker.DropGold += amount;
 				}
 
-				CoreCollector.RunTracker.TrackedStrings.Add(goldKey);
+				CoreCollector.RunTracker!.TrackedStrings.Add(goldKey);
 			}
 		}
 
-		if ((e.item.SnoItem.Kind != ItemKind.loot && e.item.SnoItem.Kind != ItemKind.uberstuff && e.item.SnoItem.Kind != ItemKind.gem && e.item.SnoItem.Kind != ItemKind.craft) || CoreCollector.RunTracker.TrackedLongs.Contains(e.item.Seed)) {
+		if ((e.item.SnoItem.Kind != ItemKind.loot && e.item.SnoItem.Kind != ItemKind.uberstuff && e.item.SnoItem.Kind != ItemKind.gem && e.item.SnoItem.Kind != ItemKind.craft) || CoreCollector.RunTracker!.TrackedLongs.Contains(e.item.Seed)) {
 			return;
 		}
 
@@ -197,10 +195,10 @@ public static class Core
 
 			switch (hotkey.Name) {
 				case "statTracker":
-					Overlay.Instance.ModuleStatTracker.Show = !Overlay.Instance.ModuleStatTracker.Show;
+					Overlay.Instance.ModuleStatTracker!.Show = !Overlay.Instance.ModuleStatTracker!.Show;
 					break;
 				case "resetSession":
-					if (CoreCollector.Session != null && Overlay.Instance.ModuleStatTracker.Show) {
+					if (CoreCollector.Session != null && Overlay.Instance.ModuleStatTracker!.Show) {
 						CoreCollector.Session.Reset();
 						CoreCollector.SessionAlwaysRunning.Reset();
 					}

@@ -1,5 +1,3 @@
-#nullable enable annotations
-#nullable disable warnings
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -15,7 +13,7 @@ internal class RunTracker
 
 	public readonly List<AreaTracker> VisitedAreas = [];
 
-	public AreaTracker CurrentArea;
+	public AreaTracker CurrentArea = null!;
 
 	public readonly GameDifficulty GameDifficulty;
 
@@ -50,8 +48,8 @@ internal class RunTracker
 		RunStatTracker = new StatTracker(CoreCollector.LocalPlayer.HeroId.ToString("D", CultureInfo.InvariantCulture), true, "RUN");
 		IsHardcore = CoreCollector.LocalPlayer.HeroIsHardcore;
 		HeroId = CoreCollector.LocalPlayer.HeroId;
-		PlayerValue = ((CoreCollector.LocalPlayer as Player).Seasonal ? (CoreCollector.LocalPlayer as Player).Season : 0);
-		HeroClass = CoreCollector.LocalPlayer.HeroClassDefinition.HeroClass;
+		PlayerValue = ((CoreCollector.LocalPlayer as Player)!.Seasonal ? (CoreCollector.LocalPlayer as Player)!.Season : 0);
+		HeroClass = CoreCollector.LocalPlayer.HeroClassDefinition!.HeroClass;
 		GameDifficulty = CoreCollector.CurrentDifficulty;
 		IsChallengeRift = CoreCollector.D3Memory.GameState_Value_IsChallengeRiftGame;
 		UpdateCurrentArea(initialArea);
@@ -65,13 +63,13 @@ internal class RunTracker
 		}
 		AreaTracker? areaTracker = null;
 		for (int i = 0; i < VisitedAreas.Count; i++) {
-			if (VisitedAreas[i].SnoArea.NameLocalized == snoArea.NameLocalized) {
+			if (VisitedAreas[i].SnoArea!.NameLocalized == snoArea!.NameLocalized) {
 				areaTracker = VisitedAreas[i];
 				break;
 			}
 		}
 		if (areaTracker == null) {
-			areaTracker = new AreaTracker(this, snoArea, snoArea.NameLocalized, snoArea.Sno.ToString("D", CultureInfo.InvariantCulture));
+			areaTracker = new AreaTracker(this, snoArea!, snoArea!.NameLocalized, snoArea!.Sno.ToString("D", CultureInfo.InvariantCulture));
 			VisitedAreas.Add(areaTracker);
 		}
 		CurrentArea = areaTracker;

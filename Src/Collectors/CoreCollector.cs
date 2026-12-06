@@ -1,5 +1,3 @@
-#nullable enable annotations
-#nullable disable warnings
 #define TRACE
 using System;
 using System.Collections.Generic;
@@ -86,17 +84,17 @@ internal static class CoreCollector
 
 	public static RunTracker? RunTracker { get; private set; }
 
-	public static Controller Controller { get; set; }
+	public static Controller Controller { get; set; } = null!;
 
-	public static EventHandler<Skill> OnTrueCooldown { get; set; }
+	public static EventHandler<Skill>? OnTrueCooldown { get; set; }
 
-	public static EventHandler<Skill> OnCooldown { get; set; }
+	public static EventHandler<Skill>? OnCooldown { get; set; }
 
-	public static EventHandler OnNewArea { get; set; }
+	public static EventHandler? OnNewArea { get; set; }
 
-	public static EventHandler GameStateReset { get; set; }
+	public static EventHandler? GameStateReset { get; set; }
 
-	public static EventHandler<SnoArea> OnFalseNewArea { get; set; }
+	public static EventHandler<SnoArea>? OnFalseNewArea { get; set; }
 
 	public static UiElements UiElements { get; }
 
@@ -120,14 +118,14 @@ internal static class CoreCollector
 
 	public static GameSettingsManager GameSettingsManager { get; set; }
 
-	internal static HeapScanner HeapScanner { get; private set; }
+	internal static HeapScanner HeapScanner { get; private set; } = null!;
 
 	public static WaypointManager WaypointManager { get; } = new();
 
-	public static Portal[] portalsSnapshot { get; private set; }
-	public static IClickableActor[] NormalChestsSnapshot { get; private set; }
-	public static IClickableActor[] ResplendentChestsSnapshot { get; private set; }
-	public static Actor[] actorsSnapshot { get; private set; }
+	public static Portal[] portalsSnapshot { get; private set; } = null!;
+	public static IClickableActor[] NormalChestsSnapshot { get; private set; } = null!;
+	public static IClickableActor[] ResplendentChestsSnapshot { get; private set; } = null!;
+	public static Actor[] actorsSnapshot { get; private set; } = null!;
 
 	static CoreCollector()
 	{
@@ -458,7 +456,7 @@ internal static class CoreCollector
 					for (int i = 0; i < source.Count; i++) {
 						var actor = source[i];
 
-						if (actor.SnoActor.Kind == ActorKind.ChestNormal) {
+						if (actor.SnoActor!.Kind == ActorKind.ChestNormal) {
 							normals[normalsidx++] = (IClickableActor)actor;
 						} else if (actor.SnoActor.Kind == ActorKind.Chest) {
 							resplandecents[resplandecentsidx++] = (IClickableActor)actor;
@@ -636,7 +634,7 @@ internal static class CoreCollector
 
 	private static void UpdateSpecialArea()
 	{
-		if (LocalPlayer.SnoArea.Sno != 288482 && LocalPlayer.SnoArea.HostAreaSno != 288482) {
+		if (LocalPlayer.SnoArea!.Sno != 288482 && LocalPlayer.SnoArea.HostAreaSno != 288482) {
 			if (D3Memory.GameState_Value_IsChallengeRiftGame && LocalPlayer.SnoArea.Sno == 415369) {
 				CurrentSpecialArea = SpecialArea.ChallengeRiftHub;
 			} else if (D3Memory.GameState_Value_IsChallengeRiftGame) {
@@ -754,10 +752,10 @@ internal static class CoreCollector
 											ACDCollector.SetIndexFromAcdId(player.AcdId);
 											uint modifier = 1048575u;
 											if (acdAttribute.Code.StartsWith("Rune_")) {
-												modifier = snoPower.Sno;
+												modifier = snoPower!.Sno;
 											}
 											if (acdAttribute.Code.StartsWith("Buff_Icon_")) {
-												modifier = snoPower.Sno;
+												modifier = snoPower!.Sno;
 											}
 											attributeValue = ACDCollector.ReadFloatAttribute(acdAttribute, modifier);
 										} else {

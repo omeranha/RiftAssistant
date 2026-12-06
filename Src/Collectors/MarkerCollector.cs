@@ -54,7 +54,7 @@ internal class MarkerCollector
 		areaContainer = GameWindowManager.Read<AreaContainer>(CoreCollector.HeapScanner.LevelAreaAddress);
 		primaryMarkerMap.SetAddress(areaContainer.PrimaryAreaPtr);
 		secondaryMarkerMap.SetAddress(areaContainer.SecondaryAreaPtr);
-		if (primaryMarkerMap.allocator.RawAllocator.ElementSize != 88) {
+		if (primaryMarkerMap.allocator!.RawAllocator.ElementSize != 88) {
 			Logger.Info("[ERROR] marker struct size mismatch: " + primaryMarkerMap.allocator.RawAllocator.ElementSize);
 			return;
 		}
@@ -64,7 +64,7 @@ internal class MarkerCollector
 			return;
 		}
 		primaryMarkerEntries.Snapshot(primaryMarkerMap.allocator);
-		secondaryMarkerEntries.Snapshot(secondaryMarkerMap.allocator);
+		secondaryMarkerEntries.Snapshot(secondaryMarkerMap.allocator!);
 		RiftGuardianMarkerCoordinate = null;
 		foreach (r_MarkerEntry entry in primaryMarkerEntries.GetItems()) {
 			if (entry.uint_0 == uint.MaxValue || entry.Marker.worldPlace.WorldId != CoreCollector.LocalPlayer.WorldId) {

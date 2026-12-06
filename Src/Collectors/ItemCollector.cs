@@ -1,5 +1,3 @@
-#nullable enable annotations
-#nullable disable warnings
 #define TRACE
 using System;
 using System.Collections.Generic;
@@ -14,7 +12,7 @@ internal class ItemCollector
 {
 	public readonly Dictionary<uint, Item> Items = [];
 
-	internal Func<Item, ItemKeepDecision, ItemKeepDecision> KeepDecisionFilter { get; set; }
+	internal Func<Item, ItemKeepDecision, ItemKeepDecision>? KeepDecisionFilter { get; set; }
 
 	internal ItemKeepDecision DecideKeep(Item item)
 	{
@@ -60,13 +58,13 @@ internal class ItemCollector
 
 	private static readonly List<r_AttributeEntry> attributeEntries = new List<r_AttributeEntry>();
 
-	public EventHandler<Item> OnItemIdentified { get; set; }
+	public EventHandler<Item>? OnItemIdentified { get; set; }
 
-	public EventHandler<ItemLocationChanged> OnItemLocationChanged { get; set; }
+	public EventHandler<ItemLocationChanged>? OnItemLocationChanged { get; set; }
 
-	public EventHandler<ItemLocationChanged> OnItemPicked { get; set; }
+	public EventHandler<ItemLocationChanged>? OnItemPicked { get; set; }
 
-	public EventHandler<LootGenerated> OnLootGenerated {  get; set; }
+	public EventHandler<LootGenerated>? OnLootGenerated {  get; set; }
 
 	internal void ClearItems(bool forgetKnownItems)
 	{
@@ -209,7 +207,7 @@ internal class ItemCollector
 			}
 			Items[acdId] = item;
 			if (itemLocation == ItemLocation.Inventory) {
-				InventorySpaceUsed += item.SnoItem.ItemWidth * item.SnoItem.ItemHeight;
+				InventorySpaceUsed += item.SnoItem!.ItemWidth * item.SnoItem.ItemHeight;
 			}
 			if (snoItem.Kind == ItemKind.loot || snoItem.Kind == ItemKind.uberstuff || snoItem.Kind == ItemKind.gem || snoItem.Kind == ItemKind.craft || snoItem.Kind == ItemKind.healthglobe || snoItem.Kind == ItemKind.powerglobe || snoItem.Kind == ItemKind.rift_orb || snoItem.Kind == ItemKind.potion || snoItem.Kind == ItemKind.book) {
 				switch (itemLocation) {
@@ -220,7 +218,7 @@ internal class ItemCollector
 							ItemsInStash.Add(item);
 							int tabIndex = item.InventoryY / 10;
 							if (tabIndex < StashTabUsedSpace.Length) {
-								StashTabUsedSpace[tabIndex] += item.SnoItem.ItemWidth * item.SnoItem.ItemHeight;
+								StashTabUsedSpace[tabIndex] += item.SnoItem!.ItemWidth * item.SnoItem.ItemHeight;
 							}
 							break;
 						}
@@ -348,7 +346,7 @@ internal class ItemCollector
 					affix = SnoData.Items.GetSnoItemAffix(affix.BaseAffixId);
 				}
 				if (affix != null && affix.NameLocalized != null) {
-					item.RareName = (affix.NameEnglish.StartsWith("of", ignoreCase: false, CultureInfo.InvariantCulture) ? (snoItem.NameLocalized + " " + affix.NameLocalized) : (affix.NameLocalized + " " + snoItem.NameLocalized));
+					item.RareName = (affix.NameEnglish!.StartsWith("of", ignoreCase: false, CultureInfo.InvariantCulture) ? (snoItem.NameLocalized + " " + affix.NameLocalized) : (affix.NameLocalized + " " + snoItem.NameLocalized));
 				} else {
 					Trace.WriteLine("???");
 				}
@@ -363,7 +361,7 @@ internal class ItemCollector
 					secondAffix = SnoData.Items.GetSnoItemAffix(secondAffix.BaseAffixId);
 				}
 				if (firstAffix != null && secondAffix != null && firstAffix.NameLocalized != null && secondAffix.NameLocalized != null) {
-					item.RareName = (secondAffix.NameEnglish.StartsWith("of", ignoreCase: false, CultureInfo.InvariantCulture) ? (firstAffix.NameLocalized + " " + snoItem.NameLocalized + " " + secondAffix.NameLocalized) : (secondAffix.NameLocalized + " " + snoItem.NameLocalized + " " + firstAffix.NameLocalized));
+					item.RareName = (secondAffix.NameEnglish!.StartsWith("of", ignoreCase: false, CultureInfo.InvariantCulture) ? (firstAffix.NameLocalized + " " + snoItem.NameLocalized + " " + secondAffix.NameLocalized) : (secondAffix.NameLocalized + " " + snoItem.NameLocalized + " " + firstAffix.NameLocalized));
 				} else {
 					Trace.WriteLine("???");
 				}

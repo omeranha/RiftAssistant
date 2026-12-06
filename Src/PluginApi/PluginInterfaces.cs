@@ -46,7 +46,7 @@ public interface IBrush : ITransparent
 
 public interface IChatLineChangedHandler : IPlugin
 {
-	void OnChatLineChanged(string currentLine, string previousLine);
+	void OnChatLineChanged(string? currentLine, string? previousLine);
 }
 
 public interface IClickableActor

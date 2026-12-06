@@ -1,5 +1,3 @@
-#nullable enable annotations
-#nullable disable warnings
 using System;
 using System.Collections.Generic;
 using System.Drawing.Imaging;
@@ -187,12 +185,12 @@ public partial class RenderController
 
 	public void TurnOnAliasing()
 	{
-		Overlay.Instance.renderTarget.AntialiasMode = AntialiasMode.Aliased;
+		Overlay.Instance.renderTarget!.AntialiasMode = AntialiasMode.Aliased;
 	}
 
 	public void TurnOffAliasing()
 	{
-		Overlay.Instance.renderTarget.AntialiasMode = AntialiasMode.PerPrimitive;
+		Overlay.Instance.renderTarget!.AntialiasMode = AntialiasMode.PerPrimitive;
 	}
 
 	public void ScreenshotToFile(string filePath)

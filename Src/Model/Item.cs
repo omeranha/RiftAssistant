@@ -1,5 +1,3 @@
-#nullable enable annotations
-#nullable disable warnings
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
@@ -69,19 +67,19 @@ public class Item : Actor
 
 	public SnoItemAffix[]? Affixes { get; set; }
 
-	public Item[] ItemsInSocket { get; set; }
+	public Item[]? ItemsInSocket { get; set; }
 
 	public bool IsGambled { get; set; }
 
-	public string ItemUniqueId { get; set; }
+	public string ItemUniqueId { get; set; } = null!;
 
-	public string RareName { get; set; }
+	public string? RareName { get; set; }
 
 	public IEnumerable<ItemStat> StatList => StatsByCode.Values;
 
 	public ItemKeepDecision KeepDecision { get; internal set; }
 
-	public Stopwatch LastSpeak { get; set; }
+	public Stopwatch LastSpeak { get; set; } = null!;
 
 	public bool IsInventoryLocked => Core.Controller.Inventory.IsLocked(this);
 
@@ -221,7 +219,7 @@ public class Item : Actor
 			{
 				genericEffect = socketedEffect;
 			}
-			else if (SocketedInto.SnoItem.SnoItemType == socketedEffect.SnoItemType)
+			else if (SocketedInto!.SnoItem.SnoItemType == socketedEffect.SnoItemType)
 			{
 				matchingEffect = socketedEffect;
 			}
@@ -239,7 +237,7 @@ public class Item : Actor
 		{
 			return;
 		}
-		string[] idParts = new string[7]
+		string?[] idParts = new string?[7]
 		{
 			Location.ToString(),
 			SnoItem.Sno.ToString("D", CultureInfo.InvariantCulture),
@@ -264,7 +262,7 @@ public class Item : Actor
 
 	public int CountsIntoSet(uint setId)
 	{
-		return StatsByCode.GetValueOrDefault("Set_Item_Count#" + setId.ToString("D", CultureInfo.InvariantCulture))?.IntegerValue.Value ?? 0;
+		return StatsByCode.GetValueOrDefault("Set_Item_Count#" + setId.ToString("D", CultureInfo.InvariantCulture))?.IntegerValue!.Value ?? 0;
 	}
 
 	public void AddStat(ItemStat itemStat)

@@ -1,5 +1,3 @@
-#nullable enable annotations
-#nullable disable warnings
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -95,7 +93,7 @@ internal static partial class KeyboardCapture
 	{
 		using var process = Process.GetCurrentProcess();
 		using var module = process.MainModule;
-		return SetWindowsHookEx(WH_KEYBOARD_LL, proc, GetModuleHandle(module.ModuleName), 0);
+		return SetWindowsHookEx(WH_KEYBOARD_LL, proc, GetModuleHandle(module!.ModuleName), 0);
 	}
 
 	private static IntPtr HookCallback(int nCode, IntPtr wParam, IntPtr lParam)

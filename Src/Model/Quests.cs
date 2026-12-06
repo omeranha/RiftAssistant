@@ -1,5 +1,3 @@
-#nullable enable annotations
-#nullable disable warnings
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -21,7 +19,7 @@ internal sealed class Quests
 	internal Quests()
 	{
 		Type typeFromHandle = typeof(StringListSnoEnum);
-		string[] lines = SnoResourceHelper.GetQuests().Split('\n');
+		string[] lines = SnoResourceHelper.GetQuests()!.Split('\n');
 		int lineIndex = 0;
 		while (lineIndex < lines.Length)
 		{

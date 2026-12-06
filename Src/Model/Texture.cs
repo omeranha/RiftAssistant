@@ -1,5 +1,3 @@
-#nullable enable annotations
-#nullable disable warnings
 using System;
 using Vortice;
 using Vortice.Direct2D1;
@@ -29,11 +27,11 @@ public class Texture : ITransparent
 
 	public void Draw(System.Drawing.RectangleF rectangle, float opacity = 1f)
 	{
-		Overlay.Instance.renderTarget.DrawBitmap(bitmap.Value, new RawRectF(rectangle.Left, rectangle.Top, rectangle.Right, rectangle.Bottom), opacity, BitmapInterpolationMode.Linear, rectF);
+		Overlay.Instance.renderTarget!.DrawBitmap(bitmap.Value, new RawRectF(rectangle.Left, rectangle.Top, rectangle.Right, rectangle.Bottom), opacity, BitmapInterpolationMode.Linear, rectF);
 	}
 
 	public void Draw(float x, float y, float w, float h, float opacityMultiplier = 1f)
 	{
-		Overlay.Instance.renderTarget.DrawBitmap(bitmap.Value, new RawRectF(x, y, x + w, y + h), Opacity * opacityMultiplier, BitmapInterpolationMode.Linear, rectF);
+		Overlay.Instance.renderTarget!.DrawBitmap(bitmap.Value, new RawRectF(x, y, x + w, y + h), Opacity * opacityMultiplier, BitmapInterpolationMode.Linear, rectF);
 	}
 }

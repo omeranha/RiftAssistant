@@ -1,5 +1,3 @@
-#nullable enable annotations
-#nullable disable warnings
 using System;
 using System.Diagnostics;
 using System.IO;
@@ -11,7 +9,7 @@ namespace RiftAssistant.Controllers;
 
 public partial class SoundController
 {
-	private SpeechSynthesizer synthesizer;
+	private SpeechSynthesizer? synthesizer;
 	private int appliedVolume = -1;
 	private SoundSettings gameSettings;
 

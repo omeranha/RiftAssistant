@@ -1,5 +1,3 @@
-#nullable enable annotations
-#nullable disable warnings
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -97,7 +95,7 @@ public class Player : Actor
 
 	public Hero? Hero { get; set; }
 
-	public string HeroName { get; set; }
+	public string HeroName { get; set; } = "";
 
 	public bool HeroIsHardcore { get; set; }
 

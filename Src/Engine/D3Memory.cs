@@ -1,5 +1,3 @@
-#nullable enable annotations
-#nullable disable warnings
 using System;
 using System.Diagnostics;
 using System.Linq;
@@ -197,7 +195,7 @@ internal class D3Memory
 
 	public string ReadGameServerIP()
 	{
-		string serverAddress = GameWindowManager.ReadString(CoreCollector.HeapScanner.ObjectManagerAddress + Offset_ObjectManager_GameServerAddress, 128, Encoding.ASCII, true);
+		string serverAddress = GameWindowManager.ReadString(CoreCollector.HeapScanner!.ObjectManagerAddress + Offset_ObjectManager_GameServerAddress, 128, Encoding.ASCII, true);
 		if (!serverAddress.Contains(":")) {
 			return serverAddress;
 		}
@@ -206,7 +204,7 @@ internal class D3Memory
 
 	public void Update()
 	{
-		int inGameFlag = GameWindowManager.Read<int>(CoreCollector.HeapScanner.ObjectManagerAddress + Offset_ObjectManager_InGameFlag);
+		int inGameFlag = GameWindowManager.Read<int>(CoreCollector.HeapScanner!.ObjectManagerAddress + Offset_ObjectManager_InGameFlag);
 		ObjectManager_GameState_HasValue = inGameFlag == 1 || inGameFlag == 6;
 		GameState_Value_IsChallengeRiftGame = inGameFlag == 6;
 		IsUiHidden = (GameWindowManager.Read<int>(AddressList.UiIsHiddenFlagAddress, true) & 0x400000) != 0;
@@ -259,7 +257,7 @@ internal class D3Memory
 			GameDifficulty = (GameDifficulty)GameWindowManager.Read<int>(ObjectManagerStorageAddress + Offset_Storage_GameDifficulty);
 			int currentGameTick = GameWindowManager.Read<int>(ObjectManagerStorageAddress + Offset_Storage_GameTick);
 			if (GameState_Paused_Value == 0) {
-				if (lastGameTick == currentGameTick && stopwatch != null) {
+				if (lastGameTick == currentGameTick) {
 					GameTick = currentGameTick + (int)Math.Floor((double)stopwatch.ElapsedMilliseconds * 60.0 / 1000.0);
 				} else {
 					stopwatch.Restart();
@@ -319,10 +317,10 @@ internal class D3Memory
 	private void CheckIsOnPTR(Process? process)
 	{
 		try {
-			using ManagementObjectSearcher managementObjectSearcher = new ManagementObjectSearcher(new SelectQuery("SELECT CommandLine FROM Win32_Process WHERE ProcessId = " + process.Id));
+			using ManagementObjectSearcher managementObjectSearcher = new ManagementObjectSearcher(new SelectQuery("SELECT CommandLine FROM Win32_Process WHERE ProcessId = " + process!.Id));
 			ManagementObject? managementObject = managementObjectSearcher.Get().Cast<ManagementObject>().FirstOrDefault();
 			if (managementObject != null) {
-				CommandLineArgs = (managementObject.Properties["CommandLine"].Value ?? "").ToString();
+				CommandLineArgs = (managementObject.Properties["CommandLine"].Value ?? "").ToString()!;
 				isOnPTR = CommandLineArgs.Contains("OnlineService.PTR=true");
 				return;
 			}

@@ -1,5 +1,3 @@
-#nullable enable annotations
-#nullable disable warnings
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -14,7 +12,7 @@ internal static class TextureManager
 {
 	private static readonly Dictionary<long, Vortice.Direct2D1.ID2D1Bitmap> atlasPositionToBitmap = [];
 
-	private static readonly Dictionary<uint, Texture> textureIdToTexture = [];
+	private static readonly Dictionary<uint, Texture?> textureIdToTexture = [];
 
 	private static readonly Dictionary<uint, string> sceneSnoToMinimapPath = [];
 
@@ -69,7 +67,7 @@ internal static class TextureManager
 
 	public static Texture? GetTextureById(uint textureId)
 	{
-		if (textureIdToTexture.TryGetValue(textureId, out Texture atlasTex) && atlasTex != null) {
+		if (textureIdToTexture.TryGetValue(textureId, out Texture? atlasTex) && atlasTex != null) {
 			return atlasTex;
 		}
 
@@ -79,7 +77,7 @@ internal static class TextureManager
 			return null;
 		}
 		atlasTex = new Texture(new Lazy<Vortice.Direct2D1.ID2D1Bitmap>(delegate {
-			if (!atlasPositionToBitmap.TryGetValue(textureIndexEntry.Value.AtlasPosition, out Vortice.Direct2D1.ID2D1Bitmap bitmap) || bitmap == null) {
+			if (!atlasPositionToBitmap.TryGetValue(textureIndexEntry.Value.AtlasPosition, out Vortice.Direct2D1.ID2D1Bitmap? bitmap) || bitmap == null) {
 				Bitmap atlasBitmap = (Bitmap)Image.FromStream(new MemoryStream(GameAtlases.Read(textureIndexEntry.Value.AtlasPosition)));
 				bitmap = Overlay.Instance.ToDirect2DBitmap(atlasBitmap);
 				atlasPositionToBitmap[textureIndexEntry.Value.AtlasPosition] = bitmap;

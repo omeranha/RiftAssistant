@@ -1,5 +1,3 @@
-#nullable enable annotations
-#nullable disable warnings
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -98,7 +96,7 @@ internal sealed class Powers
 		using (MemoryStream formulaStream = new(File.ReadAllBytes(GameDataCache.PathOf("gamebalance_power_formulas.bin"))))
 		{
 			DataReader dataReader = new(formulaStream);
-			while (dataReader.Stream.Position < dataReader.Stream.Length)
+			while (dataReader.Stream!.Position < dataReader.Stream.Length)
 			{
 				dataReader.ReadString();
 				int formulaLength = dataReader.ReadPackedInt32();
@@ -113,7 +111,7 @@ internal sealed class Powers
 		List<SnoPower> synergyPowers = [];
 		using (DataReader powersReader = new(File.ReadAllBytes(GameDataCache.PathOf("powers.bin"))))
 		{
-			while (powersReader.Stream.Position < powersReader.Stream.Length)
+			while (powersReader.Stream!.Position < powersReader.Stream.Length)
 			{
 				uint powerSno = powersReader.ReadUInt32();
 				string powerCode = powersReader.ReadString();
@@ -228,7 +226,7 @@ internal sealed class Powers
 		{
 			power.SynergyPower = GetBySno(power.sno);
 		}
-		string[] statLines = SnoResourceHelper.GetPowerStats().Split('\n');
+		string[] statLines = SnoResourceHelper.GetPowerStats()!.Split('\n');
 		int lineIndex = 0;
 		while (lineIndex < statLines.Length)
 		{
@@ -250,7 +248,7 @@ internal sealed class Powers
 				}
 			}
 		}
-		statLines = SnoResourceHelper.GetPowerRuneIconOverrides().Split('\n');
+		statLines = SnoResourceHelper.GetPowerRuneIconOverrides()!.Split('\n');
 		lineIndex = 0;
 		while (lineIndex < statLines.Length)
 		{
@@ -261,7 +259,7 @@ internal sealed class Powers
 				string[] overrideColumns = overrideLine.Split('\t');
 				SnoPower? overridePower = GetBySno(uint.Parse(overrideColumns[0]));
 				int overrideRuneIndex = int.Parse(overrideColumns[1]);
-				overridePower.IconIndexes[overrideRuneIndex] = int.Parse(overrideColumns[2]);
+				overridePower!.IconIndexes[overrideRuneIndex] = int.Parse(overrideColumns[2]);
 			}
 		}
 	}
@@ -305,8 +303,8 @@ internal sealed class Powers
 		bool hasAnyRune = false;
 		for (int i = 0; i < runeLetters.Length; i++) {
 			string key = $"NameRune_{runeLetters[i]}#{code}";
-			localizedRunes[i] = SnoData.ReplaceNewlines(SnoData.Strings.GetStringByCode(key));
-			englishRunes[i] = SnoData.Strings.GetStringByCodeEnglish(key);
+			localizedRunes[i] = SnoData.ReplaceNewlines(SnoData.Strings.GetStringByCode(key))!;
+			englishRunes[i] = SnoData.Strings.GetStringByCodeEnglish(key)!;
 
 			if (!string.IsNullOrEmpty(localizedRunes[i])) hasAnyRune = true;
 		}

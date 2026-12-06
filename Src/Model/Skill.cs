@@ -1,5 +1,3 @@
-#nullable enable annotations
-#nullable disable warnings
 using System;
 
 namespace RiftAssistant.Model;
@@ -32,7 +30,7 @@ public class Skill
 	{
 		get {
 			if (Rune != byte.MaxValue) {
-				return SnoPower.RuneNamesLocalized[Rune];
+				return SnoPower!.RuneNamesLocalized[Rune];
 			}
 			return SnoData.Strings.GetStringById(StringListSnoEnum._skillpane, 101573322u);
 		}
@@ -42,7 +40,7 @@ public class Skill
 	{
 		get {
 			if (Rune != byte.MaxValue) {
-				return SnoPower.RuneNamesEnglish[Rune];
+				return SnoPower!.RuneNamesEnglish[Rune];
 			}
 			return SnoData.Strings.GetStringByIdEnglish(StringListSnoEnum._skillpane, 101573322u);
 		}
@@ -59,7 +57,7 @@ public class Skill
 	public int WeaponDamageMultiplier
 	{
 		get {
-			if (SnoPower.WeaponDamageMultipliersByRune == null) {
+			if (SnoPower!.WeaponDamageMultipliersByRune == null) {
 				return 0;
 			}
 			int runeIndex = ((Rune != byte.MaxValue) ? (Rune + 1) : 0);
@@ -70,7 +68,7 @@ public class Skill
 	public float DotSeconds
 	{
 		get {
-			if (SnoPower.DotSecondsByRune == null) {
+			if (SnoPower!.DotSecondsByRune == null) {
 				return 0f;
 			}
 			int runeIndex = ((Rune != byte.MaxValue) ? (Rune + 1) : 0);
@@ -81,7 +79,7 @@ public class Skill
 	public float DamageBonus
 	{
 		get {
-			player.PowerDamageBonus.TryGetValue(SnoPower.Sno, out var value);
+			player.PowerDamageBonus.TryGetValue(SnoPower!.Sno, out var value);
 			if (SnoPower.SynergyPower != null && player.PowerDamageBonus.TryGetValue(SnoPower.Sno, out var synergyBonus)) {
 				return value + synergyBonus;
 			}
@@ -91,14 +89,14 @@ public class Skill
 
 	public float ElementalDamageBonus => player.Offense.ElementalDamageBonus[ElementalType];
 
-	public bool BuffIsActive => player.Powers.GetBuff(SnoPower.Sno)?.Active ?? false;
+	public bool BuffIsActive => player.Powers.GetBuff(SnoPower!.Sno)?.Active ?? false;
 
-	public Buff? Buff => player.Powers.GetBuff(SnoPower.Sno);
+	public Buff? Buff => player.Powers.GetBuff(SnoPower!.Sno);
 
 	public int Charges
 	{
 		get {
-			player.SkillCharges.TryGetValue(SnoPower.Sno, out var charges);
+			player.SkillCharges.TryGetValue(SnoPower!.Sno, out var charges);
 			return charges;
 		}
 	}
@@ -106,7 +104,7 @@ public class Skill
 	public float ResourceCost
 	{
 		get {
-			if (SnoPower.ResourceCostsByRune == null) {
+			if (SnoPower!.ResourceCostsByRune == null) {
 				return 0f;
 			}
 			int runeIndex = ((Rune != byte.MaxValue) ? (Rune + 1) : 0);
@@ -122,7 +120,7 @@ public class Skill
 		this.SnoPower = snoPower;
 		this.Rune = rune;
 		this.Key = actionKey;
-		if (SnoPower.ElementalDamageTypesByRune != null) {
+		if (SnoPower!.ElementalDamageTypesByRune != null) {
 			int runeIndex = ((Rune != byte.MaxValue) ? (Rune + 1) : 0);
 			this.ElementalType = SnoPower.ElementalDamageTypesByRune[runeIndex];
 		}
@@ -156,7 +154,7 @@ public class Skill
 	public float GetResourceRequirement(float baseRequirement)
 	{
 		baseRequirement = Math.Abs(baseRequirement);
-		if ((SnoPower.Sno == 375088 || SnoPower.Sno == 375049 || SnoPower.Sno == 373143 || SnoPower.Sno == 375082) && Player.Powers.UsedMonkPowers.ChantOfResonance != null) {
+		if ((SnoPower!.Sno == 375088 || SnoPower!.Sno == 375049 || SnoPower!.Sno == 373143 || SnoPower!.Sno == 375082) && Player.Powers.UsedMonkPowers.ChantOfResonance != null) {
 			baseRequirement *= 0.5f;
 		}
 		float damageTypeCostReduction = 0f;
@@ -193,7 +191,7 @@ public class Skill
 
 	public float CalculateCooldown(float baseCooldown)
 	{
-		player.PowerCooldownReductionPercent.TryGetValue(SnoPower.Sno, out var value);
+		player.PowerCooldownReductionPercent.TryGetValue(SnoPower!.Sno, out var value);
 		return baseCooldown * (1f - player.Stats.CooldownReduction) - (float)value;
 	}
 }

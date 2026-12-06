@@ -1,5 +1,3 @@
-#nullable enable annotations
-#nullable disable warnings
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
@@ -45,18 +43,18 @@ public class HeadStone(uint acdid, uint annId, SnoActor? actor, uint playerActor
 {
 	public uint PlayerActorAnnId { get; set; } = playerActorAnnId;
 
-	public Player Player { get; set; } = player;
+	public Player? Player { get; set; } = player;
 }
 
 public class MapObject : Actor, IClickableActor
 {
-	public Stopwatch FirstClicked {  get; set; }
+	public Stopwatch FirstClicked {  get; set; } = null!;
 
-	public Stopwatch LastClicked { get; set; }
+	public Stopwatch LastClicked { get; set; } = null!;
 
 	public bool? ShouldBeClicked { get; set; }
 
-	public MapObject(uint acdid, uint annId, SnoActor snoActor) : base(acdid, annId, snoActor)
+	public MapObject(uint acdid, uint annId, SnoActor? snoActor) : base(acdid, annId, snoActor)
 	{
 		IsClickable = true;
 	}
@@ -200,11 +198,11 @@ public class Monster(uint acdid, uint annId, SnoActor snoActor, SnoMonster snoMo
 {
 	public SnoMonster SnoMonster { get; set; } = snoMonster;
 
-	public Stopwatch LastSpeak { get; set; }
+	public Stopwatch LastSpeak { get; set; } = null!;
 
 	public uint MonsterSno => SnoMonster?.Sno ?? 0;
 
-	public MonsterPack Pack { get; set; }
+	public MonsterPack? Pack { get; set; }
 
 	public double MaxHealth { get; set; }
 
@@ -266,7 +264,7 @@ public class Monster(uint acdid, uint annId, SnoActor snoActor, SnoMonster snoMo
 
 	public bool IsAlive => CurHealth >= 0.30000001192092896;
 
-	public List<SnoMonsterAffix> AffixSnoList {  get; set; }
+	public List<SnoMonsterAffix>? AffixSnoList {  get; set; }
 }
 
 internal class MonsterObstacle : Monster
@@ -279,7 +277,7 @@ internal class MonsterObstacle : Monster
 
 public class Portal(uint acdid, uint annId, SnoActor snoActor, SnoArea? snoArea, uint targetWorldId) : Actor(acdid, annId, snoActor)
 {
-	public SnoArea TargetArea { get; set; } = snoArea;
+	public SnoArea? TargetArea { get; set; } = snoArea;
 
 	public uint TargetWorldId { get; set; } = targetWorldId;
 

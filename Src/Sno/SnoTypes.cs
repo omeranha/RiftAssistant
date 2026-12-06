@@ -1,5 +1,3 @@
-#nullable enable annotations
-#nullable disable warnings
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -84,7 +82,7 @@ public sealed class AttributeProcessor
 		{
 			dv *= Multiplier.Value;
 		}
-		if (Attribute.ValueType == AttributeValueType._float || Multiplier.HasValue)
+		if (Attribute!.ValueType == AttributeValueType._float || Multiplier.HasValue)
 		{
 			switch (RoundDecimals)
 			{
@@ -114,7 +112,7 @@ public sealed class AttributeProcessor
 
 	public int ProcessInt(int iv)
 	{
-		if (Attribute.ValueType == AttributeValueType._float)
+		if (Attribute!.ValueType == AttributeValueType._float)
 		{
 			throw new NotImplementedException();
 		}
@@ -464,7 +462,7 @@ public class SceneHint
 
 	public string Hint { get; }
 
-	public WorldCoordinate FloorCoordinate { get; set; }
+	public WorldCoordinate? FloorCoordinate { get; set; }
 
 	public SceneHint(string hint)
 	{
@@ -526,7 +524,7 @@ public sealed class SnoActor
 
 	public string? NameEnglish { get; }
 
-	public uint[] TextureMap { get; set; }
+	public uint[] TextureMap { get; set; } = null!;
 
 	internal SnoActor(ActorSnoEnum actorSnoEnum, ActorType invalid, ActorKind none, bool isStatic, string code, string? stringByCode, string? stringByCodeEnglish)
 	{
@@ -574,7 +572,7 @@ public class SnoArea
 
 	public string AreaGroupInWorld { get; } = "";
 
-	public SnoWorld SnoWorld { get; set; }
+	public SnoWorld SnoWorld { get; set; } = null!;
 
 	public uint HostAreaSno { get; }
 
@@ -674,7 +672,7 @@ public class SnoItemAffix
 
 	public SnoItemAffixGroup? SnoAffixGroup2 { get; }
 
-	public SnoItemMod[] Mods { get; set; }
+	public SnoItemMod[]? Mods { get; set; }
 
 	public HeroClass HeroClass { get; }
 
@@ -695,12 +693,12 @@ public class SnoItemAffix
 	public override string ToString()
 	{
 		string? text = NameLocalized;
-		SnoItemMod[] mods = Mods;
+		SnoItemMod[] mods = Mods!;
 		foreach (SnoItemMod snoItemMod in mods)
 		{
 			text = text + " & " + snoItemMod.ToString();
 		}
-		return text;
+		return text!;
 	}
 }
 
@@ -720,7 +718,7 @@ public class SnoItemAffixGroup
 
 	public override string ToString()
 	{
-		return Id + " (" + affixes[0].Mods[0].Attribute.Code + ")";
+		return Id + " (" + affixes[0].Mods![0].Attribute!.Code + ")";
 	}
 
 	public void AddAffix(SnoItemAffix affix)
@@ -747,7 +745,7 @@ public class SnoItemAffixGroupLink
 
 	public override string ToString()
 	{
-		return Group.ToString() + " / " + Level.ToString("D", CultureInfo.InvariantCulture) + " / " + Flag.ToString("D", CultureInfo.InvariantCulture);
+		return Group!.ToString() + " / " + Level.ToString("D", CultureInfo.InvariantCulture) + " / " + Flag.ToString("D", CultureInfo.InvariantCulture);
 	}
 }
 
@@ -775,7 +773,7 @@ public class SnoItemMod
 
 	public override string ToString()
 	{
-		return Attribute.Code + " / " + Modifier + " = [" + Min.ToString("F", CultureInfo.InvariantCulture) + "] - [" + Max.ToString("F", CultureInfo.InvariantCulture) + "]";
+		return Attribute!.Code + " / " + Modifier + " = [" + Min.ToString("F", CultureInfo.InvariantCulture) + "] - [" + Max.ToString("F", CultureInfo.InvariantCulture) + "]";
 	}
 }
 
@@ -1032,19 +1030,19 @@ public class SnoScene
 
 	public readonly int NavSquareBinPosition;
 
-	public NavCell[] NavCells;
+	public NavCell[]? NavCells;
 
-	public float[,] NavSquares;
+	public float[,]? NavSquares;
 
-	private static Stream fileStream;
+	private static Stream? fileStream;
 
-	private static Stream squareFileStream;
+	private static Stream? squareFileStream;
 
 	public uint Sno { get; }
 
 	public string Code { get; }
 
-	public SceneHint Hint { get; set; }
+	public SceneHint? Hint { get; set; }
 
 	private static Stream CellStream => fileStream ?? (fileStream = new FileStream(GameDataCache.PathOf("scene_cell.bin"), FileMode.Open, FileAccess.Read, FileShare.Read));
 
@@ -1190,7 +1188,7 @@ public sealed class SnoWorldSceneInfoRandom : SnoWorldSceneInfo
 	public List<SnoScene> SnoScenes { get; } = new List<SnoScene>();
 
 	internal SnoWorldSceneInfoRandom(float posX, float posY, float maxX, float maxY, SnoArea? snoArea)
-		: base(posX, posY, maxX, maxY, snoArea)
+		: base(posX, posY, maxX, maxY, snoArea!)
 	{
 	}
 }
@@ -1201,7 +1199,7 @@ public sealed class SnoWorldSceneInfoStatic : SnoWorldSceneInfo
 	public SnoScene? SnoScene { get; }
 
 	internal SnoWorldSceneInfoStatic(float posX, float posY, float maxX, float maxY, SnoArea? snoArea, SnoScene? snoScene)
-		: base(posX, posY, maxX, maxY, snoArea)
+		: base(posX, posY, maxX, maxY, snoArea!)
 	{
 		SnoScene = snoScene;
 	}

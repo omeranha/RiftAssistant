@@ -1,5 +1,3 @@
-#nullable enable annotations
-#nullable disable warnings
 using System;
 using System.Collections.Generic;
 
@@ -19,7 +17,7 @@ internal class ACDCollector
 
 	internal AllocationCache<r_AttributeEntry> AttributeAllocationCache { get; } = new AllocationCache<r_AttributeEntry>(16);
 
-	internal r_ACD[] Buffer_ACDs { get; private set; }
+	internal r_ACD[] Buffer_ACDs { get; private set; } = null!;
 
 	internal void Collect()
 	{
@@ -139,7 +137,7 @@ internal class ACDCollector
 		{
 			UpdateAttributeMap();
 		}
-		uint id = acdAttribute.GetId(modifier);
+		uint id = acdAttribute!.GetId(modifier);
 		long bucketAddress = AttributeMap.GetBucketAddress(id);
 		int hops = 0;
 		while (bucketAddress != 0L && hops < 20)
@@ -170,7 +168,7 @@ internal class ACDCollector
 		{
 			UpdateAttributeMap();
 		}
-		uint id = acdAttribute.GetId(modifier);
+		uint id = acdAttribute!.GetId(modifier);
 		long bucketAddress = AttributeMap.GetBucketAddress(id);
 		int hops = 0;
 		while (bucketAddress != 0L && hops < 20)
@@ -201,7 +199,7 @@ internal class ACDCollector
 		{
 			UpdateAttributeMap();
 		}
-		uint id = acdAttribute.GetId(modifier);
+		uint id = acdAttribute!.GetId(modifier);
 		long bucketAddress = AttributeMap.GetBucketAddress(id);
 		int hops = 0;
 		while (bucketAddress != 0L && hops < 20)
@@ -240,7 +238,7 @@ internal class ACDCollector
 		int maxIndex = AttributeMap.MaxIndex;
 		for (int i = 0; i <= maxIndex; i++)
 		{
-			long address = AttributeMap.Buckets[i];
+			long address = AttributeMap.Buckets![i];
 			int hops = 0;
 			while (address != 0L && address - 1 != uint.MaxValue && hops < 20)
 			{
@@ -262,7 +260,7 @@ internal class ACDCollector
 				{
 					break;
 				}
-				long elementIndex = (address - block.StartAddress) / 16;
+				long elementIndex = (address - block!.StartAddress) / 16;
 				if (block.IsAllocated((int)elementIndex))
 				{
 					break;

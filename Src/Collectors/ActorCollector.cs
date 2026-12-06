@@ -1,5 +1,3 @@
-#nullable enable annotations
-#nullable disable warnings
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -33,11 +31,11 @@ internal partial class ActorCollector
 
 	public Actor? SelectedActor { get; private set; }
 
-	public EventHandler OnActorsCollected { get; set; }
+	public EventHandler? OnActorsCollected { get; set; }
 
-	public EventHandler<Monster> onMonsterKilled { get; set; }
+	public EventHandler<Monster>? onMonsterKilled { get; set; }
 
-	public EventHandler<Portal> OnPortalFound { get; set; }
+	public EventHandler<Portal>? OnPortalFound { get; set; }
 
 	public bool[] KeywardenKilledInAct { get; } = new bool[5];
 
@@ -63,7 +61,7 @@ internal partial class ActorCollector
 
 	public List<IClickableActor> Doors { get; } = new List<IClickableActor>();
 
-	public TownBanner[] TownBanners { get; } = new TownBanner[4];
+	public TownBanner?[] TownBanners { get; } = new TownBanner[4];
 
 	public Actor? IdleUrshi { get; private set; }
 
@@ -71,11 +69,11 @@ internal partial class ActorCollector
 
 	public Actor? RiftObelisk { get; private set; }
 
-	public WorldCoordinate KeywardenCoordinate { get; internal set; }
+	public WorldCoordinate KeywardenCoordinate { get; internal set; } = null!;
 
 	public int KeywardenAct { get; internal set; }
 
-	internal r_Actor[] BufferActors { get; private set; }
+	internal r_Actor[] BufferActors { get; private set; } = null!;
 
 	internal void ClearActors()
 	{
@@ -211,7 +209,7 @@ internal partial class ActorCollector
 						actor.SetAcdId(acdid);
 					}
 					snoActor = actor.SnoActor;
-					if (snoActor.Sno != actorSnoEnum) {
+					if (snoActor!.Sno != actorSnoEnum) {
 						actor = null;
 						actorsByAcdId.Remove(actorId);
 						snoActor = SnoData.Actors.GetActor(actorSnoEnum);
@@ -287,7 +285,7 @@ internal partial class ActorCollector
 					}
 				} else if (isMonster = actor is Monster && !(actor is MonsterObstacle)) {
 					monster = actor as Monster;
-					snoMonster = monster.SnoMonster;
+					snoMonster = monster!.SnoMonster;
 				}
 				bool isHostile = true;
 				if (isMonster && snoActor.Sno != ActorSnoEnum._x1_adria_boss && snoActor.Sno != ActorSnoEnum._x1_templarnpc_camp_bounty) {
@@ -303,7 +301,7 @@ internal partial class ActorCollector
 					}
 				}
 				if (!isMonster) {
-					bool canMove = actor == null || !(actor?.SnoActor.IsStatic ?? false);
+					bool canMove = actor == null || !(actor?.SnoActor!.IsStatic ?? false);
 					uint summonerAcdId = CoreCollector.ACDCollector.ReadUIntAttribute(SnoData.Attributes.Map.Attribute__summoned_by_acdid, 1048575u, 0u);
 					if (actor == null) {
 						actor = CreateActor(gizmoType: (GizmoType)acd.GizmoType, acdid: acdid, annId: annId, snoActor: snoActor, summonerAcdId: summonerAcdId) ?? new Actor(acdid, annId, snoActor);
@@ -340,8 +338,8 @@ internal partial class ActorCollector
 				if (monster != null && (monster.IsElite || monster.SnoMonster.Priority >= MonsterPriority.keywarden)) {
 					readFullStats = true;
 				}
-				double maxHealth = (readFullStats ? CoreCollector.ACDCollector.ReadDoubleAttribute(SnoData.Attributes.Map.Attribute__Hitpoints_Max_Total, 1048575u, 0.0) : monster.MaxHealth);
-				double currentHealth = (readFullStats ? CoreCollector.ACDCollector.ReadDoubleAttribute(SnoData.Attributes.Map.Attribute__Hitpoints_Cur, 1048575u, 1.0) : monster.CurHealth);
+				double maxHealth = (readFullStats ? CoreCollector.ACDCollector.ReadDoubleAttribute(SnoData.Attributes.Map.Attribute__Hitpoints_Max_Total, 1048575u, 0.0) : monster!.MaxHealth);
+				double currentHealth = (readFullStats ? CoreCollector.ACDCollector.ReadDoubleAttribute(SnoData.Attributes.Map.Attribute__Hitpoints_Cur, 1048575u, 1.0) : monster!.CurHealth);
 				if (currentHealth < 0.3) {
 					if (monster != null && monster.CurHealth > 0.0) {
 						monsterHealthLost += monster.CurHealth;
@@ -374,13 +372,13 @@ internal partial class ActorCollector
 				}
 				ActorRarity actorRarity = (ActorRarity)acd.ActorRarity;
 				if (monster == null) {
-					monster = new Monster(acdid, annId, snoMonster.SnoActor, snoMonster) {
+					monster = new Monster(acdid, annId, snoMonster!.SnoActor, snoMonster) {
 						SummonerAcdDynamicId = CoreCollector.ACDCollector.ReadUIntAttribute(SnoData.Attributes.Map.Attribute__summoned_by_acdid, 1048575u, 0u)
 					};
 					actorsByAcdId[actorId] = monster;
 				}
 				monster.Rarity = actorRarity;
-				monster.IsElite = snoMonster.IsUnique || actorRarity != ActorRarity.Normal;
+				monster.IsElite = snoMonster!.IsUnique || actorRarity != ActorRarity.Normal;
 				monster.IsSelected = ptr->IsSelected != uint.MaxValue;
 				if (monster.IsSelected) {
 					SelectedActor = monster;
@@ -559,7 +557,7 @@ internal partial class ActorCollector
 			}
 		}
 		MonsterHitpointDecrease.Add(monsterHealthLost);
-		foreach (Actor questActor in AllActors.Where((Actor actor0) => actor0.SnoActor.Kind == ActorKind.QuestActivate && actor0.SummonerId != 0)) {
+		foreach (Actor questActor in AllActors.Where((Actor actor0) => actor0.SnoActor!.Kind == ActorKind.QuestActivate && actor0.SummonerId != 0)) {
 			foreach (Monster alive in AliveMonsters) {
 				if (alive.SummonerAcdDynamicId == questActor.SummonerId) {
 					(alive as Monster).IsQuestMonster = true;

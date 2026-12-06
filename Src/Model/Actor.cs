@@ -1,5 +1,3 @@
-#nullable enable annotations
-#nullable disable warnings
 using System;
 using System.Collections.Generic;
 
@@ -91,7 +89,7 @@ public class Actor
 		}
 	}
 
-	public Actor(uint acdid, uint annId, SnoActor snoActor)
+	public Actor(uint acdid, uint annId, SnoActor? snoActor)
 	{
 		AcdId = acdid;
 		AnnId = annId;
@@ -156,7 +154,7 @@ public class Actor
 
 	public int GetAttributeValueAsInt(AcdAttribute? attribute, uint modifier, int defaultValue = int.MaxValue)
 	{
-		uint id = attribute.GetId(modifier);
+		uint id = attribute!.GetId(modifier);
 		foreach (r_AttributeEntry entry in attributeEntries)
 		{
 			if (entry.Id == id)
