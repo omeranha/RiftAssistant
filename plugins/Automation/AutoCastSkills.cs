@@ -47,6 +47,7 @@ internal sealed class ClassProfiles
 internal sealed class AutoCastSettings
 {
 	public Dictionary<string, ClassProfiles> Classes { get; set; } = [];
+	public bool WaitForActiveBuffs { get; set; } = true;
 }
 
 // F2 toggles the casting outside greater rifts, where it is always on. Each class has named profiles and the active profile of the class the hero plays is used.
@@ -56,6 +57,7 @@ internal sealed class AutoCastSkills : BasePlugin, IBeforeRenderHandler, IKeyEve
 	private const int EquipmentCheckAttempts = 5;
 	private const long EquipmentCheckRetryMilliseconds = 1000;
 	private const long WaypointMapGraceMilliseconds = 1000;
+	private const double BuffRefreshSeconds = 0.5;
 
 	private static readonly HeroClass[] Classes = [HeroClass.Barbarian, HeroClass.Crusader, HeroClass.DemonHunter, HeroClass.Monk, HeroClass.Necromancer, HeroClass.WitchDoctor, HeroClass.Wizard];
 
@@ -144,6 +146,7 @@ internal sealed class AutoCastSkills : BasePlugin, IBeforeRenderHandler, IKeyEve
 
 			var skill = skillSlots[slotIndex];
 			if (skill == null || skill.CurrentSnoPower == null || skill.IsOnCooldown) continue;
+			if (settings.WaitForActiveBuffs && BuffStillRunning(skill)) continue;
 
 			Assistant.Input.PressKey(skill.Keybind);
 		}
@@ -168,6 +171,9 @@ internal sealed class AutoCastSkills : BasePlugin, IBeforeRenderHandler, IKeyEve
 
 		if (profile.Item != null) rows.Add(MenuRows.Entry(profile.Item.Name, profile.Item.TextureId, false, [], () => ClearTriggerItem(profile)));
 		rows.Add(MenuRows.Button("Pick from equipped items...", () => OpenItemPicker(profile)));
+		rows.Add(MenuRows.Heading("All classes"));
+		rows.Add(MenuRows.Toggle("Wait while a skill's buff is active", () => settings.WaitForActiveBuffs, on => Edit(() => settings.WaitForActiveBuffs = on)));
+		rows.Add(MenuRows.Hint("Skills such as Shadow Power are cast again shortly before they run out."));
 		rows.Add(MenuRows.Heading("Manage"));
 		rows.Add(MenuRows.Button("New profile", () => AddProfile(classProfiles)));
 		if (classProfiles.Profiles.Count > 1) rows.Add(MenuRows.Button("Delete this profile", () => DeleteProfile(classProfiles, profile)));
@@ -184,6 +190,47 @@ internal sealed class AutoCastSkills : BasePlugin, IBeforeRenderHandler, IKeyEve
 	{
 		int tick = Assistant.Game.CurrentGameTick;
 		return me.LoopingAnimationStartTick > 0 && me.LoopingAnimationStartTick <= tick && me.LoopingAnimationEndTick > tick;
+	}
+
+	// Generators (no cost, no cooldown) are left out because their buffs are stacks that only keep going while the skill is spammed, as with Frenzy.
+	// A buff without a timer lasts until cancelled (armors, Shadow Power with Shadow's Mantle), so recasting it is wasted or turns it off.
+	// Skills with a cooldown and the Monk mantras keep a permanent passive buff but are still recast for their active effect.
+	private static bool BuffStillRunning(Skill skill)
+	{
+		if (skill.SnoPower == null || (!HasCost(skill) && !HasCooldown(skill))) return false;
+
+		var buff = skill.Buff;
+		if (buff == null || !buff.Active) return false;
+
+		double longest = 0;
+		foreach (double left in buff.TimeLeftSeconds) {
+			if (left > longest) longest = left;
+		}
+
+		if (longest > BuffRefreshSeconds) return true;
+
+		return longest <= 0 && !HasCooldown(skill) && !IsMantra(skill.SnoPower);
+	}
+
+	private static bool IsMantra(SnoPower power)
+	{
+		return power.Code?.Contains("Mantra", StringComparison.OrdinalIgnoreCase) == true;
+	}
+
+	// A positive cost is paid with the primary resource and a negative one with the secondary (Discipline); -1 means the skill has no cost.
+	private static bool HasCost(Skill skill)
+	{
+		float cost = skill.ResourceCost;
+		return cost != 0 && cost != -1;
+	}
+
+	private static bool HasCooldown(Skill skill)
+	{
+		var cooldowns = skill.SnoPower.BaseCoolDownByRune;
+		if (cooldowns == null) return false;
+
+		int index = skill.Rune != byte.MaxValue ? skill.Rune + 1 : 0;
+		return index < cooldowns.Length && cooldowns[index] > 0;
 	}
 
 	private static bool IsEquipmentSlot(ItemLocation location)
