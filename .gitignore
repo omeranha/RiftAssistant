@@ -402,5 +402,3 @@ FodyWeavers.xsd
 /.continue
 .editorconfig
 /.vscode
-
-plugins/TurboMousePress.cs
