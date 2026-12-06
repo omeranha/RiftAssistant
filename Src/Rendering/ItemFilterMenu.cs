@@ -62,7 +62,7 @@ internal sealed class ItemFilterMenu : MenuWindow
 	{
 		KeyboardCapture.End();
 		switch (view) {
-			case View.ItemPicker when editing is { Item.Length: 0 }:
+			case View.ItemPicker when editing is { Item.Length: 0, AnyItem: false }:
 				ItemFilterStore.Remove(editing);
 				editing = null;
 				view = View.List;
@@ -152,7 +152,7 @@ internal sealed class ItemFilterMenu : MenuWindow
 		}));
 
 		rows.Add(new MenuHeading("Stats (all must match)"));
-		if (entry.Stats.Count == 0) rows.Add(new MenuHint("No stats: any item with this name matches."));
+		if (entry.Stats.Count == 0) rows.Add(new MenuHint(entry.AnyItem ? "No stats: any piece of gear matches." : "No stats: any item with this name matches."));
 		foreach (var stat in entry.Stats) {
 			var current = stat;
 			rows.Add(new FilterStatRow(current, () => OpenStatPicker(entry, current), direction => ReplaceStat(entry, current, ItemFilterStats.Step(current, direction)), () => ReplaceStat(entry, current, ItemFilterStats.SwitchMeasure(current)),
@@ -170,6 +170,7 @@ internal sealed class ItemFilterMenu : MenuWindow
 	{
 		var matches = ItemCatalog.Search(query, kind);
 		var target = editing;
+		rows.Add(new MenuActionButton(() => "Any item (every piece of gear)", () => ChooseAnyItem(target), MenuColor.Gold));
 		if (matches.Count == 0) rows.Add(new MenuHint("Nothing matches."));
 		foreach (var match in matches) {
 			var current = match;
@@ -192,6 +193,19 @@ internal sealed class ItemFilterMenu : MenuWindow
 	private static string StatSearchText(ItemFilterStatInfo info)
 	{
 		return $"{info.Label} {info.Code} {(info.IsPercent ? "percent %" : "number flat")} {info.Category}";
+	}
+
+	private void ChooseAnyItem(ItemFilterEntry? entry)
+	{
+		KeyboardCapture.End();
+		if (entry != null) {
+			entry.AnyItem = true;
+			entry.Item = "";
+			ItemFilterStore.Touch();
+		}
+
+		view = View.Edit;
+		ScrollToTop();
 	}
 
 	private void AddFilter()
@@ -237,6 +251,7 @@ internal sealed class ItemFilterMenu : MenuWindow
 		KeyboardCapture.End();
 		if (entry != null) {
 			entry.Item = choice.Name;
+			entry.AnyItem = false;
 			ItemFilterStore.Touch();
 		}
 

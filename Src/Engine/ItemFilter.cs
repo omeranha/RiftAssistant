@@ -29,8 +29,13 @@ internal static class ItemFilter
 
 	internal static bool Matches(Item item, ItemFilterEntry entry)
 	{
-		if (!entry.Enabled || entry.Item.Length == 0) return false;
-		if (!string.Equals(item.SnoItem.NameEnglish, entry.Item, StringComparison.OrdinalIgnoreCase)) return false;
+		if (!entry.Enabled) return false;
+		if (entry.AnyItem) {
+			if (!item.SnoItem.IsEquipment) return false;
+		} else if (entry.Item.Length == 0 || !string.Equals(item.SnoItem.NameEnglish, entry.Item, StringComparison.OrdinalIgnoreCase)) {
+			return false;
+		}
+
 		if (entry.AncientOnly && item.AncientRank < 1) return false;
 
 		foreach (var stat in entry.Stats) {

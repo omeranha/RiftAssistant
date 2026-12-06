@@ -22,6 +22,7 @@ internal sealed class ItemFilterFile
 internal sealed class ItemFilterEntry
 {
 	public string Item { get; set; } = "";
+	public bool AnyItem { get; set; }
 	public bool Enabled { get; set; } = true;
 	public ItemFilterDecision Decision { get; set; } = ItemFilterDecision.Keep;
 	public bool AncientOnly { get; set; }

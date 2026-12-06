@@ -22,6 +22,16 @@ internal static class ItemFilterPalette
 		return entry == null ? MenuColor.Muted : entry.IsSet ? Set : Legendary;
 	}
 
+	public static MenuColor OfFilter(ItemFilterEntry entry, ItemCatalogEntry? catalog)
+	{
+		return entry.AnyItem ? MenuColor.White : OfItem(catalog);
+	}
+
+	public static string NameOf(ItemFilterEntry entry)
+	{
+		return entry.AnyItem ? "Any item" : entry.Item.Length == 0 ? "(choose an item)" : entry.Item;
+	}
+
 	public static MenuColor OfDecision(ItemFilterDecision decision)
 	{
 		return decision == ItemFilterDecision.Sell ? Sell : Keep;
@@ -52,15 +62,14 @@ internal sealed class FilterListRow(ItemFilterEntry entry, Action select, Action
 
 	protected override void DrawRow(float x, float y)
 	{
-		var catalog = ItemCatalog.Find(entry.Item);
-		var color = entry.Enabled ? ItemFilterPalette.OfItem(catalog) : MenuColor.Gray;
+		var catalog = entry.AnyItem ? null : ItemCatalog.Find(entry.Item);
+		var color = entry.Enabled ? ItemFilterPalette.OfFilter(entry, catalog) : MenuColor.Gray;
 		DrawBackground(x, y);
 		MenuStyle.DrawItemIcon(catalog?.Item, x + 3, y + 3, IconSize, color, entry.Enabled ? 1f : 0.4f);
 
 		float textX = x + IconSize + 10;
 		float textWidth = SwitchSlot().Left - textX - 6;
-		string name = entry.Item.Length == 0 ? "(choose an item)" : entry.Item;
-		MenuStyle.DrawText(MenuStyle.FontOf(color, bold: true), name, textX, y + 2, 18, textWidth);
+		MenuStyle.DrawText(MenuStyle.FontOf(color, bold: true), ItemFilterPalette.NameOf(entry), textX, y + 2, 18, textWidth);
 
 		var decisionColor = entry.Enabled ? ItemFilterPalette.OfDecision(entry.Decision) : MenuColor.Gray;
 		var segments = new List<(string, MenuColor)> { (entry.Decision == ItemFilterDecision.Sell ? "Sell" : "Keep", decisionColor) };
@@ -155,15 +164,15 @@ internal sealed class FilterTitleRow(ItemFilterEntry entry, Action changeItem) :
 
 	protected override void DrawRow(float x, float y)
 	{
-		var catalog = ItemCatalog.Find(entry.Item);
-		var color = ItemFilterPalette.OfItem(catalog);
+		var catalog = entry.AnyItem ? null : ItemCatalog.Find(entry.Item);
+		var color = ItemFilterPalette.OfFilter(entry, catalog);
 		DrawBackground(x, y);
 		MenuStyle.DrawItemIcon(catalog?.Item, x + 3, y + 3, IconSize, color);
 
 		float textX = x + IconSize + 12;
-		string name = entry.Item.Length == 0 ? "(choose an item)" : entry.Item;
-		MenuStyle.DrawText(MenuStyle.FontOf(color, bold: true), name, textX, y + 4, 20, Bounds.Width - IconSize - 20);
+		MenuStyle.DrawText(MenuStyle.FontOf(color, bold: true), ItemFilterPalette.NameOf(entry), textX, y + 4, 20, Bounds.Width - IconSize - 20);
 		if (catalog != null) DrawSegments(textX, y + 24, 16, (catalog.IsSet ? "Set" : "Legendary", color), (catalog.TypeName, MenuColor.Muted));
+		else if (entry.AnyItem) DrawSegments(textX, y + 24, 16, ("Every piece of gear", MenuColor.Muted));
 		MenuStyle.DrawTextRight(MenuStyle.FontOf(MenuColor.Muted, small: true), "click to change item", x + Bounds.Width - 6, y + 26, 16);
 	}
 
