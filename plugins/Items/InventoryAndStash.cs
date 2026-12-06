@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 
@@ -106,6 +107,9 @@ public class InventoryAndStash : BasePlugin, IInGameTopPainter
 				if (tabIndex != stashTabAbs)
 					continue;
 
+				if (IsExcluded(item))
+					continue;
+
 				var rect = Assistant.Inventory.GetItemRect(item);
 				if (rect == System.Drawing.RectangleF.Empty)
 					continue;
@@ -123,6 +127,9 @@ public class InventoryAndStash : BasePlugin, IInGameTopPainter
 
 		if (inventoryVisible) {
 			foreach (var item in allItems.Where(x => x.Location == ItemLocation.Inventory && x.InventoryX >= 0 && x.InventoryY >= 0)) {
+				if (IsExcluded(item))
+					continue;
+
 				var rect = Assistant.Inventory.GetItemRect(item);
 				if (rect == System.Drawing.RectangleF.Empty)
 					continue;
@@ -138,6 +145,9 @@ public class InventoryAndStash : BasePlugin, IInGameTopPainter
 			foreach (var item in allItems.Where(x => x.Location == ItemLocation.Head || x.Location == ItemLocation.Torso || x.Location == ItemLocation.RightHand || x.Location == ItemLocation.LeftHand
 				|| x.Location == ItemLocation.Hands || x.Location == ItemLocation.Waist || x.Location == ItemLocation.Feet || x.Location == ItemLocation.Shoulders || x.Location == ItemLocation.Legs || x.Location == ItemLocation.Bracers
 				 || x.Location == ItemLocation.LeftRing || x.Location == ItemLocation.RightRing || x.Location == ItemLocation.Neck)) {
+				if (IsExcluded(item))
+					continue;
+
 				var rect = Assistant.Inventory.GetItemRect(item);
 				if (rect == System.Drawing.RectangleF.Empty)
 					continue;
@@ -153,6 +163,9 @@ public class InventoryAndStash : BasePlugin, IInGameTopPainter
 			foreach (var item in allItems.Where(x => x.Location == ItemLocation.PetHead || x.Location == ItemLocation.PetTorso || x.Location == ItemLocation.PetRightHand || x.Location == ItemLocation.PetLeftHand
 				|| x.Location == ItemLocation.PetHands || x.Location == ItemLocation.PetWaist || x.Location == ItemLocation.PetFeet || x.Location == ItemLocation.PetShoulders || x.Location == ItemLocation.PetLegs || x.Location == ItemLocation.PetBracers
 				 || x.Location == ItemLocation.PetLeftRing || x.Location == ItemLocation.PetRightRing || x.Location == ItemLocation.PetNeck || x.Location == ItemLocation.PetSpecial)) {
+				if (IsExcluded(item))
+					continue;
+
 				var rect = Assistant.Inventory.GetItemRect(item);
 				if (rect == System.Drawing.RectangleF.Empty)
 					continue;
@@ -163,6 +176,13 @@ public class InventoryAndStash : BasePlugin, IInGameTopPainter
 				DrawItemCanCubed(item, rect);
 			}
 		}
+	}
+
+	private static readonly HashSet<string> ExcludedItems = new(StringComparer.OrdinalIgnoreCase) { "Puzzle Ring" };
+
+	private static bool IsExcluded(Item item)
+	{
+		return ExcludedItems.Contains(item.SnoItem.NameEnglish ?? "");
 	}
 
 	private void DrawItemLooksGood(Item item, System.Drawing.RectangleF rect)
