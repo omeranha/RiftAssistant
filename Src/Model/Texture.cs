@@ -25,6 +25,11 @@ public class Texture : ITransparent
 		Opacity = 1f;
 	}
 
+	public Texture Crop(int x, int y, int width, int height)
+	{
+		return new Texture(bitmap, (int)rectF.Left + x, (int)rectF.Top + y, width, height);
+	}
+
 	public void Draw(System.Drawing.RectangleF rectangle, float opacity = 1f)
 	{
 		Overlay.Instance.renderTarget!.DrawBitmap(bitmap.Value, new RawRectF(rectangle.Left, rectangle.Top, rectangle.Right, rectangle.Bottom), opacity, BitmapInterpolationMode.Linear, rectF);
