@@ -161,11 +161,11 @@ internal sealed class StatTracker : IStatTracker
 		WalkYards = 0.0;
 	}
 
-	public void Save()
+	public void Save(bool force = false)
 	{
 		if (persistenceKey == null || Id == null) return;
 
-		StatTrackerStorage.Write(StatTrackerStorage.PathFor(Id, persistenceKey), ToSnapshot());
+		StatTrackerStorage.Write(Id, persistenceKey, ToSnapshot(), force);
 	}
 
 	public string? FormatTownTime(ValueFormat valueFormat = ValueFormat.LongTime) => FormatTime(TownElapsedMilliseconds, valueFormat);
@@ -255,7 +255,7 @@ internal sealed class StatTracker : IStatTracker
 	{
 		if (Id == null) return;
 
-		var data = StatTrackerStorage.Read(StatTrackerStorage.PathFor(Id, key));
+		var data = StatTrackerStorage.Read(Id, key);
 		if (data != null) Add(data);
 	}
 

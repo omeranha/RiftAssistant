@@ -175,7 +175,7 @@ internal static class CoreCollector
 				tracker.Stop();
 			}
 			foreach (StatTracker tracker in Trackers) {
-				tracker.Save();
+				tracker.Save(force: true);
 			}
 		}
 		if (createNew) {

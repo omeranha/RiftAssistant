@@ -285,7 +285,7 @@ public static class Core
 	{
 		GameWindowManager.Window.Handle = IntPtr.Zero;
 		foreach (StatTracker tracker in CoreCollector.Trackers) {
-			tracker.Save();
+			tracker.Save(force: true);
 		}
 
 		StatTrackerStorage.Flush();

@@ -1,8 +1,11 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Threading;
 
 namespace RiftAssistant.Tracking;
@@ -41,39 +44,151 @@ internal sealed record StatTrackerSnapshot
 	}
 }
 
-internal static class StatTrackerStorage
+internal sealed class StatTrackerFile
+{
+	public int FormatVersion { get; set; } = StatTrackerStorage.FileFormatVersion;
+	public IDictionary<string, StatTrackerSnapshot> Trackers { get; set; } = new Dictionary<string, StatTrackerSnapshot>();
+}
+
+// All trackers of one owner (an account or a hero) live in a single file, so a save cycle writes a few files instead of one per tracker.
+internal static partial class StatTrackerStorage
 {
 	public const int CurrentVersion = 1;
+	public const int FileFormatVersion = 2;
 
-	private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
+	private const int DailyRetentionDays = 30;
+	private static readonly long TimeOnlyWriteThresholdMilliseconds = (long)TimeSpan.FromMinutes(15).TotalMilliseconds;
+
+	private static readonly JsonSerializerOptions JsonOptions = new();
 	private static readonly Lock Gate = new();
 	private static readonly Lock DrainLock = new();
-	private static readonly Dictionary<string, StatTrackerSnapshot> Pending = [];
-	private static readonly Dictionary<string, StatTrackerSnapshot> LastWritten = [];
+	private static readonly Dictionary<string, Store> Stores = new(StringComparer.OrdinalIgnoreCase);
 	private static readonly AutoResetEvent WorkAvailable = new(false);
 	private static Thread? writerThread;
 
-	public static string PathFor(string id, string key)
+	[GeneratedRegex(@"^total_(?:[^_]+_)?(\d{8})$")]
+	private static partial Regex DailyKeyPattern();
+
+	public static StatTrackerSnapshot? Read(string id, string key)
 	{
-		return Path.Combine(Program.StatTrackerFolder, $"{SanitizeFileName(id)}_{SanitizeFileName(key)}.json");
+		var store = GetStore(id);
+		lock (Gate) {
+			return store.Entries.GetValueOrDefault(key);
+		}
 	}
 
-	// A snapshot that is still waiting for the writer thread is newer than the file, so it is returned first.
-	public static StatTrackerSnapshot? Read(string path)
+	public static void Write(string id, string key, StatTrackerSnapshot snapshot, bool force)
 	{
+		var store = GetStore(id);
+		bool queue;
 		lock (Gate) {
-			if (Pending.TryGetValue(path, out var pending)) return pending;
+			store.Entries[key] = snapshot;
+			queue = ShouldPersist(store, key, snapshot, force);
+			if (queue) store.Dirty = true;
 		}
 
+		if (queue) Signal();
+	}
+
+	public static void Flush()
+	{
+		WritePending();
+	}
+
+	private static bool ShouldPersist(Store store, string key, StatTrackerSnapshot snapshot, bool force)
+	{
+		if (!store.Persisted.TryGetValue(key, out var last)) return true;
+		if (last == snapshot) return false;
+
+		return force || !IsMinorTimeChange(last, snapshot);
+	}
+
+	private static bool IsMinorTimeChange(StatTrackerSnapshot last, StatTrackerSnapshot current)
+	{
+		if (current with { ElapsedMilliseconds = last.ElapsedMilliseconds, TownMilliseconds = last.TownMilliseconds } != last) return false;
+
+		return current.ElapsedMilliseconds - last.ElapsedMilliseconds < TimeOnlyWriteThresholdMilliseconds && current.TownMilliseconds - last.TownMilliseconds < TimeOnlyWriteThresholdMilliseconds;
+	}
+
+	private static Store GetStore(string id)
+	{
+		Store? store;
+		bool signal;
+		lock (Gate) {
+			string fileName = SanitizeFileName(id);
+			if (!Stores.TryGetValue(fileName, out store)) {
+				store = Load(fileName);
+				Stores[fileName] = store;
+			}
+
+			signal = store.Dirty;
+		}
+
+		if (signal) Signal();
+		return store;
+	}
+
+	private static Store Load(string fileName)
+	{
+		var store = new Store(Path.Combine(Program.StatTrackerFolder, fileName + ".json"));
+		var oldestDay = DateTime.Now.Date.AddDays(-DailyRetentionDays);
+
+		var file = ReadFile<StatTrackerFile>(store.Path);
+		if (file?.Trackers != null) {
+			foreach (var (key, snapshot) in file.Trackers) {
+				if (snapshot == null || !snapshot.IsPlausible()) {
+					Logger.LogException($"[stat tracker] {fileName}.json has impossible values for '{key}', that entry was ignored");
+					store.Dirty = true;
+					continue;
+				}
+
+				if (IsExpiredDay(key, oldestDay)) {
+					store.Dirty = true;
+					continue;
+				}
+
+				store.Entries[key] = snapshot;
+				store.Persisted[key] = snapshot;
+			}
+		}
+
+		if (!Directory.Exists(Program.StatTrackerFolder)) return store;
+
+		string prefix = fileName + "_";
+		int imported = 0;
+		foreach (string legacyPath in Directory.GetFiles(Program.StatTrackerFolder, prefix + "*.json")) {
+			string legacyName = Path.GetFileName(legacyPath);
+			if (!legacyName.EndsWith(".json", StringComparison.OrdinalIgnoreCase)) continue;
+
+			string key = legacyName[prefix.Length..^".json".Length];
+			var snapshot = ReadFile<StatTrackerSnapshot>(legacyPath);
+			if (snapshot == null) continue;
+
+			if (!snapshot.IsPlausible()) {
+				Logger.LogException($"[stat tracker] {legacyName} has impossible values and was ignored");
+				KeepDamagedCopy(legacyPath);
+				continue;
+			}
+
+			if (!store.Entries.ContainsKey(key) && !IsExpiredDay(key, oldestDay)) {
+				store.Entries[key] = snapshot;
+				imported++;
+			}
+
+			store.LegacyFiles.Add(legacyPath);
+			store.Dirty = true;
+		}
+
+		if (imported > 0) Logger.Info($"[stat tracker] merged {imported} per-tracker files into {fileName}.json");
+		return store;
+	}
+
+	private static T? ReadFile<T>(string path) where T : class
+	{
 		try {
 			if (!File.Exists(path)) return null;
 
-			var snapshot = JsonSerializer.Deserialize<StatTrackerSnapshot>(File.ReadAllText(path, Encoding.UTF8), JsonOptions);
-			if (snapshot == null || snapshot.IsPlausible()) return snapshot;
-
-			Logger.LogException($"[stat tracker] {Path.GetFileName(path)} has impossible values and was ignored");
-			KeepDamagedCopy(path);
-			return null;
+			return JsonSerializer.Deserialize<T>(File.ReadAllText(path, Encoding.UTF8), JsonOptions);
 		} catch (JsonException ex) {
 			Logger.LogException($"[stat tracker] {Path.GetFileName(path)} is damaged and was ignored: {ex.Message}");
 			KeepDamagedCopy(path);
@@ -84,22 +199,16 @@ internal static class StatTrackerStorage
 		}
 	}
 
-	public static void Write(string path, StatTrackerSnapshot snapshot)
+	private static bool IsExpiredDay(string key, DateTime oldestDay)
 	{
-		lock (Gate) {
-			bool unchanged = Pending.TryGetValue(path, out var queued) ? queued == snapshot : LastWritten.TryGetValue(path, out var last) && last == snapshot;
-			if (unchanged) return;
-
-			Pending[path] = snapshot;
-		}
-
-		EnsureWriterThread();
-		WorkAvailable.Set();
+		var match = DailyKeyPattern().Match(key);
+		return match.Success && DateTime.TryParseExact(match.Groups[1].Value, "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day) && day < oldestDay;
 	}
 
-	public static void Flush()
+	private static void Signal()
 	{
-		WritePending();
+		EnsureWriterThread();
+		WorkAvailable.Set();
 	}
 
 	private static void EnsureWriterThread()
@@ -125,38 +234,64 @@ internal static class StatTrackerStorage
 	private static void WritePending()
 	{
 		lock (DrainLock) {
+			var failed = new HashSet<Store>();
 			while (true) {
-				string? path = null;
-				StatTrackerSnapshot? snapshot = null;
+				Store? store = null;
+				Dictionary<string, StatTrackerSnapshot>? entries = null;
+				string[] legacyFiles = [];
 				lock (Gate) {
-					foreach (var pair in Pending) {
-						(path, snapshot) = (pair.Key, pair.Value);
+					foreach (var candidate in Stores.Values) {
+						if (!candidate.Dirty || failed.Contains(candidate)) continue;
+
+						store = candidate;
+						store.Dirty = false;
+						entries = new Dictionary<string, StatTrackerSnapshot>(store.Entries);
+						legacyFiles = [.. store.LegacyFiles];
 						break;
 					}
 				}
 
-				if (path == null) return;
+				if (store == null) return;
 
-				bool written = TryWriteFile(path, snapshot);
+				bool written = TryWriteFile(store.Path, entries!);
 				lock (Gate) {
-					if (written) LastWritten[path] = snapshot!;
-					if (Pending.TryGetValue(path, out var current) && ReferenceEquals(current, snapshot)) Pending.Remove(path);
+					if (written) {
+						store.Persisted = entries!;
+						store.LegacyFiles.RemoveAll(path => legacyFiles.Contains(path));
+					} else {
+						store.Dirty = true;
+						failed.Add(store);
+					}
 				}
+
+				if (written) DeleteLegacyFiles(legacyFiles);
 			}
 		}
 	}
 
-	private static bool TryWriteFile(string path, StatTrackerSnapshot? snapshot)
+	private static bool TryWriteFile(string path, Dictionary<string, StatTrackerSnapshot> entries)
 	{
 		try {
 			Directory.CreateDirectory(Path.GetDirectoryName(path)!);
 			string temporaryPath = path + ".tmp";
-			File.WriteAllText(temporaryPath, JsonSerializer.Serialize(snapshot, JsonOptions), Encoding.UTF8);
+			var file = new StatTrackerFile { Trackers = new SortedDictionary<string, StatTrackerSnapshot>(entries, StringComparer.Ordinal) };
+			File.WriteAllText(temporaryPath, JsonSerializer.Serialize(file, JsonOptions), Encoding.UTF8);
 			File.Move(temporaryPath, path, true);
 			return true;
 		} catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) {
 			Logger.LogException($"[stat tracker] could not save {Path.GetFileName(path)}: {ex.Message}");
 			return false;
+		}
+	}
+
+	private static void DeleteLegacyFiles(string[] paths)
+	{
+		foreach (string path in paths) {
+			try {
+				File.Delete(path);
+			} catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) {
+				Logger.LogException($"[stat tracker] could not remove merged file {Path.GetFileName(path)}: {ex.Message}");
+			}
 		}
 	}
 
@@ -176,5 +311,14 @@ internal static class StatTrackerStorage
 			File.Copy(path, path + ".damaged", true);
 		} catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) {
 		}
+	}
+
+	private sealed class Store(string path)
+	{
+		public string Path { get; } = path;
+		public Dictionary<string, StatTrackerSnapshot> Entries { get; } = [];
+		public Dictionary<string, StatTrackerSnapshot> Persisted { get; set; } = [];
+		public List<string> LegacyFiles { get; } = [];
+		public bool Dirty { get; set; }
 	}
 }

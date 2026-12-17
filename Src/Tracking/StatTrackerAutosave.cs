@@ -5,7 +5,7 @@ namespace RiftAssistant.Tracking;
 
 internal static class StatTrackerAutosave
 {
-	private static readonly TimeSpan Interval = TimeSpan.FromSeconds(60);
+	private static readonly TimeSpan Interval = TimeSpan.FromMinutes(5);
 	private static long lastSave = Stopwatch.GetTimestamp();
 
 	public static void Tick()
