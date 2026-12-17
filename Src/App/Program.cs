@@ -17,12 +17,20 @@ internal static class Program
 
 	private static readonly TimeSpan TrayJoinTimeout = TimeSpan.FromMilliseconds(500);
 
+	private const string SingleInstanceMutexName = "Local\\RiftAssistant.SingleInstance";
+
 	private static Thread trayThread = null!;
 
 	[STAThread]
 	private static void Main()
 	{
+		using Mutex singleInstanceMutex = new(true, SingleInstanceMutexName, out bool isFirstInstance);
 		Application.EnableVisualStyles();
+		if (!isFirstInstance) {
+			MessageBox.Show("RiftAssistant is already running.", "RiftAssistant", MessageBoxButtons.OK, MessageBoxIcon.Information);
+			return;
+		}
+
 		Directory.SetCurrentDirectory(AppContext.BaseDirectory);
 		Directory.CreateDirectory(LogFolder);
 		try {
