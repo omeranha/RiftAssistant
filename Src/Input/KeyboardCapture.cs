@@ -91,9 +91,7 @@ internal static partial class KeyboardCapture
 
 	private static IntPtr SetHook()
 	{
-		using var process = Process.GetCurrentProcess();
-		using var module = process.MainModule;
-		return SetWindowsHookEx(WH_KEYBOARD_LL, proc, GetModuleHandle(module!.ModuleName), 0);
+		return SetWindowsHookEx(WH_KEYBOARD_LL, proc, GetModuleHandle(null), 0);
 	}
 
 	private static IntPtr HookCallback(int nCode, IntPtr wParam, IntPtr lParam)
@@ -189,7 +187,7 @@ internal static partial class KeyboardCapture
 	private static partial IntPtr CallNextHookEx(IntPtr hhk, int nCode, IntPtr wParam, IntPtr lParam);
 
 	[LibraryImport("kernel32.dll", EntryPoint = "GetModuleHandleW", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
-	private static partial IntPtr GetModuleHandle(string lpModuleName);
+	private static partial IntPtr GetModuleHandle(string? lpModuleName);
 
 	[LibraryImport("user32.dll")]
 	private static partial short GetAsyncKeyState(int vKey);

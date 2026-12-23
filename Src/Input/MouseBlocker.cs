@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Concurrent;
-using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows.Forms;
@@ -53,10 +52,7 @@ internal static partial class MouseBlocker
 
 	private static IntPtr SetHook(LowLevelMouseProc proc)
 	{
-		using (Process curProcess = Process.GetCurrentProcess())
-		using (ProcessModule? curModule = curProcess.MainModule) {
-			return SetWindowsHookEx(WH_MOUSE_LL, proc, GetModuleHandle(curModule!.ModuleName), 0);
-		}
+		return SetWindowsHookEx(WH_MOUSE_LL, proc, GetModuleHandle(null), 0);
 	}
 
 	private delegate IntPtr LowLevelMouseProc(int nCode, IntPtr wParam, IntPtr lParam);
@@ -145,5 +141,5 @@ internal static partial class MouseBlocker
 	private static partial IntPtr CallNextHookEx(IntPtr hhk, int nCode, IntPtr wParam, IntPtr lParam);
 
 	[LibraryImport("kernel32.dll", EntryPoint = "GetModuleHandleW", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
-	private static partial IntPtr GetModuleHandle(string lpModuleName);
+	private static partial IntPtr GetModuleHandle(string? lpModuleName);
 }
