@@ -2,6 +2,8 @@
 
 A Diablo 3 (Diablo III) overlay for Windows. It reads the game's memory, draws on top of the game window with Direct2D, and runs plugins that you can edit and reload while the game is running.
 
+For experimental Linux support with Proton and X11 or XWayland, see the [Linux build and launch guide](Linux/README.md).
+
 ## Features
 
 * Overlay panels: lobby heroes, player info, portrait stats (DPS, EHP), skill cooldowns, health and resource bars, cursor hints and a session stat tracker

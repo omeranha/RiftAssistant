@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Start after the game, using the same UMU runner, Proton build and prefix.
+set -euo pipefail
+fail() { printf 'RiftAssistant: %s\n' "$1" >&2; exit 1; }
+dir=$(dirname "$(realpath "$0")")
+umu=${UMU_RUN:-umu-run}
+command -v "$umu" >/dev/null || fail "Set UMU_RUN to your umu-run executable."
+[[ -n ${DISPLAY:-} ]] || fail "An X11 or XWayland display is required."
+[[ -d ${WINEPREFIX:?Set WINEPREFIX to the existing game prefix}/drive_c ]] ||
+    fail "WINEPREFIX must contain drive_c."
+[[ -x ${PROTONPATH:?Set PROTONPATH to your Proton installation directory}/proton ]] ||
+    fail "PROTONPATH must contain the proton executable."
+[[ -x $dir/rift-present && -f $dir/app/RiftAssistant.exe ]] ||
+    fail "Run Linux/build.sh and use the launcher from the output directory."
+
+umask 077
+exec 9>"${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is required}/riftassistant.lock"
+flock -n 9 || fail "Already running."
+tmp=$(mktemp -d /dev/shm/riftassistant.XXXXXXXX)
+cleanup() {
+    if [[ -n ${pid:-} ]]; then
+        kill "$pid" 2>/dev/null || true
+        wait "$pid" 2>/dev/null || true
+    fi
+    rm -f -- "$tmp/frames" "$tmp/status"
+    rmdir "$tmp"
+}
+trap cleanup EXIT
+: > "$tmp/frames"
+"$dir/rift-present" "$tmp/frames" "${RIFT_WINDOW_TITLE:-Diablo III}" >"$tmp/status" 9>&- &
+pid=$!
+for ((i=0; i<100; i++)); do
+    if [[ -s $tmp/status ]]; then break; fi
+    kill -0 "$pid" 2>/dev/null || fail "X11 presenter failed to start."
+    sleep .05
+done
+grep -qx ready "$tmp/status" || fail "X11 presenter timed out."
+export PROTON_ENABLE_WAYLAND=0 PROTON_VERB=runinprefix
+export RIFT_LINUX_FRAMES="Z:${tmp//\//\\}\\frames"
+"$umu" "$dir/app/RiftAssistant.exe" 9>&-
