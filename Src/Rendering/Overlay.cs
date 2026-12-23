@@ -29,7 +29,7 @@ internal class Overlay
 
 	public ID3D11Device device = null!;
 
-	public IDXGISwapChain swapChain = null!;
+	public IDXGISwapChain? swapChain;
 
 	public IDXGISurface? surface;
 
@@ -50,6 +50,22 @@ internal class Overlay
 	public FormOverlay Frm { get; private set; }
 
 	private bool composition;
+	private LinuxSurface? linux;
+	internal bool UsesSwapChain => linux == null;
+
+	internal void SetVisibility(bool visible)
+	{
+		if (linux != null) {
+			if (!visible) linux.Hide();
+		} else if (Frm.Visible != visible) {
+			Frm.Visible = visible;
+		}
+
+		if (visible) Application.DoEvents();
+		if (visible && linux == null && Frm.EnsureTopMost()) Logger.Info("[overlay] the window lost its topmost style, restored");
+	}
+
+	internal void CloseLinuxOutput() => linux?.Dispose();
 
 	private OverlayComposition? overlayComposition;
 
@@ -210,7 +226,7 @@ internal class Overlay
 
 	private void CreateRenderTarget()
 	{
-		surface = swapChain.GetBuffer<IDXGISurface>(0);
+		surface = linux?.Resize(device, Frm.Width, Frm.Height) ?? swapChain!.GetBuffer<IDXGISurface>(0);
 		renderTarget = direct2DFactory.CreateDxgiSurfaceRenderTarget(surface, renderTargetProperties);
 		renderTarget.AntialiasMode = AntialiasMode.PerPrimitive;
 		renderTarget.TextAntialiasMode = Vortice.Direct2D1.TextAntialiasMode.Grayscale;
@@ -219,11 +235,13 @@ internal class Overlay
 	// The form raises SizeChanged while its handle is created, before the swap chain exists.
 	private void form_0_SizeChanged(object? sender, EventArgs e)
 	{
-		if (swapChain == null) return;
+		if (swapChain == null && linux == null) return;
 
 		DisposeRenderTargets();
-		if (composition) swapChain.ResizeBuffers(OverlayComposition.BufferCount, (uint)Math.Max(1, Frm.Width), (uint)Math.Max(1, Frm.Height), Format.Unknown, SwapChainFlags.None);
-		else swapChain.ResizeBuffers(swapChainDescription.BufferCount, 0, 0, Format.Unknown, SwapChainFlags.None);
+		if (swapChain != null) {
+			if (composition) swapChain.ResizeBuffers(OverlayComposition.BufferCount, (uint)Math.Max(1, Frm.Width), (uint)Math.Max(1, Frm.Height), Format.Unknown, SwapChainFlags.None);
+			else swapChain.ResizeBuffers(swapChainDescription.BufferCount, 0, 0, Format.Unknown, SwapChainFlags.None);
+		}
 		CreateRenderTarget();
 		DisposeModules();
 	}
@@ -325,7 +343,8 @@ internal class Overlay
 			Logger.Info($"Error occurred while querying supported feature level: {ex.Message}");
 		}
 
-		composition = SettingsManager.Current.UseDirectComposition;
+		string? frames = Environment.GetEnvironmentVariable("RIFT_LINUX_FRAMES");
+		composition = string.IsNullOrEmpty(frames) && SettingsManager.Current.UseDirectComposition;
 		Frm = CreateForm(composition);
 		if (composition) {
 			try {
@@ -341,10 +360,17 @@ internal class Overlay
 			}
 		}
 
-		if (!composition) InitializeWindowSwapChain(featureLevel);
+		if (!string.IsNullOrEmpty(frames)) {
+			D3D11.D3D11CreateDevice(null, DriverType.Hardware, DeviceCreationFlags.BgraSupport, [featureLevel], out device, out _, out var immediateContext).CheckError();
+			linux = new LinuxSurface(frames, immediateContext);
+		} else if (!composition) {
+			InitializeWindowSwapChain(featureLevel);
+		}
+		Format format = composition ? Format.Unknown : Format.R8G8B8A8_UNorm;
+		if (linux != null) format = Format.B8G8R8A8_UNorm;
 		renderTargetProperties = new RenderTargetProperties(
 			RenderTargetType.Hardware,
-			new Vortice.DCommon.PixelFormat(composition ? Format.Unknown : Format.R8G8B8A8_UNorm, Vortice.DCommon.AlphaMode.Premultiplied),
+			new Vortice.DCommon.PixelFormat(format, Vortice.DCommon.AlphaMode.Premultiplied),
 			96f,
 			96f,
 			RenderTargetUsage.None,
@@ -596,7 +622,8 @@ internal class Overlay
 			renderTarget.EndDraw().CheckError();
 			RenderCounter.EndMeasure();
 			RenderProfile.Lap(RenderPhase.EndDraw, ref phaseMark);
-			swapChain.Present(Core.Settings.OverlayFps > 0 ? 0u : 1u, PresentFlags.None).CheckError();
+			if (linux != null) linux.Present();
+			else swapChain!.Present(Core.Settings.OverlayFps > 0 ? 0u : 1u, PresentFlags.None).CheckError();
 			RenderProfile.Lap(RenderPhase.Present, ref phaseMark);
 			if (fontCleanupTimer.ElapsedMilliseconds >= 1000) {
 				fontCleanupTimer.Restart();

@@ -248,12 +248,7 @@ public static class Core
 			performance.AddCollect(Stopwatch.GetTimestamp() - frameStart, GC.GetAllocatedBytesForCurrentThread() - collectBytes);
 			Overlay overlay = Overlay.Instance;
 			bool visible = GameWindowManager.Window.IsForeground && overlay.State != OverlayDisplayState.Hidden;
-			if (overlay.Frm.Visible != visible) {
-				overlay.Frm.Visible = visible;
-			}
-
-			if (visible) Application.DoEvents();
-			if (visible && overlay.Frm.EnsureTopMost()) Logger.Info("[overlay] the window lost its topmost style, restored");
+			overlay.SetVisibility(visible);
 
 			if (visible) {
 				long renderStart = Stopwatch.GetTimestamp();
@@ -266,14 +261,13 @@ public static class Core
 			long interval = Stopwatch.Frequency / (fps > 0 ? fps : HiddenOverlayFps);
 			long work = Stopwatch.GetTimestamp() - frameStart;
 			performance.EndFrame(work, interval, fps, Settings.LogPerformance);
-			bool pacedByPresent = fps == 0 && visible && work >= Stopwatch.Frequency / 500;
+			bool pacedByPresent = fps == 0 && overlay.UsesSwapChain && visible && work >= Stopwatch.Frequency / 500;
 			if (pacedByPresent ? shutdown.IsCancellationRequested : !pacer.WaitForNextFrame(interval)) break;
 		}
 	}
 	private static void HideOverlay()
 	{
-		var form = Overlay.Instance?.Frm;
-		if (form != null && form.Visible) form.Visible = false;
+		Overlay.Instance?.SetVisibility(false);
 	}
 
 	internal static bool Delay(int milliseconds)
@@ -307,6 +301,7 @@ public static class Core
 		RunShutdownStep(MouseBlocker.Stop);
 		RunShutdownStep(RawInput.Stop);
 		RunShutdownStep(TrayIconManager.Close);
+		RunShutdownStep(() => Overlay.Instance?.CloseLinuxOutput());
 	}
 
 	private static void RunShutdownStep(Action step)
